@@ -18,7 +18,7 @@ This page lists both sources and maps each of their lemmas to this repository. R
 - <https://jgaltidor.github.io/dissertation.pdf>
 - Archived copy: <https://web.archive.org/web/20251101204640/http://jgaltidor.github.io/dissertation.pdf>
 - Appendix B, "Proof of VarJ Soundness", runs from p. 178 to p. 210. **Printed page = PDF page − 15**, so p. 178 is PDF page 193.
-- Chapter 7, "Variance Soundness" (p. 85), explains informally why the variance reasoning is sound. It's a good read before tackling Lemmas 11–17 below.
+- Chapter 7, "Variance Soundness" (pp. 85–94), explains why the variance reasoning is sound and walks through the variance cases of Lemma 18. See [Dissertation, Chapter 7](#dissertation-chapter-7-variance-soundness) below. Its LaTeX source is `variance_soundness.tex`.
 - The LaTeX source is in the author's private `dissertation` repository. If you have it checked out next to this one, Appendix B is `../dissertation/varj_proof.tex`, and the `\label` names given below find each lemma in it.
 
 The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, *Java Wildcards Meet Definition-Site Variance*, ECOOP 2012 (see `CITATION.cff`). It states the main lemmas but not their proofs. The dissertation's VarJ chapter is the expanded version of that paper.
@@ -147,13 +147,40 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 
 The proof of Theorem 5 (pp. 209–210) points out a step that TameFJ's proof takes for granted. In the `R-Invk` case, judgment 54 on p. 73 of [TameFJ] concludes that two sets of inferred type arguments are equal. One set is used to type the call and the other to reduce it. The step assumes `match` is a function, with its fifth argument determined by the other four, but TameFJ never proves this. With variant type constructors, `match` is not a function in VarJ. VarJ only needs the possible outputs to be *equivalent* (subtypes of each other), and Lemmas 26–27 prove that. The `r_invk` case of a mechanized subject reduction proof has to make this argument explicitly. Section 6.5.3 of [Diss] (p. 74) gives the background, about sifting for wildcard capture.
 
+## Dissertation, Chapter 7: Variance Soundness
+
+Chapter 7 (pp. 85–94) doesn't add lemmas. It explains which parts of the soundness proof depend on variance, which are hard to pick out in Appendix B. Read it before starting Lemmas 15–20. Its sections are 7.1 "Proving Subsumption in VarJ" (p. 87), 7.2 "High-Level Proof of Lemma 2" (p. 89), and 7.3 "Supporting Field Writes" (p. 93).
+
+**The argument.** Variance soundness means that every subtyping relationship the variance analysis allows is safe at run time. Figure 7.1 (p. 88) breaks it into two implications:
+
+1. **Variance gives subtyping.** If X's declared variance is at most var(X; B), then substituting related types for X gives related types. This is subtype lifting, Diss Lemmas 15–17 (main text Lemma 1). Section 6.2 (p. 57) gives the intuition.
+2. **Subtyping gives subsumption.** A subtype supports every operation its supertype supports. VarJ has only three operations on an object:
+   - **Passing it directly as an argument.** This is preserved by transitivity of subtyping. In Rocq, `subtype_t_trans` is a constructor, so it comes free for `subtype_t`. `subtype_n` has no such constructor, so the corresponding argument needs Diss Lemma 22.
+   - **Reading a field.** This is Diss Lemma 18 (main text Lemma 2).
+   - **Invoking a method.** This is Diss Lemma 20 (main text Lemma 3). Its argument has the same shape as Lemma 18's, so Chapter 7 only covers Lemma 18.
+
+**Proof skeleton for Lemma 18**, by induction on the derivations of the subtyping and the field lookup. The paper's rules correspond to these Rocq constructors: SD-Var is `subtype_n_var`, SD-Super is `subtype_n_super`, FT-Class is `ftype_class`, and FT-Super is `ftype_super`.
+
+| Case | Uses | Argument |
+|---|---|---|
+| `subtype_n_var` with `ftype_class` (the only base case) | **Field types are in covariant positions**: `w_cls`'s premise `mono_t_wide clsVars Xs Ts_open` gives v ≤ var(X; Sᵢ) | apply subtype lifting to that and to the premise v(T, U) of `subtype_n_var`; this gives [T/X]Sᵢ <: [U/X]Sᵢ, which are the two field types |
+| `subtype_n_var` with `ftype_super` | **The parent type is in a covariant position**: `w_cls`'s premise `mono_n clsVars Xs N_open` gives v ≤ var(X; N) | subtype lifting gives [T/X]N <: [U/X]N; then apply the induction hypothesis to the parent class |
+| `subtype_n_super` | **No field shadowing**: since C ≠ D, f isn't declared in C | induction hypothesis on the premise of `subtype_n_super`, then `ftype_super`; no variance reasoning |
+
+**Two gaps in the Rocq encoding that this skeleton exposes:**
+
+- **Field shadowing isn't ruled out.** The `subtype_n_super` case relies on VarJ forbidding a subclass from redeclaring an inherited field (footnote, p. 92), as FGJ and TameFJ also do. In Rocq, `class_typing`, `CT_isOK` and `fields` don't check this. `ftype_class` would then find the subclass's field, possibly at an unrelated type, and Lemma 18 would be false. Before proving Lemma 18, add the check, for example as a premise of `w_cls` that `fieldefs_names fds` is disjoint from the names its superclass's `fields` returns.
+- **`w_cls` checks one choice of fresh names.** Its `distinct L (length tvbnds) Xs` premise is satisfied by a single choice of names Xs. It doesn't quantify over all fresh names, the cofinite style that `typing`'s rules use. The base cases above need the variance facts after the class's type parameters are replaced by arbitrary types T. So they need a lemma that `mono_t`/`var_t` are preserved by renaming fresh names, or `w_cls` rewritten in the cofinite style.
+
+**Field writes (Section 7.3).** VarJ has no field assignment. If it did, a field's type would also be in a contravariant position, `w_cls` would need the premise mono(¬v X; T), and Lemma 18 would gain the converse conclusion fType(f; N') <: fType(f; C<T>). That case uses Diss Lemma 15 with the transform −⊗. This doesn't apply to the current calculus. It would matter if the encoding were extended with assignment.
+
 ## Suggested order
 
 The dependencies suggest this order, from the bottom up:
 
 1. **Variance algebra** (Diss 11–14): small, decidable, and needs no other lemma.
 2. **Binder infrastructure**: open/close/subst lemmas and local closure for the locally nameless encoding. They replace TameFJ 7 and 15.
-3. **Environments and weakening** (TameFJ 8–14), including the two `Admitted` lemmas.
+3. **Environments and weakening** (TameFJ 8–14), including the two `Admitted` lemmas. Also fix the two encoding gaps listed under [Chapter 7](#dissertation-chapter-7-variance-soundness) here, before any proofs depend on `class_typing`.
 4. **Subtyping structure**: Diss 21–22 for `subtype_n` (transitivity is the hard one), Diss 9–10, Diss 23–24, and TameFJ 16 and 34.
 5. **Subtype lifting** (Diss 15–17), then **substitution preserves subtyping** (Diss 25), then substitution for well-formedness and typing (TameFJ 19–21).
 6. **Lookup** (Diss 18–20, TameFJ 5–6, 22, 27–28, 38–40), and **sift and match** (TameFJ 2–4 and 29, Diss 26–29).
