@@ -12,3 +12,6 @@ Makefile.conf
 Makefile.rocq
 Makefile.rocq.conf
 .Makefile.rocq.d
+
+# Created by the VsRocq language server, which runs `dune rules` to look for a dune project
+_build/

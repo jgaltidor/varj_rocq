@@ -15,6 +15,10 @@ Definition eq_atom_dec : forall x y : atom, {x = y} + {x <> y} := Nat.eq_dec.
 
 Notation "x == y" := (eq_atom_dec x y) (at level 67).
 
+(** This is the first proof in reading order. If tactic proofs are new to
+    you, read [value_wide_from_forall] in [VarJ_Syntax.v] first: it is
+    simpler, and its comments explain how to read a proof backward, from
+    the goal. *)
 Lemma atom_fresh_for_list : forall (xs : list atom), { x : atom | ~ In x xs }.
 Proof.
   intros xs. exists (S (list_max xs)). intros H.

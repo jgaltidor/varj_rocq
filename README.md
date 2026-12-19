@@ -4,6 +4,15 @@
 
 A mechanization of **VarJ** in the [Rocq Prover](https://rocq-prover.org/) (formerly Coq).
 
+> [!TIP]
+> **Learn with Claude: `/walkthrough`.** If you use [Claude Code](https://claude.com/claude-code), type `/walkthrough` and Claude takes you through a proof one tactic at a time, showing the proof state before and after each step and explaining why it's there. In the devcontainer, Claude moves your editor to each step, so you can see the same state in VS Code's **Rocq Goals** tab. To start:
+>
+> 1. Clone this repository, open it in VS Code and choose **Reopen in Container** (you need Docker and the Dev Containers extension).
+> 2. Open Claude: click the Claude button in VS Code (the Claude Code panel), or run `claude` in VS Code's terminal.
+> 3. Type `/walkthrough value_wide_from_forall`, or just `/walkthrough` to choose.
+>
+> The [quick start](QUICKSTART.md#walkthrough) has the details.
+
 VarJ is a core calculus for Java-like generics that combines **definition-site variance** (variance annotations on class type parameters, as in Scala or C#) with **use-site variance** (Java wildcards, modeled as existential types). It was introduced in:
 
 > John Altidor, Christoph Reichenbach, and Yannis Smaragdakis. *Java Wildcards Meet Definition-Site Variance.* ECOOP 2012.
@@ -18,7 +27,7 @@ This is an incomplete, exploratory development. It defines the full language: sy
 
 New here? Start with the [quick start guide](QUICKSTART.md).
 
-You need Rocq 9.2 or later. The easiest way to get it is the included devcontainer (`.devcontainer/`), which builds on the official `rocq/rocq-prover:9.2` image and adds the VsRocq language server. Without a devcontainer, Docker alone works:
+You need Rocq 9.2 or later. The easiest way to get it is the included devcontainer (`.devcontainer/`), which builds on the official `rocq/rocq-prover:9.2` image and adds the VsRocq language server and Claude Code. To step through the proofs in an editor, see [Stepping through the proofs](docs/stepping-through-proofs.md). Without a devcontainer, Docker alone works:
 
 ```sh
 docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 make

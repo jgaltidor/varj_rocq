@@ -321,6 +321,12 @@ Qed.
 
 #[global] Hint Resolve value_wide_to_forall : core.
 
+(** How to read a tactic proof: it works backward, from the goal (what is
+    left to prove) toward what may be assumed (the hypotheses, such as [H]
+    here). Each tactic proves the goal or replaces it with simpler goals,
+    and the proof is done when no goals are left. The comments below give
+    the goal at each point. To watch the goals change, step through the
+    proof (see [docs/stepping-through-proofs.md]). *)
 Lemma value_wide_from_forall
   (* If *)
   (es : list exp)
@@ -329,22 +335,35 @@ Lemma value_wide_from_forall
   (* Then *)
   value_wide es.
 Proof.
+  (* Goal: value_wide es *)
   induction es.
-  apply value_wide_nil.
+  (* Case es = nil. Goal: value_wide nil *)
+  apply value_wide_nil.  (* a rule with no premises: this goal is done *)
 
+  (* Case es = a :: es. Goal: value_wide (a :: es). The induction
+     hypothesis IHes says that value_wide es holds if every element of es
+     is a value. *)
   apply value_wide_cons.
+  (* [apply value_wide_cons] matched the conclusion of rule
+     [value_wide_cons] against the goal and left one goal per premise of
+     the rule:
+       value a
+       value_wide es *)
 
-  apply H.
-  apply in_eq.
+  apply H.      (* Goal: value a. H reduces it to: a \in a :: es *)
+  apply in_eq.  (* the head of a list is in it: this goal is done *)
 
   apply IHes.
+  (* The goal was value_wide es; IHes reduced it to its premise:
+       forall e, e \in es -> value e *)
 
   intros e eInES.
+  (* Take any e, with eInES : e \in es. Goal: value e *)
 
-  apply H.
+  apply H.         (* H reduces it to: e \in a :: es *)
 
-  apply in_cons.
-  apply eInES.
+  apply in_cons.   (* in_cons reduces that to: e \in es *)
+  apply eInES.     (* which is eInES; no goals are left *)
 Qed.
 
 (* A more explicit proof of value_wide_iff_forall:

@@ -33,3 +33,13 @@ jobs:
 
       - name: Build and check assumptions
         run: docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} make check
+
+      # The /walkthrough skill reads proof states from this script; make sure
+      # it still prints them.
+      - name: Print the proof states of value_wide_from_forall
+        if: matrix.rocq == '9.2'
+        run: |
+          docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:9.2 \
+            scripts/proof-states.sh VarJ_Syntax.v value_wide_from_forall | tee states.txt
+          grep -q 'value_wide (a :: es)' states.txt
+          grep -q 'No more goals.' states.txt

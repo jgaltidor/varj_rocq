@@ -27,7 +27,7 @@ There are no tests. "Passing" means every `.v` file compiles and `make check` su
 - Hints declared outside a section use `#[global] Hint ... : core.`, which keeps the Coq 8.4 behaviour where hints were visible to every file that imports the module.
 - Type abbreviations in `VarJ_Syntax.v` use `Abbreviation`, not `Notation`. This keyword needs Rocq 9.2 or later.
 - The variance orderings `<` and `<=` live in `variance_scope` (delimited by `%var`) and are opened only locally in `VarJ_Variance.v`. Elsewhere, write `(v1 < v2)%var`. `VarJ_Syntax.v` closes `nat_scope`, and that carries into importing files, so write `(1 < 2)%nat` or open `nat_scope` where you need numbers.
-- `QUICKSTART.md` is the human-facing setup and tour. Keep it in sync when the build or layout changes.
+- `QUICKSTART.md` is the human-facing setup and tour. Keep it in sync when the build or layout changes. Its step 4 has the `<a id="walkthrough">` anchor that the README's `> [!TIP]` box ("Learn with Claude: `/walkthrough`", near the top) links to; if the step's number, the devcontainer setup or the skill's behaviour changes, update both, and don't rename the anchor.
 
 ## Architecture
 
@@ -49,6 +49,15 @@ All modules are flat in the repo root. The dependency chain, bottom to top:
 - **`wide_*` judgments** lift a judgment pointwise over lists, for example `wide_ftype`, `wide_typing`, and `wide_var_lt`. The author chose these deliberately over `In`-based premises (see the design notes), so follow the same pattern when adding list-level rules.
 - Every inductive judgment is followed by a `Hint Constructors`, and some get `Hint Extern` entries so `auto`/`eauto` can search them. Watch for cyclic hints: a past commit had to remove a lemma from the hint database because `eauto` looped.
 - `Close Scope nat_scope` in `VarJ_Syntax.v` makes `*` mean the product type, not multiplication.
+
+## Stepping through proofs and `/walkthrough`
+
+- `docs/stepping-through-proofs.md` explains stepping through proofs in VsRocq (in and outside the devcontainer), CoqIDE and Proof General, starting with how to read a tactic proof backward, from the goal. Its button/key table comes from VsRocq v2.6.1's `client/package.json` and its animations link to that tag's `gif/`; recheck both if VsRocq changes them. `docs/images/codicons/` holds VS Code's Codicons (CC BY 4.0, recoloured grey; attribution in its README). Its "How a tactic proof works" section copies `value_wide_from_forall` (in `VarJ_Syntax.v`) word for word, and its broken-proof section quotes `make`'s error after deleting that proof's last two tactic lines (line 365 in the edited file); keep them in sync, and regenerate the error with the image (on a scratch copy) rather than editing it by hand.
+- For readers without Claude, `value_wide_from_forall` explains in comments how to read a tactic proof, giving the goal at each point, and `atom_fresh_for_list` in `VarJ_Env.v` (the first proof in reading order) points to it.
+- `scripts/proof-states.sh FILE [NAME]` prints the proof state after each line of a proof (it appends `Redirect "L<line>" Show.` to each proof line ending in a period, optionally followed by a one-line comment, in a temporary copy, so error line numbers stay right; on a one-line proof such as `Proof. auto. Qed.` it goes before `Qed.`; it passes `_CoqProject`'s `-Q`/`-R` and `-arg` options). It uses `rocq` or, without it, the `rocq/rocq-prover:9.2` image on a copy of the repository inside the container: installing `vsrocq-language-server` in the devcontainer pulls in `memprof-limits`, which recompiles Rocq, so the plain image's `.vo` files and the devcontainer's can't load each other. For the same reason the devcontainer runs `make clean && make` when it's created.
+- The `/walkthrough` skill (`.claude/skills/walkthrough/SKILL.md`) uses it to guide a learner through a proof with the real states, and, when `code` (VS Code's remote CLI, available in the devcontainer from the terminal and from the Claude Code panel) is available, runs `code -g FILE:LINE:COLUMN` to put the learner's cursor just after each step so that **Interpret to point** shows that state; `QUICKSTART.md` step 4 describes it. It writes locations as Markdown links (`[FILE:LINE](FILE#LLINE)`) when `CLAUDE_CODE_ENTRYPOINT` is `claude-vscode` (the Claude Code panel, which makes only those clickable) and as plain `FILE:LINE` otherwise (VS Code's terminal links those). If a proof's text changes, nothing else needs updating: the skill reads states at run time.
+- The devcontainer installs Claude Code (the VS Code extension, and the `claude` CLI in `postCreateCommand`), with its login in a Docker volume at `/home/rocq/.claude`. The image has no passwordless `sudo`, so the Dockerfile creates that folder as `rocq`, which makes a new volume start out owned by `rocq`.
+- CI also checks that `scripts/proof-states.sh` prints the states of `value_wide_from_forall`.
 
 ## History
 

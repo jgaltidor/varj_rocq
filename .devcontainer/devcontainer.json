@@ -7,9 +7,28 @@
   },
   "runArgs": ["--platform=linux/amd64"],
   "remoteUser": "rocq",
+  // Claude Code's login and settings, kept in a volume so a rebuilt container
+  // doesn't ask you to log in again.
+  "mounts": [
+    "source=claude-code-config-${devcontainerId},target=/home/rocq/.claude,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/rocq/.claude"
+  },
+  // The Claude Code installer puts `claude` in ~/.local/bin.
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/rocq/.local/bin"
+  },
+  // Run side by side, so either can fail alone. `make clean` first, because
+  // .vo files compiled by another Rocq build (the plain rocq/rocq-prover
+  // image, or a local install) can't be loaded by this one.
+  "postCreateCommand": {
+    "claude": "curl -fsSL https://claude.ai/install.sh | bash",
+    "compile": "make clean && make"
+  },
   "customizations": {
     "vscode": {
-      "extensions": ["rocq-prover.vsrocq"]
+      "extensions": ["rocq-prover.vsrocq", "anthropic.claude-code"]
     }
   }
 }
