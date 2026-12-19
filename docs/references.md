@@ -1,0 +1,160 @@
+# References for the soundness proof
+
+The goal of this mechanization is to prove VarJ's **progress** and **subject reduction** theorems. No published proof covers VarJ on its own. Two hand proofs together do:
+
+1. **TameFJ's soundness proof.** VarJ extends TameFJ, and most of the proof carries over.
+2. **Appendix B of the dissertation**, which proves VarJ's soundness. It covers what TameFJ lacks, mainly reasoning about definition-site variance, and otherwise points back to TameFJ.
+
+This page lists both sources and maps each of their lemmas to this repository. Run `scripts/fetch-references.sh` to download both PDFs into `references/`. That folder is in `.gitignore`: the PDFs aren't ours to redistribute, so they stay out of the repository.
+
+## The sources
+
+**[TameFJ]** Nicholas Cameron, Sophia Drossopoulou, and Erik Ernst. *A Model for Java with Wildcards.* ECOOP 2008, LNCS 5142. The full version, with the proofs, is 79 pages:
+- <https://ncameron.org/papers/cameron_ecoop08_full.pdf>
+- Archived copy: <https://web.archive.org/web/20260213042056/https://www.ncameron.org/papers/cameron_ecoop08_full.pdf>
+- Appendix A, "Proofs in Detail", runs from p. 25 to p. 79. The printed page numbers match the PDF's.
+
+**[Diss]** John G. Altidor. *Subtyping with Generics: A Unified Approach.* PhD dissertation, University of Massachusetts Amherst, 2014.
+- <https://jgaltidor.github.io/dissertation.pdf>
+- Archived copy: <https://web.archive.org/web/20251101204640/http://jgaltidor.github.io/dissertation.pdf>
+- Appendix B, "Proof of VarJ Soundness", runs from p. 178 to p. 210. **Printed page = PDF page − 15**, so p. 178 is PDF page 193.
+- Chapter 7, "Variance Soundness" (p. 85), explains informally why the variance reasoning is sound. It's a good read before tackling Lemmas 11–17 below.
+- The LaTeX source is in the author's private `dissertation` repository. If you have it checked out next to this one, Appendix B is `../dissertation/varj_proof.tex`, and the `\label` names given below find each lemma in it.
+
+The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, *Java Wildcards Meet Definition-Site Variance*, ECOOP 2012 (see `CITATION.cff`). It states the main lemmas but not their proofs. The dissertation's VarJ chapter is the expanded version of that paper.
+
+## Notation: paper to Rocq
+
+| Paper | Meaning | Rocq |
+|---|---|---|
+| Δ | type-variable context, with bounds | `cxt_t` (a list, in order) |
+| Γ | expression-variable context | `cxt_e` |
+| Δ; Γ ⊢ e : T \| Δ' | typing, which also outputs the opened existential variables Δ' | `typing tcxt ecxt e T tcxt'` |
+| ⊢ R ⊏⊏: R' (TameFJ) | subclassing | no relation of its own; `subtype_n_super` steps up the hierarchy |
+| Δ ⊢ R ≺: R' (Diss) | definition-site subtyping: subclassing plus variance | `subtype_n` (`subtype_n_super`, `subtype_n_var`) |
+| Δ ⊢ B ⊏: B' (Diss), Δ ⊢ B @: B' (TameFJ) | existential (use-site) subtyping | part of `subtype_t`: `subtype_t_n_left`, `subtype_t_n_right`, `subtype_t_pack` |
+| Δ ⊢ T <: T' | full subtyping, adding variables, reflexivity and transitivity | `subtype_t` (and `subtype_b` for bounds) |
+| Δ ⊢ v(T, T') | T and T' related as variance v allows | `var_subtype tcxt v T T'` |
+| var(X; B) | variance of X in B | `var_t`, `var_n`, `var_b`, … (`VarJ_Variance.v`) |
+| v ≤ w, v ⊗ w, ¬v | variance order, transform, negation | `var_leq`, `var_transform_op`, `negateVar` |
+| uBound_Δ(T) | upper bound | `ubound_t`, `ubound_b` |
+| Δ ⊢ T ok, ⊢ Δ ok | well-formedness | `ok_t`, `ok_n`, `ok_b`, `ok_cxt_t`, `ok_cxt_e` |
+| fType, mType, mBody, fields | lookup | `ftype`, `mtype`, `mbody`, `fields` |
+| sift, match | wildcard capture | `sift`, `matching` (`VarJ_Typing.v`) |
+| [T/X] | substitution | `subst_*` (`VarJ_Substitution.v`), and `open_*` for bound variables |
+
+The Rocq encoding differs from the papers in three ways that change how the proofs go:
+
+- **Locally nameless binders.** The papers rely on alpha-renaming and the Barendregt convention. Here, rules quantify over fresh names (`distinct L n xs`). Lemmas like TameFJ 7 (alpha renaming) and 15 (commutativity of substitution) turn into open/close/substitution lemmas in the style of Aydemir et al. 2008.
+- **Merged subtyping.** `subtype_t` puts ⊏: and <: into one relation, and has reflexivity and transitivity as constructors. `subtype_n` has neither, so Diss Lemmas 21–22 need proofs.
+- **Split rule.** The paper's SE-SD rule is split into `subtype_t_n_left` and `subtype_t_n_right` to avoid capturing variables. See the comment in `VarJ_Subtyping.v`.
+
+## Status in Rocq
+
+| Rocq | Status | Source |
+|---|---|---|
+| `weakening_subtyping` (`VarJ_Lemmas.v`) | `Admitted` | TameFJ Lemma 9 |
+| `weakening_subtyping_special_case` | proved, from the above | TameFJ Lemma 9 |
+| `context_movement` | `Admitted` | not stated as a lemma in either source; closest to TameFJ Lemmas 12–14 |
+| `inversion_field` | proved, using both `Admitted` lemmas | TameFJ Lemma 32 |
+| `var_lt_trans`, `var_leq_trans` (`VarJ_Variance.v`) | proved | used implicitly by Diss Lemmas 11–14 |
+
+Everything else in the two tables below is not started.
+
+## TameFJ, Appendix A
+
+The page numbers point to the lemma's statement. The last column says where the VarJ version of the lemma lives.
+
+| # | Lemma | p. | Rocq | For VarJ |
+|---|---|---|---|---|
+| 1 | Substitution preserves subclassing | 25 | `subtype_n`, `subst_n` | as is |
+| 2 | Substitution preserves matching | 26 | `matching`, `sift` | as is |
+| 3 | Substitution on U preserves sift | 26 | `sift` | as is |
+| 4 | Substitution on R preserves sift | 28 | `sift` | as is |
+| 5 | Substitution preserves field type | 29 | `ftype` | as is |
+| 6 | Substitution preserves method type | 30 | `mtype` | as is |
+| 7 | Alpha renaming of guarding environments | 30 | `typing` (its output context) | becomes a renaming lemma for fresh names |
+| 8 | Weakening of uBound | 32 | `ubound_t` | as is |
+| 9 | Weakening of subtyping | 33 | `weakening_subtyping` | as is (`Admitted`) |
+| 10 | Weakening of well-formedness | 34 | `ok_t`, `ok_cxt_t` | as is |
+| 11 | Weakening of typing | 35 | `typing` | as is |
+| 12 | Well-formed type environments are disjoint | 37 | `ok_cxt_t` | as is |
+| 13 | Extension of type environments preserves well-formedness | 37 | `ok_cxt_t`, see `context_movement` | as is |
+| 14 | Concatenation of type environments preserves well-formedness | 38 | `ok_cxt_t` | as is |
+| 15 | Limited commutativity of substitution | 39 | `subst_t`, `open_t` | becomes open/subst lemmas |
+| 16 | Subclassing preserves class type | 40 | `subtype_n` | as is |
+| 17 | uBound refines subtyping (and its Corollary, p. 41) | 40 | `ubound_t`, `subtype_t` | Diss Lemma 24 |
+| 18 | Substitution preserves subtyping | 41 | `subtype_t` | **replaced by Diss Lemma 25** |
+| 19 | Substitution preserves well-formedness | 44 | `ok_t` | as is |
+| 20 | Corollary to Lemma 19 | 46 | `ok_t` | as is |
+| 21 | Substitution preserves typing | 47 | `typing` | as is, using Diss Lemma 25 |
+| 22 | Superclasses are well-formed | 49 | `class_typing`, `CT_isOK` | as is |
+| 23 | Subclassing preserves field types | 50 | `ftype` | **replaced by Diss Lemma 18** |
+| 24 | Subclassing preserves method return type | 51 | `mtype` | **replaced by Diss Lemmas 19–20** |
+| 25 | Expression substitution preserves typing | 52 | `typing`, `subst_e` | as is |
+| 26 | Corollary to Lemma 25 | 54 | `typing` | as is |
+| 27 | fType gives well-formed types | 55 | `ftype`, `ok_t` | as is |
+| 28 | mType gives well-formed types | 56 | `mtype`, `ok_t` | as is |
+| 29 | match gives well-formed types | 57 | `matching`, `ok_t` | as is |
+| 30 | Typing gives well-formed types | 58 | `typing`, `ok_t` | as is |
+| 31 | Inversion (object creation) | 60 | `typing_new` | as is |
+| 32 | Inversion (field access) | 61 | `inversion_field` | proved |
+| 33 | Inversion (method invocation) | 62 | `typing_invk` | as is |
+| 34 | Subclassing gives extended subclassing | 63 | `subtype_n` → `subtype_t` | as is |
+| 35 | Extended subclassing gives subclassing | 64 | `subtype_t` → `subtype_n` | **replaced by Diss Lemma 23** |
+| 36 | Subclassing preserves matching (receiver) | 66 | `mtype`, `sift`, `matching` | **replaced by Diss Lemma 28** |
+| 37 | Subclassing preserves matching (arguments) | 67 | `sift`, `matching` | **replaced by Diss Lemma 29** |
+| 38 | Method body is well typed | 68 | `method_typing`, `mbody` | as is |
+| 39 | mType defined gives mBody defined | 70 | `mtype`, `mbody` | as is |
+| 40 | fType and fields related | 70 | `ftype`, `fields` | as is |
+| 41 | **Subject Reduction** (Theorem 2 in the main text) | 71 | `typing`, `step` | Diss Theorem 5 |
+| 42 | **Progress** (Theorem 1 in the main text) | 76 | `typing`, `step`, `value` | Diss Theorem 4 |
+
+The Subject Reduction proof goes case by case over `step`'s rules: `r_field`, `r_invk`, and the congruence rules `rc_*`. Progress goes case by case over `typing`'s rules.
+
+## Dissertation, Appendix B
+
+Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the main text. If a lemma also appears in the main text, both numbers are given. Proofs marked "by inspection" check every combination of the four variances, which in Rocq is `destruct` on each variance followed by `reflexivity` or `auto`.
+
+| # | Lemma | p. | `\label{appendix:…}` | Rocq | Proof in the dissertation |
+|---|---|---|---|---|---|
+| 9 | Widening range gives supertype: wider bounds on ∃X.N give a supertype | 178 | `lem:Widening_Range_Gives_Supertype` | `subtype_t_pack`, `subtype_t_n_*` | uses weakening (TameFJ 9) |
+| Def. 4 | Subrange: Δ₁ <: Δ₂ on bound lists | 179 | `def:subrange` (no `appendix:`) | `t_bounds`, `wide_subtype_b`/`_t` | definition |
+| 10 | Corollary of Lemma 9, for any R | 179 | `lem:Widening_Range_Gives_Supertype_2` | | from Lemma 9 |
+| 11 | Variance ordering implies subtyping: v ≤ w and v(B, B') give w(B, B') | 179 | `lem:variance_ordering_implies_subtyping` | `var_leq`, `var_subtype` | by definition |
+| 12 | Negation reverses subtyping: v(B, B') ⟺ (¬v)(B', B) | 180 | `lem:negation_reverses_subtyping` | `negateVar`, `var_subtype` | by inspection |
+| 13 | Negation preserves inequality: v ≤ −⊗w ⟺ −⊗v ≤ w | 180 | `lem:negation_preserves_inequality` | `negateVar`, `var_transform_op`, `var_leq` | by inspection |
+| 14 | Monotonicity of ⊗ | 180 | `lem:transform_mono` | `var_transform_op`, `var_leq` | by inspection |
+| 15 | Subtype lifting, transform: v ≤ w ⊗ var(X; B) | 181 | `lem:sl_transform` | `var_t`, `subst_*` | cases on w |
+| 16 | Subtype lifting, single variable, for B, R and Δ | 183 | `lem:subtype_lifting_single` | `var_t`, `var_n`, `var_t_bounds`, `subtype_*` | **the core variance lemma** |
+| 17 | Subtype lifting (main text Lemma 1, p. 60) | 186 | `lem:subtype_lifting` | `wide_var_t`, `subst_*` | from Lemma 16, one variable at a time |
+| 18 | Subtyping specializes fType (main text Lemma 2, p. 66) | 187 | `lem:subtyping_specializes_ftype` | `ftype`, `subtype_n` | induction |
+| 19 | Subclassing preserves method type | 190 | `lem:subclassing_preserves_mtype` | `mtype` | cases on the method |
+| 20 | Subtyping specializes mType (main text Lemma 3, p. 67) | 192 | `lem:subtyping_specializes_mtype` | `mtype`, `subtype_n`, `var_t` | induction |
+| 21 | Reflexivity of ≺: | 196 | `lem:refl_subdtyp` | `subtype_n` | easy |
+| 22 | Transitivity of ≺: | 196 | `lem:tran_subdtyp` | `subtype_n` | **only cited**: "similar reasoning" to Appendix B of Kennedy and Pierce, *On Decidability of Nominal Subtyping with Variance*, FOOL/WOOD 2007 |
+| 23 | ⊏: gives ≺: (main text Lemma 4, p. 69) | 197 | `lem:subutyp_to_subdtyp` | `subtype_t` → `subtype_n` | replaces TameFJ 35 |
+| 24 | <: gives ⊏: on uBounds (main text Lemma 5, p. 69) | 198 | `lem:subtype_to_subutyp` | `subtype_t`, `ubound_t` | "similar to" TameFJ 17 |
+| 25 | Substitution preserves subtyping, for ≺:, ⊏: and <: | 198 | `lem:substitution_preserves_subtyping` | `subtype_n`, `subtype_t`, `subst_*` | replaces TameFJ 18; 8 pages |
+| 26 | Invariance fixes type instantiations | 206 | `lem:invariance_fixes_instantiations` | `var_n` (`invar`), `subtype_n` | induction |
+| 27 | Invariance fixes type unification position | 206 | `lem:invariance_fixes_unifications` | `var_n`, `subtype_n` | from Lemmas 25, 22 and 26. The conclusion is o(V, [T/X]U). Copies of the PDF from before December 2026 misprint it as o(V, [U/X]U) |
+| 28 | Receiver subtyping preserves match (main text Lemma 7, p. 79) | 207 | `lem:rec_subtyping_preserves_match` | `mtype`, `sift`, `matching` | replaces TameFJ 36 |
+| 29 | Argument subtyping preserves match | 208 | `lem:arg_subtyping_preserves_match` | `sift`, `matching` | replaces TameFJ 37 |
+| Thm. 4 | **Progress** | 208 | `thm:progress` | `typing`, `step`, `value` | "similar to" TameFJ |
+| Thm. 5 | **Subject Reduction** | 209 | `thm:subject_reduction` | `typing`, `step` | TameFJ's, plus a fix for `match` (below) |
+
+### The `match` gap in TameFJ's subject reduction proof
+
+The proof of Theorem 5 (pp. 209–210) points out a step that TameFJ's proof takes for granted. In the `R-Invk` case, judgment 54 on p. 73 of [TameFJ] concludes that two sets of inferred type arguments are equal. One set is used to type the call and the other to reduce it. The step assumes `match` is a function, with its fifth argument determined by the other four, but TameFJ never proves this. With variant type constructors, `match` is not a function in VarJ. VarJ only needs the possible outputs to be *equivalent* (subtypes of each other), and Lemmas 26–27 prove that. The `r_invk` case of a mechanized subject reduction proof has to make this argument explicitly. Section 6.5.3 of [Diss] (p. 74) gives the background, about sifting for wildcard capture.
+
+## Suggested order
+
+The dependencies suggest this order, from the bottom up:
+
+1. **Variance algebra** (Diss 11–14): small, decidable, and needs no other lemma.
+2. **Binder infrastructure**: open/close/subst lemmas and local closure for the locally nameless encoding. They replace TameFJ 7 and 15.
+3. **Environments and weakening** (TameFJ 8–14), including the two `Admitted` lemmas.
+4. **Subtyping structure**: Diss 21–22 for `subtype_n` (transitivity is the hard one), Diss 9–10, Diss 23–24, and TameFJ 16 and 34.
+5. **Subtype lifting** (Diss 15–17), then **substitution preserves subtyping** (Diss 25), then substitution for well-formedness and typing (TameFJ 19–21).
+6. **Lookup** (Diss 18–20, TameFJ 5–6, 22, 27–28, 38–40), and **sift and match** (TameFJ 2–4 and 29, Diss 26–29).
+7. **Inversion** (TameFJ 31–33), **expression substitution** (TameFJ 25–26), then the theorems.

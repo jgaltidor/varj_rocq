@@ -15,3 +15,6 @@ Makefile.rocq.conf
 
 # Created by the VsRocq language server, which runs `dune rules` to look for a dune project
 _build/
+
+# Papers downloaded by scripts/fetch-references.sh (see docs/references.md)
+references/

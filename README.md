@@ -21,7 +21,9 @@ VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, *A Model for Java with 
 
 ## Status
 
-This is an incomplete, exploratory development. It defines the full language: syntax, opening and substitution, variance, subtyping, well-formedness, typing, and reduction. It also proves a few metatheory lemmas. It does not prove type soundness, and two weakening lemmas are left `Admitted`. The design notes that list the issues still open when work stopped are in the repo history: `git show dd6e750:archive/notes.txt`.
+This is an incomplete, exploratory development. It defines the full language: syntax, opening and substitution, variance, subtyping, well-formedness, typing, and reduction. It also proves a few metatheory lemmas. It does not prove type soundness, and two lemmas are left `Admitted`: one on weakening subtyping, one on moving entries between type contexts. The design notes that list the issues still open when work stopped are in the repo history: `git show dd6e750:archive/notes.txt`.
+
+The soundness proof to mechanize already exists on paper, split across TameFJ's soundness proof and the VarJ appendix of the author's dissertation. [References for the soundness proof](docs/references.md) maps each lemma in both to the Rocq definitions it concerns, and suggests an order for proving them.
 
 ## Building
 
