@@ -137,7 +137,7 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 | 24 | <: gives ⊏: on uBounds (main text Lemma 5, p. 69) | 198 | `lem:subtype_to_subutyp` | `subtype_t`, `ubound_t` | "similar to" TameFJ 17 |
 | 25 | Substitution preserves subtyping, for ≺:, ⊏: and <: | 198 | `lem:substitution_preserves_subtyping` | `subtype_n`, `subtype_t`, `subst_*` | replaces TameFJ 18; 8 pages |
 | 26 | Invariance fixes type instantiations | 206 | `lem:invariance_fixes_instantiations` | `var_n` (`invar`), `subtype_n` | induction |
-| 27 | Invariance fixes type unification position | 206 | `lem:invariance_fixes_unifications` | `var_n`, `subtype_n` | from Lemmas 25, 22 and 26. The conclusion is o(V, [T/X]U). Copies of the PDF from before December 2026 misprint it as o(V, [U/X]U) |
+| 27 | Invariance fixes type unification position | 206 | `lem:invariance_fixes_unifications` | `var_n`, `subtype_n` | from Lemmas 25, 22 and 26. The conclusion is o(V, [T/X]U); the published PDF may misprint it as o(V, [U/X]U) |
 | 28 | Receiver subtyping preserves match (main text Lemma 7, p. 79) | 207 | `lem:rec_subtyping_preserves_match` | `mtype`, `sift`, `matching` | replaces TameFJ 36 |
 | 29 | Argument subtyping preserves match | 208 | `lem:arg_subtyping_preserves_match` | `sift`, `matching` | replaces TameFJ 37 |
 | Thm. 4 | **Progress** | 208 | `thm:progress` | `typing`, `step`, `value` | "similar to" TameFJ |
