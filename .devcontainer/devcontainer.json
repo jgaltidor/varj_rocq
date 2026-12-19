@@ -15,9 +15,11 @@
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/rocq/.claude"
   },
+  // The image puts opam's bin (rocq, vsrocqtop) on the PATH only through its
+  // entrypoint, `opam exec --`, which a devcontainer replaces; add it here.
   // The Claude Code installer puts `claude` in ~/.local/bin.
   "remoteEnv": {
-    "PATH": "${containerEnv:PATH}:/home/rocq/.local/bin"
+    "PATH": "/home/rocq/.opam/4.14.2+flambda/bin:${containerEnv:PATH}:/home/rocq/.local/bin"
   },
   // Run side by side, so either can fail alone. `make clean` first, because
   // .vo files compiled by another Rocq build (the plain rocq/rocq-prover
