@@ -250,9 +250,14 @@ of `value_new_cons`, on a copy), or proving a small lemma of their own
   - under an existential's group `D` the same variable is index
     `x + length D`, and `ren (shift (size Ds)) T` moves a type into the
     scope of an output context `Ds`;
-  - a premise over a list, such as Δ ⊢ T̄ ok, is
+  - the paper's over-bar sequences are lists, matched by position (the
+    "Sequences: the over-bar notation" table in `docs/references.md`): a
+    premise over a list, such as Δ ⊢ T̄ ok, is
     `forall i T, nth_error Ts i = Some T -> ...`, and list lengths are
-    separate premises;
+    separate premises; [T̄/X̄] is `inst Ts` or `cons_n Ts σ`, an operation
+    on each element is `map`, pairs (R̄, Ū) are `combine`, and a range
+    X̄→[B̄_L-B̄_U] is a list of bound pairs with no names, since a variable
+    is its position;
   - expression variables are positions in Γ, with `this` last in a method
     body;
   - lookups (`fields`, `ftype`, `mtype`, `mbody`) are relations, so

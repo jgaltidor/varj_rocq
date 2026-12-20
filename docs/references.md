@@ -67,8 +67,29 @@ The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, [*Java Wild
 Some things look different only because of the encoding:
 
 - **Indices shift under binders.** Under an existential's group `D`, the variable that is index `x` outside is index `x + length D`. T-Subs's `ren (shift (size Ds)) T` moves a type from the scope `G` into `Ds ++ G`.
-- **Judgments over lists are indexed by position.** A premise "Δ ⊢ T̄ ok" is written `forall i T, nth_error Ts i = Some T -> ok_t G T`, and the lengths of related lists are stated separately (deviation 5).
+- **Judgments over lists are indexed by position.** A premise "Δ ⊢ T̄ ok" is written `forall i T, nth_error Ts i = Some T -> ok_t G T`, and the lengths of related lists are stated separately (deviation 5). The next section covers the rest of the over-bar notation.
 - **Freshness conditions** such as X ∉ dom(Δ) don't appear: they hold automatically with de Bruijn indices.
+
+### Sequences: the over-bar notation
+
+Both papers write a sequence with a bar: T̄ is T₁, …, Tₙ, and a judgment or operation on barred things applies to each element. In Rocq a sequence is a list, and elements are matched by position, so the paper's implicit "for each i" and "of the same length" become explicit.
+
+| Paper | Rocq |
+|---|---|
+| T̄, Ū, ē, v̄, P̄ | a list, whose name ends in `s`: `Ts`, `Us`, `es`, `vs`, `Ps` |
+| Δ ⊢ T̄ ok (a judgment on each element) | `forall i T, nth_error Ts i = Some T -> ok_t G T`, one premise indexed by position; `nth_error Ts i = Some T` says T is element i of `Ts`, counting from 0 |
+| Δ ⊢ T̄ <: Ū (a relation between two sequences, element by element) | `forall i T U, nth_error Ts i = Some T -> nth_error Us i = Some U -> st G (Some T) (Some U)`, plus a premise `length Ts = length Us` (deviation 5) |
+| X̄→[B̄_L-B̄_U] (a range) | `rng`, a list of `entry` = (lower bound, upper bound); the names X̄ aren't stored, since a variable is its position (a de Bruijn index) |
+| v̄X̄→[B̄_L-B̄_U] (a class's parameters) | `cparams : list (variance * entry)`; `VT C` takes out the variances v̄ and `crng` the range |
+| T̄ f̄ (fields), M̄ (methods) | association lists `list (fname * typ)` and `list (mname * mdef)`, searched by name with `find` |
+| [T̄/X̄] (substituting a sequence for a group of variables) | `inst Ts` or `cons_n Ts σ`: the i-th variable of the group goes to the i-th element of `Ts`, all at once (parallel substitution) |
+| [T̄/X̄]Ū (an operation on each element) | `map (subst σ) Us` |
+| pairs (R̄, Ū), as in sift | `combine Rs Us`, a list of pairs |
+| a sequence of sequences, such as T-Invk's argument groups Δ̄ or their witnesses | `list rng`, `list (list typ)`: for example `out D Tas` (the receiver's group and the arguments' groups) and `Wss` |
+| var(X̄; φ) = v̄ (Var-Seq), mono(v̄X̄; φ) | `mono_t k vs t`: for each position i, the condition on element i of `vs` and the variable at index `k + i` |
+| ⊓ᵢ (vᵢ ⊗ var(X; Tᵢ)) (Var-N's meet over i) | `zipvar` and `meets`, folds over the lists |
+
+Where a barred sequence hides structure, the Rocq lists show it: Match's single T̄' becomes one instantiation per argument (deviation 6), and T-Invk's Δ̄ is a list with one group per argument.
 
 The tables below are older than `theories/`: their "Rocq" column names the definitions of the first, locally nameless encoding (the `VarJ_*.v` files, deleted after commit `594931d`). The last column gives the lemma's name in `theories/`.
 
