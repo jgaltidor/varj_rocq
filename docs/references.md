@@ -81,6 +81,8 @@ Everything else in the two tables below is not started in the main build.
 - ub refines subtyping (`ubound_st`, TameFJ Lemma 17, `UBound.v`), stated backward: given ub(T'), it finds ub(T) with ub(T) ⊏: ub(T').
 - Substitution preserves well-formedness (`ok_subst`, TameFJ Lemma 19, `WellformSubst.v`), for a substitution that keeps variables within their bounds and sends them to well-formed types in a well-formed context.
 - Substitution preserves typing (TameFJ Lemma 21, `typing_subst` in `TypingSubst.v`), restated for gap 5, and proved with the transform fix for gap 6. It also assumes the variable environment is well formed (`ok_env`), which places each argument of type ∃∅.X in the context.
+- Subtype lifting (Diss Lemmas 11–17, `lift_ok` in `LookupFacts.v`), for all variables at once rather than one at a time.
+- Subtyping specializes field and method types (Diss Lemmas 18–20, `sd_ftype` and `sd_mtype` in `LookupFacts.v`).
 
 Each lemma takes as hypotheses facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`), and Object is not declared. `ClassTableFacts.v` proves each from `CT_ok` (`CT_super_closed` and the others), and `typing_subst_ok` states Lemma 21 under `CT_ok` alone. `trial/debruijn/` holds the earlier trial of the encoding.
 
@@ -144,16 +146,16 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 | 9 | Widening range gives supertype: wider bounds on ∃X.N give a supertype | 178 | `lem:Widening_Range_Gives_Supertype` | `subtype_t_pack`, `subtype_t_n_*` | uses weakening (TameFJ 9) |
 | Def. 4 | Subrange: Δ₁ <: Δ₂ on bound lists | 179 | `def:subrange` (no `appendix:`) | `t_bounds`, `wide_subtype_b`/`_t` | definition |
 | 10 | Corollary of Lemma 9, for any R | 179 | `lem:Widening_Range_Gives_Supertype_2` | | from Lemma 9 |
-| 11 | Variance ordering implies subtyping: v ≤ w and v(B, B') give w(B, B') | 179 | `lem:variance_ordering_implies_subtyping` | `var_leq`, `var_subtype` | by definition |
-| 12 | Negation reverses subtyping: v(B, B') ⟺ (¬v)(B', B) | 180 | `lem:negation_reverses_subtyping` | `negateVar`, `var_subtype` | by inspection |
-| 13 | Negation preserves inequality: v ≤ −⊗w ⟺ −⊗v ≤ w | 180 | `lem:negation_preserves_inequality` | `negateVar`, `var_transform_op`, `var_leq` | by inspection |
-| 14 | Monotonicity of ⊗ | 180 | `lem:transform_mono` | `var_transform_op`, `var_leq` | by inspection |
-| 15 | Subtype lifting, transform: v ≤ w ⊗ var(X; B) | 181 | `lem:sl_transform` | `var_t`, `subst_*` | cases on w |
-| 16 | Subtype lifting, single variable, for B, R and Δ | 183 | `lem:subtype_lifting_single` | `var_t`, `var_n`, `var_t_bounds`, `subtype_*` | **the core variance lemma** |
-| 17 | Subtype lifting (main text Lemma 1, p. 60) | 186 | `lem:subtype_lifting` | `wide_var_t`, `subst_*` | from Lemma 16, one variable at a time |
-| 18 | Subtyping specializes fType (main text Lemma 2, p. 66) | 187 | `lem:subtyping_specializes_ftype` | `ftype`, `subtype_n` | induction |
-| 19 | Subclassing preserves method type | 190 | `lem:subclassing_preserves_mtype` | `mtype` | cases on the method |
-| 20 | Subtyping specializes mType (main text Lemma 3, p. 67) | 192 | `lem:subtyping_specializes_mtype` | `mtype`, `subtype_n`, `var_t` | induction |
+| 11 | Variance ordering implies subtyping: v ≤ w and v(B, B') give w(B, B') | 179 | `lem:variance_ordering_implies_subtyping` | `var_leq`, `var_subtype` | by definition; `vsub_mono` in `theories/` |
+| 12 | Negation reverses subtyping: v(B, B') ⟺ (¬v)(B', B) | 180 | `lem:negation_reverses_subtyping` | `negateVar`, `var_subtype` | by inspection; `vsub_neg`, `vsub_neg'` in `theories/` |
+| 13 | Negation preserves inequality: v ≤ −⊗w ⟺ −⊗v ≤ w | 180 | `lem:negation_preserves_inequality` | `negateVar`, `var_transform_op`, `var_leq` | by inspection; `vle_neg` in `theories/` |
+| 14 | Monotonicity of ⊗ | 180 | `lem:transform_mono` | `var_transform_op`, `var_leq` | by inspection; `transform_Inv_le` (the cases used) in `theories/` |
+| 15 | Subtype lifting, transform: v ≤ w ⊗ var(X; B) | 181 | `lem:sl_transform` | `var_t`, `subst_*` | cases on w; `lifts_w` in `theories/` |
+| 16 | Subtype lifting, single variable, for B, R and Δ | 183 | `lem:subtype_lifting_single` | `var_t`, `var_n`, `var_t_bounds`, `subtype_*` | **the core variance lemma**; in `theories/`, `lift_ok` lifts all variables at once |
+| 17 | Subtype lifting (main text Lemma 1, p. 60) | 186 | `lem:subtype_lifting` | `wide_var_t`, `subst_*` | from Lemma 16, one variable at a time; `lift_ok`, `lift_inst`, `lift_ninst` in `theories/` |
+| 18 | Subtyping specializes fType (main text Lemma 2, p. 66) | 187 | `lem:subtyping_specializes_ftype` | `ftype`, `subtype_n` | induction; `sd_ftype` in `theories/` |
+| 19 | Subclassing preserves method type | 190 | `lem:subclassing_preserves_mtype` | `mtype` | cases on the method; inside `sd_mtype` in `theories/` |
+| 20 | Subtyping specializes mType (main text Lemma 3, p. 67) | 192 | `lem:subtyping_specializes_mtype` | `mtype`, `subtype_n`, `var_t` | induction; `sd_mtype` in `theories/` |
 | 21 | Reflexivity of ≺: | 196 | `lem:refl_subdtyp` | `subtype_n` | easy |
 | 22 | Transitivity of ≺: | 196 | `lem:tran_subdtyp` | `subtype_n` | **only cited**: "similar reasoning" to Appendix B of Kennedy and Pierce, *On Decidability of Nominal Subtyping with Variance*, FOOL/WOOD 2007 |
 | 23 | ⊏: gives ≺: (main text Lemma 4, p. 69) | 197 | `lem:subutyp_to_subdtyp` | `subtype_t` → `subtype_n` | replaces TameFJ 35 |

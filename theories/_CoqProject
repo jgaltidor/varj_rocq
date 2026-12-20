@@ -15,6 +15,7 @@ WellformSubst.v
 Typing.v
 TypingFacts.v
 ClassTableFacts.v
+LookupFacts.v
 TypingSubst.v
 Reduction.v
 Soundness.v

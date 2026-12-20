@@ -11,16 +11,16 @@ The goal is a mechanized proof of VarJ's progress and subject reduction theorems
 - Substitution preserves well-formedness (`WellformSubst.v`, TameFJ Lemma 19).
 - The class-table facts the lemmas assume follow from `CT_ok` (`ClassTableFacts.v`).
 - Substitution preserves typing (`TypingSubst.v`, TameFJ Lemma 21 restated for gap 5; `typing_subst_ok` assumes only `CT_ok`). It needed the transform entry o ⊗ * = * (gap 6, deviation 8 in [`rules.md`](rules.md)).
+- Lookup under subtyping (`LookupFacts.v`): subtype lifting (Diss 11–17), field lookup (`sd_ftype`, Diss 18) and method lookup (`sd_mtype`, Diss 19–20). Each assumes only `CT_ok`.
 
 The only axiom is the class table `CT`. Nothing is `Admitted`; a statement that isn't proved yet is a `Definition` of a `Prop`. Lemmas inside a section take the class-table facts (`super_closed` and the others) as hypotheses; supply them from `ClassTableFacts.v` (`CT_super_closed Hct` and so on, for `Hct : CT_ok`).
 
 ## Next steps, in order
 
-1. **Lookup under subtyping**: field lookup (Diss Lemma 18, with the case plan in `references.md` under Chapter 7) and method lookup (Diss Lemma 20), using subtype lifting (Diss 15–17) and the variance algebra (Diss 11–14). Start with Lemma 16 (subtype lifting for one variable): state it for `var_t x B` with a substitution that differs from the identity only at `x`, and prove it by induction on the type, reading the dissertation's proof (`varj_proof.tex`, `lem:subtype_lifting_single`) first. Lemmas 11–14 are `destruct` on the variances. Field shadowing is ruled out by `CT_ok`'s `NoDup` condition.
-2. **Match and sift** (Diss Lemmas 26–29, TameFJ 2–4, 29): the type arguments that match computes at run time are the ones the typing derivation chose, up to the variables it opened. `keep_subst` and `In_sift` in `TypingSubst.v` already give TameFJ Lemma 3.
-3. **Inversion, expression substitution, method bodies** (TameFJ 25–26, 31–33, 38–40).
-4. **Subject reduction and progress**, replacing the `Definition`s in `Soundness.v` with theorems. Subject reduction's R-Invk case instantiates the method body's class and method variables with `typing_subst_ok`, for a body typed with an empty output context, so the result type is exactly the substituted one.
-5. **Build and clean-up.** Add `theories/` to the top-level build, `make check` and CI, then delete the old `VarJ_*.v` files and update `README.md`, `QUICKSTART.md`, `CLAUDE.md`, the `/walkthrough` skill and `docs/stepping-through-proofs.md`, which all describe the old files.
+1. **Match and sift** (Diss Lemmas 26–29, TameFJ 2–4, 29): the type arguments that match computes at run time are the ones the typing derivation chose, up to the variables it opened. `keep_subst` and `In_sift` in `TypingSubst.v` already give TameFJ Lemma 3. Receiver subtyping (Diss 28) starts from `sd_mtype`: its `sig_sub` gives the same variances of the method's type parameters in the arguments, so sift keeps the same pairs, and the bounds and argument types it relates are what match's premises need.
+2. **Inversion, expression substitution, method bodies** (TameFJ 25–26, 31–33, 38–40).
+3. **Subject reduction and progress**, replacing the `Definition`s in `Soundness.v` with theorems. Subject reduction's R-Invk case instantiates the method body's class and method variables with `typing_subst_ok`, for a body typed with an empty output context, so the result type is exactly the substituted one.
+4. **Build and clean-up.** Add `theories/` to the top-level build, `make check` and CI, then delete the old `VarJ_*.v` files and update `README.md`, `QUICKSTART.md`, `CLAUDE.md`, the `/walkthrough` skill and `docs/stepping-through-proofs.md`, which all describe the old files.
 
 ## How Lemma 21 was proved
 
@@ -32,14 +32,20 @@ For reference when a later proof meets T-Invk's output context. The substitution
 - `ok_pg_subst`: the new output context is well formed, one argument group at a time.
 - `matches_subst`: sift keeps the same pairs (`keep_subst`), and match's ≺: premise moves across, by SD-X or SD-Var's reflexivity for an argument of type ∃∅.y.
 
+## How lookup under subtyping was proved
+
+- The dissertation lifts one variable at a time (Lemma 16) and composes (Lemma 17). With parallel substitution, one induction lifts all variables at once: `lifts t` says that if `σ x` and `σ' x` are related by var(X; t) for every `x`, then `subst σ t <: subst σ' t`. `lift_ok` proves it for every well-formed type, by induction on `ok_t` (which also gives the arities SD-Var needs). An existential ∃Δ.N goes in two steps, as in the dissertation's case Var-T: SE-Pack with the identity widens Δσ to Δσ', then SE-SD with SD-Var relates the arguments. `lifts_w` is Lemma 15.
+- `lift_inst`, `lift_ninst` and `up_inst_vsub` instantiate the lifting for a class's parameters, under a method's group if there is one; W-Cls's and W-Meth's `mono` premises give the hypothesis.
+- No field shadowing (`CT_ok`'s `NoDup`) handles SD-Super in `sd_ftype`: a field the subclass declares can't also be one of the superclass's.
+- `sig_sub G s' s` is Lemma 20's conclusions, in the context of the superclass signature's group. Lemma 19 is the case of `sd_mtype` where the subclass declares the method: override gives the superclass's signature, and `mtype_subst`, `mtype_det` and `mtype_exists_args` move it across the substitution.
+
 ## Working on the proofs
 
-- Rocq isn't installed on the host. Compile with Docker, from `theories/`:
+- Compile natively, from `theories/`. Rocq 9.2 is in the opam switch `rocq-9.2` (rocq-core 9.2.0 and rocq-stdlib 9.1.0, the versions pinned in the `rocq/rocq-prover:9.2` image); load it with `eval $(opam env --switch=rocq-9.2 --set-switch)`. Then:
 
-      docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 \
-        sh -c 'rocq makefile -f _CoqProject -o Makefile.rocq && make -f Makefile.rocq'
+      rocq makefile -f _CoqProject -o Makefile.rocq && make -f Makefile.rocq
 
-  Once the dependencies are built, `rocq compile -Q . VarJ -w -register-all File.v` in the same image checks one file. To see the goals at line N of a file, run its first N lines followed by `Show.` through `rocq repl -Q . VarJ` in the same image.
+  A clean build of `theories/` takes a few seconds. `rocq compile -Q . VarJ -w -register-all File.v` checks one file whose dependencies are built. To see the goals at line N of a file, copy its first N lines to a scratch file in `theories/`, append `Show. Abort.` (and `End` for each open section), and compile it. Without the opam switch, the same commands work in Docker (`docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 sh -c '…'`), but it runs emulated on Apple Silicon and is much slower.
 - Check assumptions with `Print Assumptions` on the main lemmas. Only `CT` should appear.
 - **A hidden implicit-type mismatch.** A range is `rng = list entry` with `entry = bnd * bnd`, and Rocq sometimes elaborates the same `length D` with type argument `entry` in one place and `bnd * bnd` in another. They print the same, but `lia`, `rewrite`, `replace`, `set` and `congruence` treat them as different. When one of those fails for no visible reason:
   - run `unfold rng, entry, bnd in *` before `lia` or `congruence`;
