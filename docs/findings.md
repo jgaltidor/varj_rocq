@@ -2,7 +2,7 @@
 
 This page gives an overview of what turned up while proving VarJ sound in Rocq. It covers what was wrong or missing in the published proofs, how the Rocq rules differ from the paper's, and what we learned about mechanizing a calculus like this one. It's meant to be read straight through. For a short Java program that uses each feature the proof covers (definition-site variance, wildcards and wildcard capture), see [What VarJ covers](example.md). The details are on other pages:
 
-- [`rules.md`](rules.md) pairs each paper rule with its Rocq definition and lists every **deviation** (numbered 1–10).
+- [`rules.md`](rules.md) pairs each paper rule with its Rocq definition and lists every **deviation** (numbered 1–11).
 - [`references.md`](references.md) maps each paper lemma to its Rocq proof and describes every **gap** in the paper proofs (numbered 1–8), with counterexamples.
 - [`roadmap.md`](roadmap.md) says how each part of the proof was done and lists Rocq pitfalls.
 
