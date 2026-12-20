@@ -27,7 +27,7 @@ The only axiom is the class table `CT`. Nothing is `Admitted`. Lemmas inside a s
 ## What could come next
 
 - **Review the deviations.** The theorems hold for the rules as encoded; [`rules.md`](rules.md) lists where those differ from the paper's (deviations 8–10 were needed to make the theorems true).
-- **Relax pinning** so that sift infers `Y` from `List<List<Y>>`: [`relaxing-pinning.md`](relaxing-pinning.md) has the rule, what each proof needs, and the open lemma (E) that blocks progress.
+- **Relax pinning** so that sift infers `Y` from `List<List<Y>>`: [`relaxing-pinning.md`](relaxing-pinning.md) has the rule, what each proof needs, and the open lemma (E) that blocks progress. Decided against for now (2026-12-20): the current rule stays, with the capture-helper workaround.
 - **Field writes.** Chapter 7.3 of the dissertation sketches what assignment would need (field types in contravariant positions too); see [`references.md`](references.md).
 - **Tidy the proofs.** Some long proofs (in `TypingSubst.v` and `InvkFacts.v`) could be split, and several section lemmas take more hypotheses than they need because `lia` or `eauto` used them.
 
