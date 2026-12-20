@@ -31,7 +31,7 @@ A successful `make check` ends with a line like:
 Checked 394 lemmas; assumptions used: CT
 ```
 
-`CT`, the class table, is the development's only axiom: every lemma, including the soundness theorems `progress_holds` and `subject_reduction_holds` in `theories/Soundness.v`, is proved for any class table that `CT_ok` says is well formed. Nothing is `Admitted`.
+`CT`, the class table, is the development's only axiom: every lemma, including the soundness theorems `progress_holds` and `subject_reduction_holds` in `theories/Soundness.v`, is proved for any class table that `CT_ok` says is well formed. Nothing is `Admitted`. `make example` checks that a class table with real classes can be well formed, so the theorems aren't vacuous; see [`examples/`](examples/README.md).
 
 ## 3. Step through a proof
 
@@ -84,4 +84,4 @@ Conventions to follow:
 
 ## 7. Before you push
 
-CI runs `make check` on Rocq 9.2 for every push to `main` and every pull request. The build should produce no warnings, and CI fails if it prints any.
+CI runs `make check` and `make example` on Rocq 9.2 for every push to `main` and every pull request. The build should produce no warnings, and CI fails if it prints any.

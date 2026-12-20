@@ -5,6 +5,7 @@ The goal was a mechanized proof of VarJ's progress and subject reduction theorem
 ## Done
 
 - **Progress and subject reduction** (`Soundness.v`: `progress_holds`, `subject_reduction_holds`). Both assume only the class table `CT`.
+- `CT_ok` holds for a class table with a covariant class, a field and a method (`examples/box/`, checked by `make example`), so the theorems aren't vacuous.
 - `theories/` is the build: `make`, `make check` and CI cover it, and the first encoding's `VarJ_*.v` files are deleted. The tutorial material (`docs/stepping-through-proofs.md`, `/walkthrough`, `QUICKSTART.md`) uses `value_new_cons` in `Syntax.v` and `inv_field` in `Inversion.v`.
 - All definitions (`Syntax.v` to `Reduction.v`), with the theorem statements in `Soundness.v`.
 - Renaming and substitution preserve subtyping (`SubtypingFacts.v`: weakening, Diss Lemma 25).
@@ -26,6 +27,7 @@ The only axiom is the class table `CT`. Nothing is `Admitted`. Lemmas inside a s
 ## What could come next
 
 - **Review the deviations.** The theorems hold for the rules as encoded; [`rules.md`](rules.md) lists where those differ from the paper's (deviations 8–10 were needed to make the theorems true).
+- **Relax pinning** so that sift infers `Y` from `List<List<Y>>`: [`relaxing-pinning.md`](relaxing-pinning.md) has the rule, what each proof needs, and the open lemma (E) that blocks progress.
 - **Field writes.** Chapter 7.3 of the dissertation sketches what assignment would need (field types in contravariant positions too); see [`references.md`](references.md).
 - **Tidy the proofs.** Some long proofs (in `TypingSubst.v` and `InvkFacts.v`) could be split, and several section lemmas take more hypotheses than they need because `lia` or `eauto` used them.
 

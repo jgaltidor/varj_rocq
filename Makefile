@@ -2,6 +2,7 @@
 # Usage: make            build everything
 #        make Foo.vo     build one file (and its dependencies)
 #        make check      build, then check which assumptions lemmas rely on
+#        make example    check that the theorems hold for an example class table
 #        make clean
 
 all: Makefile.rocq
@@ -9,6 +10,9 @@ all: Makefile.rocq
 
 check: all
 	sh scripts/check_assumptions.sh
+
+example:
+	sh scripts/check_example.sh
 
 clean: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq cleanall
@@ -22,4 +26,4 @@ _CoqProject Makefile: ;
 %: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq $@
 
-.PHONY: all check clean
+.PHONY: all check example clean

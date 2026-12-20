@@ -34,7 +34,7 @@ In neither case does execution get stuck: values carry their runtime types. The 
 
 ### Smaller gaps
 
-- **Assumptions left implicit (gap 4, deviations 3–5).** The well-formed class table (`CT_ok`) states what the papers assume: Object is not declared, the class hierarchy is acyclic, and no class redeclares a field. Type argument counts match class arities. The rule SD-X (X ≺: X) doesn't survive substitution, so ≺: relates only class types, and `match` handles a type variable on its own.
+- **Assumptions left implicit (gap 4, deviations 3–5).** The well-formed class table (`CT_ok`) states what the papers assume: Object is not declared, the class hierarchy is acyclic, no class redeclares a field, and no class declares two methods with the same name. Type argument counts match class arities. The rule SD-X (X ≺: X) doesn't survive substitution, so ≺: relates only class types, and `match` handles a type variable on its own.
 - **A cited lemma (gap 2).** Transitivity of ≺: (Diss Lemma 22) is cited but not proved. It is proved here (`sd_trans`).
 - **A typo (gap 3).** It is now fixed in the dissertation.
 - **`match` as a function (gap 1).** TameFJ's subject reduction proof treats `match` as a function without proving it. In VarJ, `match` is a function only up to equivalence, and with pinning that is proved (`matches_equiv`).

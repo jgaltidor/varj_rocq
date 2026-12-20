@@ -397,7 +397,7 @@ Proof.
     destruct (fields_exist C (or_intror (ex_intro _ cd HC))) as [fs Hfs].
     destruct (fields_C C cd fs HC Hfs) as [gs [Hgs ->]].
     apply (NoDup_app_both gs (map fst (cfields cd)) f).
-    + exact (proj2 (proj2 (proj2 Hct)) C _ Hfs).
+    + exact (proj1 (proj2 (proj2 (proj2 Hct))) C _ Hfs).
     + eapply sd_fields; eauto.
     + apply in_map_iff; exists (f, S); split; auto using find_In.
   - apply (ftype_vargs G f (C, Us) U Hf Ts); split; [|split]; auto.

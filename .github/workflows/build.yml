@@ -38,6 +38,10 @@ jobs:
           docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} make check 2>&1 | tee build.log
           if grep -q Warning build.log; then echo "::error::The build printed warnings"; exit 1; fi
 
+      # CT_ok holds for a real class table, so the theorems aren't vacuous.
+      - name: Check the example class table
+        run: docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} make example
+
       # The /walkthrough skill reads proof states from this script; make sure
       # it still prints them.
       - name: Print the proof states of value_new_cons

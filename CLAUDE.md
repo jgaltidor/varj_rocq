@@ -23,10 +23,11 @@ The code targets **Rocq 9.2** with only the standard library. Build with any of:
 - Build everything: `make`
 - Check a single file and its dependencies: `make theories/Typing.vo`
 - Build, then check which assumptions lemmas rely on: `make check`
+- Check that the theorems hold for the example class table in `examples/box/`: `make example`
 - Clean: `make clean`
 - Check one file whose dependencies are built: `rocq compile -Q theories VarJ -w -register-all theories/File.v`
 
-There are no tests. "Passing" means every `.v` file compiles and `make check` succeeds. `make check` (`scripts/check_assumptions.sh`) runs `Print Assumptions` on every `Lemma`, `Theorem`, `Corollary`, ... and fails if any depends on something outside its `ALLOWED` list, which is just `CT`. CI (`.github/workflows/build.yml`) runs `make check` on pushes to `main`, on pull requests, and weekly, against Rocq 9.2 (required) and `latest` (allowed to fail). The build should produce no warnings, and CI fails on any. `register-all` is turned off in `_CoqProject`, and any other warning is new.
+There are no tests. "Passing" means every `.v` file compiles and `make check` and `make example` succeed. `make check` (`scripts/check_assumptions.sh`) runs `Print Assumptions` on every `Lemma`, `Theorem`, `Corollary`, ... and fails if any depends on something outside its `ALLOWED` list, which is just `CT`. `make example` (`scripts/check_example.sh`) builds a temporary copy of `theories/` with `Parameter CT` replaced by `examples/box/table.v.in`, adds `examples/box/BoxOk.v` (which proves `CT_ok` for that table), and fails unless the soundness theorems for it have no assumptions left; it needs that exact `Parameter CT` line in `ClassTable.v`, and a change to `CT_ok` or to the rules may need `BoxOk.v` updated (`examples/README.md`). CI (`.github/workflows/build.yml`) runs `make check` and `make example` on pushes to `main`, on pull requests, and weekly, against Rocq 9.2 (required) and `latest` (allowed to fail). The build should produce no warnings, and CI fails on any. `register-all` is turned off in `_CoqProject`, and any other warning is new.
 
 ### Rocq conventions used here
 
@@ -44,7 +45,7 @@ All files are in `theories/`, in the order of `_CoqProject`:
 2. **Metatheory**, roughly in the order of TameFJ's appendix: `SubtypingFacts.v`, `WellformFacts.v`, `UBound.v`, `WellformSubst.v`, `TypingFacts.v` (renaming and substitution), `ClassTableFacts.v` (what `CT_ok` gives), `LookupFacts.v` (subtype lifting; lookup under subtyping), `MatchFacts.v` (match is unique up to equivalence), `TypingSubst.v` (substitution preserves typing, restated), `Inversion.v`, `Closing.v`, `MethodBody.v`.
 3. **Soundness.** `InvkFacts.v` (method calls on values: `invk_sr`, `invk_progress`) and `Soundness.v`.
 
-`trial/debruijn/` is the trial that chose the encoding.
+`examples/` holds example class tables for `make example`. `trial/debruijn/` is the trial that chose the encoding.
 
 ### Conventions
 

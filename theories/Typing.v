@@ -195,9 +195,12 @@ Definition superclass (D C : cname) : Prop :=
     states what the paper assumes of class tables, as FJ does: Object is
     not declared, the class hierarchy has no cycles, and no class declares
     a field with the name of a field it inherits or declares twice (the
-    dissertation forbids this in a footnote on p. 92). *)
+    dissertation forbids this in a footnote on p. 92).  As in FJ, a class
+    doesn't declare two methods with the same name; it may override an
+    inherited one. *)
 Definition CT_ok : Prop :=
   CT Object = None /\
   (forall C cd, CT C = Some cd -> class_ok C cd) /\
   (forall C, Acc superclass C) /\
-  (forall C fs, fields C fs -> NoDup fs).
+  (forall C fs, fields C fs -> NoDup fs) /\
+  (forall C cd, CT C = Some cd -> NoDup (map fst (cmethods cd))).

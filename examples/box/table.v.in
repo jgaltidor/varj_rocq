@@ -1,0 +1,19 @@
+(* An example class table, put in place of [Parameter CT] by
+   scripts/check_example.sh (see examples/README.md):
+
+     class Box<+X extends Object> extends Object {
+       X f;
+       X get() { return this.f; }
+     }
+
+   Box is class 1, f is field 0 and get is method 0.  In get's body,
+   variable 0 is this (get has no parameters). *)
+Definition box : classdef :=
+  {| cparams := [(Co, (None, Some (TEx [] 0 [])))];
+     csuper := (0, []);
+     cfields := [(0, TVar 0)];
+     cmethods := [(0, {| mtparams := []; mret := TVar 0; margs := [];
+                         mexp := EField (EVar 0) 0 |})] |}.
+
+Definition CT (C : cname) : option classdef :=
+  match C with 1 => Some box | _ => None end.

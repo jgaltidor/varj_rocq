@@ -35,7 +35,7 @@ The development defines the full language (syntax, variance, subtyping, well-for
 
 The theorems cover all of VarJ: definition-site variance, Java wildcards and wildcard capture.
 
-Both theorems assume only the class table `CT`, which `CT_ok` says is well formed; nothing is `Admitted`. `make check` verifies this for every lemma.
+Both theorems assume only the class table `CT`, which `CT_ok` says is well formed; nothing is `Admitted`. `make check` verifies this for every lemma. To show that this assumption can be met by real classes, `make example` proves `CT_ok` for a [small class table](examples/README.md) with a covariant class, a field and a method, and checks that the theorems then hold with no assumptions at all.
 
 The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's dissertation. Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
 
@@ -66,6 +66,7 @@ With Rocq installed locally:
 make                     # build everything
 make theories/Typing.vo  # build one file and its dependencies
 make check               # build, then fail if any lemma depends on an assumption other than CT
+make example             # check that the theorems hold for an example class table
 make clean
 ```
 
@@ -89,7 +90,7 @@ The files are in `theories/`, in dependency order:
 | `Inversion.v`, `Closing.v`, `MethodBody.v`, `InvkFacts.v` | Inversion, closing a method call's output context, method bodies, and calls on values |
 | `Soundness.v` | Progress and subject reduction |
 
-`trial/debruijn/` holds the trial that chose the encoding.
+`examples/` holds the example class table that `make example` checks, and `trial/debruijn/` the trial that chose the encoding.
 
 ## History
 
