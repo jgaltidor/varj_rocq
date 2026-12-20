@@ -219,30 +219,27 @@ The proof of Theorem 5 (pp. 209–210) points out a step that TameFJ's proof tak
 
 ## Dissertation, Chapter 7: Variance Soundness
 
-Chapter 7 (pp. 85–94) doesn't add lemmas. It explains which parts of the soundness proof depend on variance, which are hard to pick out in Appendix B. Read it before starting Lemmas 15–20. Its sections are 7.1 "Proving Subsumption in VarJ" (p. 87), 7.2 "High-Level Proof of Lemma 2" (p. 89), and 7.3 "Supporting Field Writes" (p. 93).
+Chapter 7 (pp. 85–94) doesn't add lemmas. It explains which parts of the soundness proof depend on variance, which are hard to pick out in Appendix B. Its sections are 7.1 "Proving Subsumption in VarJ" (p. 87), 7.2 "High-Level Proof of Lemma 2" (p. 89), and 7.3 "Supporting Field Writes" (p. 93).
 
-**The argument.** Variance soundness means that every subtyping relationship the variance analysis allows is safe at run time. Figure 7.1 (p. 88) breaks it into two implications:
+**The argument.** Variance soundness means that every subtyping relationship the variance analysis allows is safe at run time: a subtype supports everything its supertype supports (the subsumption principle). Figure 7.1 (p. 88; PDF page 103) breaks it into two implications:
 
-1. **Variance gives subtyping.** If X's declared variance is at most var(X; B), then substituting related types for X gives related types. This is subtype lifting, Diss Lemmas 15–17 (main text Lemma 1). Section 6.2 (p. 57) gives the intuition.
+1. **Variance gives subtyping.** If X's declared variance v is at most var(X; B), then substituting types related by v for X gives related types: v(U, T) implies [U/X]B <: [T/X]B. This is subtype lifting, Diss Lemmas 15–17 (main text Lemma 1). Section 6.2 (p. 57) gives the intuition. In Rocq: `lifts_w` (Lemma 15), `lift_ok` (Lemmas 16–17, for all variables at once), and its forms for a class's parameters `lift_inst` and `lift_ninst`, in `theories/LookupFacts.v`.
 2. **Subtyping gives subsumption.** A subtype supports every operation its supertype supports. VarJ has only three operations on an object:
-   - **Passing it directly as an argument.** This is preserved by transitivity of subtyping. In Rocq, `subtype_t_trans` is a constructor, so it comes free for `subtype_t`. `subtype_n` has no such constructor, so the corresponding argument needs Diss Lemma 22.
-   - **Reading a field.** This is Diss Lemma 18 (main text Lemma 2).
-   - **Invoking a method.** This is Diss Lemma 20 (main text Lemma 3). Its argument has the same shape as Lemma 18's, so Chapter 7 only covers Lemma 18.
+   - **Passing it as an argument.** This is preserved by transitivity of subtyping: rule `ST_Tran` for <:, and `sd_trans` (Diss Lemma 22, in `theories/MatchFacts.v`) for ≺:.
+   - **Reading a field.** N ≺: N' and fType(f; N') = U give fType(f; N) = T with T <: U: Diss Lemma 18 (main text Lemma 2), `sd_ftype` in `theories/LookupFacts.v`.
+   - **Invoking a method.** The subtype's method signature specializes the supertype's: Diss Lemma 20 (main text Lemma 3), `sd_mtype`, with `sig_sub` saying what "specializes" means (result type a subtype, parameter types supertypes, wider bounds). Its argument has the same shape as Lemma 18's, so Chapter 7 only covers Lemma 18.
 
-**Proof skeleton for Lemma 18**, by induction on the derivations of the subtyping and the field lookup. The paper's rules correspond to these Rocq constructors: SD-Var is `subtype_n_var`, SD-Super is `subtype_n_super`, FT-Class is `ftype_class`, and FT-Super is `ftype_super`.
+**Proof skeleton for Lemma 18** (`sd_ftype`), by induction on the ≺: derivation, with the SD-Var case by induction on the field lookup (`ftype_vargs`). Its comments follow this table.
 
 | Case | Uses | Argument |
 |---|---|---|
-| `subtype_n_var` with `ftype_class` (the only base case) | **Field types are in covariant positions**: `w_cls`'s premise `mono_t_wide clsVars Xs Ts_open` gives v ≤ var(X; Sᵢ) | apply subtype lifting to that and to the premise v(T, U) of `subtype_n_var`; this gives [T/X]Sᵢ <: [U/X]Sᵢ, which are the two field types |
-| `subtype_n_var` with `ftype_super` | **The parent type is in a covariant position**: `w_cls`'s premise `mono_n clsVars Xs N_open` gives v ≤ var(X; N) | subtype lifting gives [T/X]N <: [U/X]N; then apply the induction hypothesis to the parent class |
-| `subtype_n_super` | **No field shadowing**: since C ≠ D, f isn't declared in C | induction hypothesis on the premise of `subtype_n_super`, then `ftype_super`; no variance reasoning |
+| SD-Var (`SD_Var`) with FT-Class (`FT_Class`), the only base case | **Field types are in covariant positions**: W-Cls's premise mono(v̄X̄; T̄) (`class_ok`'s `mono_t` on the fields) gives v ≤ var(X; Sᵢ) | subtype lifting (`lift_inst`) applied to that and to SD-Var's premise v̄(T̄, Ū) gives [T̄/X̄]Sᵢ <: [Ū/X̄]Sᵢ, which are the two field types |
+| SD-Var with FT-Super (`FT_Super`) | **The parent type is in a covariant position**: W-Cls's premise mono(v̄X̄; N) (`class_ok`'s `mono_n`) gives v ≤ var(X; N) | subtype lifting (`lift_ninst`) relates the two instantiations of the parent type N by SD-Var; then the induction hypothesis on the field lookup in the parent class |
+| SD-Super (`SD_Super`) | **No field shadowing**: since C ≠ D, f isn't declared in C (`CT_ok` requires each class's fields to have distinct names, including inherited ones) | induction hypothesis on SD-Super's premise, then FT-Super; no variance reasoning |
 
-**Two gaps in the first Rocq encoding that this skeleton exposes.** Both concern the deleted locally nameless encoding, whose names this section uses; `theories/` rules out field shadowing in `CT_ok` (a `NoDup` on each class's fields), and with de Bruijn indices there are no fresh names to choose.
+The first encoding (deleted after commit `594931d`) had two gaps that this skeleton exposed: it didn't rule out field shadowing, which `CT_ok` now does, and its W-Cls checked variances for one choice of fresh names only, a problem de Bruijn indices don't have.
 
-- **Field shadowing isn't ruled out.** The `subtype_n_super` case relies on VarJ forbidding a subclass from redeclaring an inherited field (footnote, p. 92), as FGJ and TameFJ also do. In Rocq, `class_typing`, `CT_isOK` and `fields` don't check this. `ftype_class` would then find the subclass's field, possibly at an unrelated type, and Lemma 18 would be false. Before proving Lemma 18, add the check, for example as a premise of `w_cls` that `fieldefs_names fds` is disjoint from the names its superclass's `fields` returns.
-- **`w_cls` checks one choice of fresh names.** Its `distinct L (length tvbnds) Xs` premise is satisfied by a single choice of names Xs. It doesn't quantify over all fresh names, the cofinite style that `typing`'s rules use. The base cases above need the variance facts after the class's type parameters are replaced by arbitrary types T. So they need a lemma that `mono_t`/`var_t` are preserved by renaming fresh names, or `w_cls` rewritten in the cofinite style.
-
-**Field writes (Section 7.3).** VarJ has no field assignment. If it did, a field's type would also be in a contravariant position, `w_cls` would need the premise mono(¬v X; T), and Lemma 18 would gain the converse conclusion fType(f; N') <: fType(f; C<T>). That case uses Diss Lemma 15 with the transform −⊗. This doesn't apply to the current calculus. It would matter if the encoding were extended with assignment.
+**Field writes (Section 7.3).** VarJ has no field assignment. If it did, a field's type would also be in a contravariant position, W-Cls would need the premise mono(¬v̄X̄; T̄), and Lemma 18 would gain the converse conclusion fType(f; N') <: fType(f; C<T̄>). That case uses Diss Lemma 15 with the transform −⊗. This doesn't apply to the current calculus. It would matter if the encoding were extended with assignment.
 
 ## Suggested order
 

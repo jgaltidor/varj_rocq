@@ -72,7 +72,16 @@ file.
    - "transitivity" of ≺: or of variance: `sd_trans`, `vsub_trans` in
      `theories/MatchFacts.v`;
    - "method body", "method typing": `mbody_typing` in
-     `theories/MethodBody.v`.
+     `theories/MethodBody.v`;
+   - "variance soundness", "subsumption", "safe subtyping": `sd_ftype`
+     in `theories/LookupFacts.v` (fields), then `sd_mtype` (methods);
+     "subtype lifting": `lift_ok`, or `lift_inst` for its use (both
+     there). Before starting, explain the argument of Figure 7.1 of the
+     dissertation in two or three sentences, from the "Dissertation,
+     Chapter 7" section of `docs/references.md`: variance gives subtyping
+     (subtype lifting), and subtyping gives subsumption (anything done with
+     the supertype can be done with the subtype: read a field, call a
+     method, pass it as an argument).
    For anything else, including a paper lemma by name or number ("TameFJ
    Lemma 21", "uBound refines subtyping"), look it up in the lemma tables
    of `docs/references.md`, whose last column gives the Rocq name, or grep
@@ -89,6 +98,9 @@ file.
      on a list);
    - metatheory: `inv_field` in `theories/Inversion.v` (TameFJ's Lemma
      32), induction on a typing derivation, with `subsumes_subs` beside it;
+   - variance (optional): `sd_ftype` in `theories/LookupFacts.v`, why
+     variant subtyping is safe for fields (dissertation Lemma 18, Figure
+     7.1); its comments follow the case table in `docs/references.md`;
    - the top: `subject_reduction_holds` and `progress_holds` in
      `theories/Soundness.v`, which are short because the case lemmas
      (`sr_gen`, `progress_gen`, and `invk_sr`, `invk_progress` in

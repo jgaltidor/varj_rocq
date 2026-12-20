@@ -149,6 +149,13 @@ Proof.
   apply zipvar_nth with (i := i); [exact Hv|]; rewrite nth_error_map, HT0; reflexivity.
 Qed.
 
+(** Subtype lifting (Lemmas 16–17; main text Lemma 1): a well-formed type
+    t [lifts]: if σ(X) and σ'(X) are related as var(X; t) allows, for each
+    variable X, then σ(t) <: σ'(t).  A declared variance v ≤ var(X; t)
+    relates fewer pairs, so v(σ(X), σ'(X)) is enough ([vsub_mono]).  The
+    first step of Figure 7.1 in the dissertation: variance gives subtyping
+    ([docs/references.md], "Dissertation, Chapter 7").  Proved for all
+    variables at once, by mutual induction on well-formedness. *)
 Lemma lift_ok :
   (forall G0 t, ok_t G0 t -> lifts t) /\
   (forall G0 C Ts, ok_n G0 C Ts ->
@@ -366,7 +373,9 @@ Proof.
   - eapply ftype_fields; eauto.
 Qed.
 
-(** The case SD-Var: C<T̄> and C<Ū> with v̄(T̄, Ū). *)
+(** The case SD-Var of Lemma 18: C<T̄> and C<Ū> with v̄(T̄, Ū), where v̄
+    are C's declared variances ([vargs]).  By induction on the field
+    lookup in C<Ū>; this is where variance is used (see [sd_ftype]). *)
 Lemma ftype_vargs G f N U : ftype f N U ->
   forall Ts, vargs G (fst N) Ts (snd N) ->
   exists T, ftype f (fst N, Ts) T /\ st G (Some T) (Some U).
@@ -374,25 +383,50 @@ Proof.
   induction 1 as [f C Us cd S HC Hfind HlenU | f C Us cd T HC Hfind HlenU _ IH];
     intros Ts [HlT [HlU Hv]]; simpl in *;
     unfold VT in HlT, HlU, Hv; rewrite HC in HlT, HlU, Hv; rewrite length_map in HlT, HlU.
-  - destruct (CT_class_ok Hct C cd HC) as [_ [Hmono [_ [_ [Hok _]]]]].
+  - (* FT-Class: C declares f with type S, so the field types are
+       [T̄/X̄]S and [Ū/X̄]S.  W-Cls requires field types to be in covariant
+       positions (Hmono: v̄ ≤ var(X̄; S)), so subtype lifting with
+       v̄(T̄, Ū) gives [T̄/X̄]S <: [Ū/X̄]S. *)
+    destruct (CT_class_ok Hct C cd HC) as [_ [Hmono [_ [_ [Hok _]]]]].
     exists (subst (inst Ts) S); split; [econstructor; eauto; rewrite length_map in *; lia|].
     apply find_In in Hfind.
     apply lift_inst with [crng cd] (map fst (cparams cd)); eauto; rewrite length_map; auto.
-  - destruct (CT_class_ok Hct C cd HC) as [Hmono [_ [_ [Hsup _]]]].
+  - (* FT-Super: f is inherited from C's parent N.  W-Cls requires N to be
+       in a covariant position (Hmono: v̄ ≤ var(X̄; N)), so subtype lifting
+       relates the parent's two instantiations [T̄/X̄]N and [Ū/X̄]N by
+       SD-Var ([lift_ninst]), and the induction hypothesis finds the field
+       in the parent. *)
+    destruct (CT_class_ok Hct C cd HC) as [Hmono [_ [_ [Hsup _]]]].
     destruct (IH (map (subst (inst Ts)) (snd (csuper cd)))) as [T' [HT' Hst]].
     + destruct (csuper cd) as [D Vs]; cbn [fst snd] in *.
       apply lift_ninst with [crng cd] (map fst (cparams cd)); auto; rewrite length_map; auto.
     + exists T'; split; auto; econstructor; eauto.
 Qed.
 
-(** Lemma 18: subtyping specializes field types. *)
+(** Lemma 18 (main text Lemma 2): subtyping specializes field types.  If
+    N ≺: N' and field f of N' has type U, then f of N has a type T <: U:
+    reading a field of the subtype gives a subtype of what reading it from
+    the supertype would.  With [sd_mtype] for methods and transitivity for
+    passing arguments, this is the subsumption principle of Figure 7.1 in
+    the dissertation: variance only allows subtyping that is safe.
+    [docs/references.md] ("Dissertation, Chapter 7") explains the
+    argument; the proof follows its case table.
+
+    By induction on the ≺: derivation: *)
 Lemma sd_ftype G N N' : sd G N N' ->
   forall f U, ftype f N' U -> exists T, ftype f N T /\ st G (Some T) (Some U).
 Proof.
   induction 1 as [G C Ts D Us cd HC HCD Hlen Hsd IH | G C Ts Us Hl1 Hl2 Hvs];
     intros f U Hf.
-  - destruct (IH f U Hf) as [T [HT Hst]]; exists T; split; auto.
+  - (* SD-Super: C<T̄> ≺: D<Ū> through C's parent, with C ≠ D.  The
+       induction hypothesis finds f in the parent with a type T <: U.  No
+       variance reasoning is needed, only that C doesn't redeclare f: the
+       field is then also found from C, by FT-Super. *)
+    destruct (IH f U Hf) as [T [HT Hst]]; exists T; split; auto.
     destruct (find f (cfields cd)) as [S|] eqn:Hfind; [|econstructor; eauto].
+    (* If C declared f too, f would appear twice in fields(C): once
+       inherited, once declared.  [CT_ok] forbids that (field names are
+       distinct, [NoDup]). *)
     exfalso.
     destruct (fields_exist C (or_intror (ex_intro _ cd HC))) as [fs Hfs].
     destruct (fields_C C cd fs HC Hfs) as [gs [Hgs ->]].
@@ -400,7 +434,9 @@ Proof.
     + exact (proj1 (proj2 (proj2 (proj2 Hct))) C _ Hfs).
     + eapply sd_fields; eauto.
     + apply in_map_iff; exists (f, S); split; auto using find_In.
-  - apply (ftype_vargs G f (C, Us) U Hf Ts); split; [|split]; auto.
+  - (* SD-Var: C<T̄> ≺: C<Ū> because v̄(T̄, Ū) for C's variances v̄.  This
+       is the case that uses variance: [ftype_vargs]. *)
+    apply (ftype_vargs G f (C, Us) U Hf Ts); split; [|split]; auto.
 Qed.
 
 End Fields.
@@ -544,9 +580,13 @@ Proof.
     + exists s'; split; auto; econstructor; eauto.
 Qed.
 
-(** Lemma 20: subtyping specializes method types.  Lemma 19 (subclassing
-    preserves method types) is the case of a method the subclass declares:
-    override makes its signature the superclass's. *)
+(** Lemma 20 (main text Lemma 3): subtyping specializes method types.
+    Lemma 19 (subclassing preserves method types) is the case of a method
+    the subclass declares: override makes its signature the superclass's.
+    The method half of the subsumption principle; the argument has the
+    shape of [sd_ftype]'s, with W-Meth's variance premises (parameter
+    types and bounds contravariant, result covariant) in place of W-Cls's
+    on fields. *)
 Lemma sd_mtype G N N' : sd G N N' ->
   forall m s, mtype m N' s -> exists s', mtype m N s' /\ sig_sub G s' s.
 Proof.
