@@ -401,3 +401,57 @@ Proof.
 Qed.
 
 End Invk.
+
+(** The witnesses for a call's receiver and arguments, when all are values. *)
+Lemma invk_wits (Hct : CT_ok) C Ts vs' D C0 Ts0 vs Tas :
+  typing [] [] (ENew C Ts vs') (TEx D C0 Ts0) [] ->
+  length Tas = length vs ->
+  (forall i ei Ti, nth_error vs i = Some ei -> nth_error Tas i = Some Ti -> typing [] [] ei Ti []) ->
+  (forall i v, nth_error vs i = Some v -> value v) ->
+  exists Ws Wss, cwits D Ws /\ sd [] (C, Ts) (C0, map (subst (pack Ws 0)) Ts0) /\
+    length Wss = length Tas /\
+    (forall i T Wsi, nth_error Tas i = Some T -> nth_error Wss i = Some Wsi ->
+      exists Di Ci Tsi Ci' Tsi' vsi, T = TEx Di Ci Tsi /\
+        nth_error vs i = Some (ENew Ci' Tsi' vsi) /\ cwits Di Wsi /\
+        sd [] (Ci', Tsi') (Ci, map (subst (pack Wsi 0)) Tsi)).
+Proof.
+  intros Hr Hl Hargs Hv.
+  destruct (value_typing Hct _ _ _ _ _ _ Hr) as [_ [D' [C' [Us [Ws [E [HlW [Hb Hsd]]]]]]]].
+  injection E as <- <- <-.
+  destruct (list_choice (fun i T Wsi => exists Di Ci Tsi Ci' Tsi' vsi, T = TEx Di Ci Tsi /\
+        nth_error vs i = Some (ENew Ci' Tsi' vsi) /\ cwits Di Wsi /\
+        sd [] (Ci', Tsi') (Ci, map (subst (pack Wsi 0)) Tsi)) Tas) as [Wss [HlWss HW]].
+  - intros i T HT; destruct (nth_error_lt_some Tas vs i T Hl HT) as [v Hvi].
+    destruct (value_inv _ (Hv _ _ Hvi)) as [Ci' [Tsi' [vsi [-> _]]]].
+    destruct (value_typing Hct _ _ _ _ _ _ (Hargs _ _ _ Hvi HT))
+      as [_ [Di [Ci [Tsi [Wsi [-> [HlWi [Hbi Hsdi]]]]]]]].
+    exists Wsi, Di, Ci, Tsi, Ci', Tsi', vsi; split; [reflexivity|].
+    split; [exact Hvi|split; [split; auto|exact Hsdi]].
+  - exists Ws, Wss; split; [split; auto|split; [exact Hsd|split; [exact HlWss|exact HW]]].
+Qed.
+
+(** Subject reduction, case R-Invk: the reduct has R-Invk's result type,
+    a subtype of T-Invk's result type with the output context closed. *)
+Lemma invk_sr (Hct : CT_ok) C Ts vs' m Ps vs e0 Dm' Us' U' Tms' D C0 Ts0 Dm Us U Tas Tms :
+  invk_prem [] [] (ENew C Ts vs') m Ps vs D C0 Ts0 Dm Us U Tas Tms ->
+  (forall i v, nth_error vs i = Some v -> value v) ->
+  mbody m (C, Ts) e0 -> mtype m (C, Ts) (Dm', Us', U') ->
+  length Tms' = length Dm' ->
+  (forall j T, nth_error Tms' j = Some T -> ok_t [] T) ->
+  matches Ps Tms' (fun P => P) (cons_n Tms' TVar) (sift (length Dm') (combine (map rtype vs) Us')) ->
+  exists ρ, smorph (out D Tas ++ []) [] ρ /\
+    typing [] [] (evsubst (vs ++ [ENew C Ts vs']) (etsubst (cons_n Tms' TVar) e0))
+      (subst (cons_n Tms' TVar) U') [] /\
+    st [] (Some (subst (cons_n Tms' TVar) U')) (Some (subst ρ (subst (minst D Tas Tms) U))).
+Proof.
+  intros [Hr [Hmt [HPs [HlP [HlT [HTas [HUs [Hargs [Hmatch [Hargst Hbnd]]]]]]]]]]
+    Hvals Hb Hmt' HlT' Hok' Hm'.
+  destruct (invk_wits Hct _ _ _ _ _ _ _ _ Hr HTas Hargs Hvals) as [Ws [Wss [HWs [Hsdr [HWss Hargw]]]]].
+  assert (Heq := tms_equiv Hct C Ts m Ps vs D C0 Ts0 Dm Us U Tas Tms Ws Wss Hmt HPs HlP HlT HTas HUs
+                  Hmatch HWs Hsdr HWss Hargw Dm' Us' U' Tms' Hmt' HlT' Hm').
+  exists (close_out Ws Tas Wss); split; [|split].
+  - eapply smorph_rho with (Tas := Tas) (Ws := Ws) (Wss := Wss) (D := D); eauto.
+  - eapply invk_reduct with (D := D) (C0 := C0) (Ts0 := Ts0) (Dm := Dm) (Us := Us) (U := U) (Tas := Tas) (Tms := Tms) (Ws := Ws) (Wss := Wss); eauto.
+  - rewrite (static_result D Dm U Tas Tms Ws Wss HlT HWs HWss).
+    eapply dyn_result with (D := D) (C0 := C0) (Ts0 := Ts0) (Dm := Dm) (Us := Us) (U := U) (Tas := Tas) (Tms := Tms) (Ws := Ws) (Wss := Wss); eauto.
+Qed.
