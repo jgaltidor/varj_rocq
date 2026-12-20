@@ -37,6 +37,25 @@ The theorems cover all of VarJ: definition-site variance, Java wildcards and wil
 
 Both theorems assume only the class table `CT`, which `CT_ok` says is well formed; nothing is `Admitted`. `make check` verifies this for every lemma. To show that this assumption can be met by real classes, `make example` proves `CT_ok` for a [small class table](examples/README.md) with a covariant class, a field and a method, and checks that the theorems then hold with no assumptions at all.
 
+### Check the proof yourself
+
+From the repository's folder, run
+
+```sh
+./verify.sh
+```
+
+It builds every file from scratch in a temporary copy, checks that no lemma relies on an assumption other than `CT` (`make check`), checks the theorems for the example class table (`make example`), and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker, which must report `CT` as the only axiom. It needs either Rocq 9.2, as in the devcontainer or a native install (see the [quick start guide](QUICKSTART.md)), or just Docker, in which case it runs in the official `rocq/rocq-prover:9.2` image. Natively it takes under a minute; with Docker on Apple Silicon, where the image runs under emulation, it can take several. It ends with:
+
+```
+Checked 394 lemmas; assumptions used: CT
+Example examples/box: CT_ok holds, and 2 soundness results use no assumptions
+rocqchk re-checked 22 files; only axiom: CT
+
+verify: VarJ's soundness proof checks out: progress_holds and
+        subject_reduction_holds are proved, assuming only the class table CT.
+```
+
 The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's dissertation. Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
 
 ## Documentation
@@ -67,6 +86,7 @@ make                     # build everything
 make theories/Typing.vo  # build one file and its dependencies
 make check               # build, then fail if any lemma depends on an assumption other than CT
 make example             # check that the theorems hold for an example class table
+make verify              # check, example, then re-check the compiled proofs with rocqchk
 make clean
 ```
 

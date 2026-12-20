@@ -14,7 +14,7 @@ Pick one of these options.
 docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:9.2 make check
 ```
 
-On Apple Silicon, add `--platform linux/amd64`.
+On Apple Silicon, add `--platform linux/amd64`. To only check the proof, `./verify.sh` (step 2) runs the image for you.
 
 **Local install.** Install Rocq 9.2 or later, for example with `opam install rocq-prover` or `brew install rocq`. For editor support, also install the `vsrocq-language-server` opam package and the VsRocq extension.
 
@@ -32,6 +32,8 @@ Checked 394 lemmas; assumptions used: CT
 ```
 
 `CT`, the class table, is the development's only axiom: every lemma, including the soundness theorems `progress_holds` and `subject_reduction_holds` in `theories/Soundness.v`, is proved for any class table that `CT_ok` says is well formed. Nothing is `Admitted`. `make example` checks that a class table with real classes can be well formed, so the theorems aren't vacuous; see [`examples/`](examples/README.md).
+
+To check everything in one go, run `./verify.sh`. It builds from scratch in a temporary copy, runs `make check` and `make example`, and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker (`make verify` does the same in place). It uses `rocq` if it's on the `PATH`, as in the devcontainer or after a local install, and otherwise the `rocq/rocq-prover:9.2` Docker image.
 
 ## 3. Step through a proof
 
@@ -84,4 +86,4 @@ Conventions to follow:
 
 ## 7. Before you push
 
-CI runs `make check` and `make example` on Rocq 9.2 for every push to `main` and every pull request. The build should produce no warnings, and CI fails if it prints any.
+CI runs `make check` and `./verify.sh` on Rocq 9.2 for every push to `main` and every pull request. The build should produce no warnings, and CI fails if it prints any.

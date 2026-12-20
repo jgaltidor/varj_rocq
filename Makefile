@@ -3,6 +3,7 @@
 #        make Foo.vo     build one file (and its dependencies)
 #        make check      build, then check which assumptions lemmas rely on
 #        make example    check that the theorems hold for an example class table
+#        make verify     check, example, then re-check the compiled proofs with rocqchk
 #        make clean
 
 all: Makefile.rocq
@@ -13,6 +14,10 @@ check: all
 
 example:
 	sh scripts/check_example.sh
+
+verify: check
+	sh scripts/check_example.sh
+	sh scripts/check_kernel.sh
 
 clean: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq cleanall
@@ -26,4 +31,4 @@ _CoqProject Makefile: ;
 %: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq $@
 
-.PHONY: all check example clean
+.PHONY: all check example verify clean

@@ -42,9 +42,11 @@ jobs:
             echo "::error::The build printed warnings"; exit 1
           fi
 
-      # CT_ok holds for a real class table, so the theorems aren't vacuous.
-      - name: Check the example class table
-        run: docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} make example
+      # What a reader runs to check the proof: a fresh build in a temporary
+      # copy, the assumption check, the example class table (CT_ok holds for
+      # real classes, so the theorems aren't vacuous), and rocqchk.
+      - name: Run verify.sh
+        run: docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} ./verify.sh
 
       # The /walkthrough skill reads proof states from this script; make sure
       # it still prints them.
