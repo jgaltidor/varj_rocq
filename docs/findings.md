@@ -121,15 +121,33 @@ Without the boxed premise, this is the paper's rule.
 
 ## Lessons learned
 
-**Paper proofs hide their weakest steps in phrases.** "Similar to", "by Lemma 22" with Lemma 22 never proved, a rewrite that holds for every type except a bare variable: each was where a proof broke. Both counterexamples to subject reduction came from trying to prove the failing case and asking what the missing premise would have to be.
+There were two attempts. The first, in Coq between 2013 and 2015, used the locally nameless style and stopped before the soundness proof. Its notes and commit messages record what got in the way. The second, in 2026, is the development in `theories/`. It was written from scratch, with those lessons in mind.
 
-**Choose the binder representation to match the binders.** A first encoding, written in the locally nameless style between 2013 and 2015, stopped before the soundness proof. VarJ's existential types bind a *group* of variables at once, and de Bruijn indices with parallel substitution fit that directly. A small trial (`trial/debruijn/`) settled the choice before the rewrite. Parallel substitution also simplified proofs: subtype lifting, which the dissertation proves one variable at a time and then composes (Lemmas 16–17), is a single induction over all variables. The price is index arithmetic, and rules that add variables one at a time, such as W-Rng, have to be restated for a whole group.
+### From the first attempt (2013–2015)
 
-**Prefer lists to length-indexed vectors.** An earlier experiment with vectors was abandoned. A single judgment form over lists of different lengths fits the rules better.
+The first attempt's notes (`notes.txt`, in `archive/` until commit `dd6e750`) and code are the sources for this part.
 
-**Write premises so the induction principle sees them.** A judgment over a list puts each element's judgment in its own premise indexed by position (`forall i x, nth_error xs i = Some x -> ...`). A premise like `exists U, ... /\ typing ...` gets no induction hypothesis.
+**Bookkeeping for binders crowded out the proof.** An existential type binds a list of variables, so the locally nameless encoding had to open lists of types and lists of bounds with lists of fresh names, flatten a list of opened groups into one context, and keep class and method type variables apart. The notes weigh separate syntactic categories for the two, or fixed levels (class variables at level 0, method variables at level 1), and find levels awkward because of field types and existential types. Defining locally closed types was itself hard: one version was rejected by Coq's strict positivity check (commit `f71847e`). One note concludes that the encoding could be finished, but that the work would be mostly about auxiliary details and wasn't worth the time then. In the rewrite, a context is a list of groups. An existential's variables, a class's type parameters and a method's type parameters are each one group, and opening a group substitutes for all of its variables at once, with no fresh names.
 
-**State the class table's assumptions as a hypothesis.** Papers say "assume a well-formed class table" and use more than that. Making `CT_ok` explicit, and having each lemma take only the class-table facts its proof uses, showed exactly what the proofs need (field shadowing, for example, must be ruled out).
+**Names need care that indices don't.** The notes list a name clash with `this` and the need to know a method body's number of parameters in the right places. Class typing checked the class's variance conditions for one choice of fresh names, not for all of them (the cofinite style), so the variance facts weren't available after the class's type parameters were replaced by arbitrary types, which Lemma 18 needs (see [`references.md`](references.md#dissertation-chapter-7-variance-soundness)). In the rewrite, expression variables are positions, with `this` last, and type variables are indices, so there are no fresh names to choose.
+
+**Judgments over lists need their own form.** The notes recommend defining judgments over lists ("wide" judgments) instead of premises like `forall x, In x xs -> ...`, which the first attempt did, with lemmas converting between the two. The rewrite goes further: each element's judgment is a premise of its own, indexed by position (`forall i x, nth_error xs i = Some x -> ...`), so Rocq's induction principle gives an induction hypothesis for it. A premise like `exists U, ... /\ typing ...` gets none.
+
+**Lists over length-indexed vectors.** One early snapshot used `Vector.t` for type parameters and bounds. The notes conclude that it's easier to use lists and convert to a vector only where a length matters. The rewrite uses lists throughout, with arity premises where lengths must agree.
+
+**Hint databases make automation unpredictable.** A lemma in the hint database sent `eauto` into a cycle and had to be removed (commit `0d66c53`). The rewrite uses no hint databases: each proof names the lemmas and constructors it uses. That is more to write, but a proof doesn't change when a hint is added elsewhere.
+
+**Implicit assumptions stay hidden until a proof needs them.** The first encoding's class typing didn't rule out a class redeclaring an inherited field, which makes field lookup under subtyping (Diss Lemma 18) false. The rewrite's well-formed class table `CT_ok` states it, along with the other assumptions the papers leave implicit.
+
+**Expect to start over.** The notes observe that the implementation would need to be rewritten to reflect what had been learned. The rewrite didn't reuse its code. It began with a small trial of the de Bruijn encoding (`trial/debruijn/`), which checked that renaming and substitution preserve subtyping, and renaming preserves typing, before the full development was written.
+
+### From the rewrite (2026)
+
+**Paper proofs hide their weakest steps in phrases.** "Similar to", "by Lemma 22" with Lemma 22 never proved, a rewrite that holds for every type except a bare variable: each was where a proof broke. In a proof assistant such a step simply doesn't go through, and asking what premise it is missing led to the counterexamples.
+
+**Choose the binder representation to match the binders.** VarJ's existential types bind a *group* of variables at once, and de Bruijn indices with parallel substitution fit that directly. Parallel substitution also simplified proofs: subtype lifting, which the dissertation proves one variable at a time and then composes (Lemmas 16–17), is a single induction over all variables. The price is index arithmetic, and rules that add variables one at a time, such as W-Rng, have to be restated for a whole group.
+
+**State the class table's assumptions as hypotheses.** Papers say "assume a well-formed class table" and use more than that. Making `CT_ok` explicit, and having each lemma take only the class-table facts its proof uses, showed exactly what the proofs need.
 
 **Check what was really proved.** `make check` runs `Print Assumptions` on every lemma and fails on anything other than the class table, so an `Admitted` or a stray axiom can't hide in a dependency.
 
