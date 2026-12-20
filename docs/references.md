@@ -207,12 +207,4 @@ Chapter 7 (pp. 85–94) doesn't add lemmas. It explains which parts of the sound
 
 ## Suggested order
 
-The dependencies suggest this order, from the bottom up:
-
-1. **Variance algebra** (Diss 11–14): small, decidable, and needs no other lemma.
-2. **Binder infrastructure**: open/close/subst lemmas and local closure for the locally nameless encoding. They replace TameFJ 7 and 15.
-3. **Environments and weakening** (TameFJ 8–14), including the two `Admitted` lemmas. Also fix the two encoding gaps listed under [Chapter 7](#dissertation-chapter-7-variance-soundness) here, before any proofs depend on `class_typing`.
-4. **Subtyping structure**: Diss 21–22 for `subtype_n` (transitivity is the hard one), Diss 9–10, Diss 23–24, and TameFJ 16 and 34.
-5. **Subtype lifting** (Diss 15–17), then **substitution preserves subtyping** (Diss 25), then substitution for well-formedness and typing (TameFJ 19–21).
-6. **Lookup** (Diss 18–20, TameFJ 5–6, 22, 27–28, 38–40), and **sift and match** (TameFJ 2–4 and 29, Diss 26–29).
-7. **Inversion** (TameFJ 31–33), **expression substitution** (TameFJ 25–26), then the theorems.
+See [`roadmap.md`](roadmap.md) for what's done in `theories/` and the order of the remaining steps.
