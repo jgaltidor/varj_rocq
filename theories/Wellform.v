@@ -22,7 +22,7 @@ Inductive ubound : ctx -> bnd -> bnd -> Prop :=
     variable: the paper's Δ ⊢ X→[B_L-B_U], Δ' ok has premises in Δ.  A
     range's variables are one de Bruijn group, so they can't be removed
     from the scope; instead, [mask i D] keeps the entries before [i] and
-    gives each later variable X_j the bounds [⊥-X_j].  Those add nothing
+    gives X_i itself and each later variable X_j the bounds [⊥-X_j].  Those add nothing
     (⊥ <: X_j and X_j <: X_j hold anyway), and ub(X_j) is undefined, as
     for a variable outside the paper's Δ. *)
 

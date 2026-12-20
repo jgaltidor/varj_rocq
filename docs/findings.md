@@ -21,7 +21,7 @@ This page gives an overview of what turned up while proving VarJ sound in Rocq. 
 Both failures involve method calls whose type arguments are inferred (Java's wildcard capture, `Match` in the rules). Typing infers type arguments when it checks the call, and R-Invk infers them again when the call runs. Subject reduction needs the two choices to agree. In TameFJ they do, because its `match` relates a class to its superclasses, which never changes type arguments. VarJ adds variance, so `match` can relate `C<A>` to `C<T>` for many different `T`. Then the two choices can differ.
 
 - **Gap 7: invariance that isn't.** Sift is meant to infer a type variable only where it is fixed, which the paper checks as var(Y; U) = o. But variance combines positions with ⊓, and + ⊓ − = o, so a variable that occurs once covariantly and once contravariantly passes the check although nothing fixes it. With `class C<+X1, -X2>`, typing can infer Y = A for a `C<Y,Y>` parameter while R-Invk infers Y = B, and the reduct's type is not a subtype of the original. The dissertation's Lemma 26, which claims invariance fixes the instantiation, is false.
-  - *Fix (deviation 9):* sift infers Y only if Y is a direct type argument at an invariant parameter of the argument's class (it is "pinned"). This is close to Java, which captures only top-level wildcards.
+  - *Fix (deviation 9):* sift infers Y only if Y is a direct type argument at an invariant parameter of the argument's class (it is "pinned"). This restricts inference, not only capture: for an argument of type `List<List<String>>`, Java infers the type argument but VarJ needs it given explicitly ([Relaxing pinning](relaxing-pinning.md) compares the two).
 - **Gap 8: ill-formed inferred types.** Since `match` fixes an inferred type only up to equivalence, R-Invk can pick a type that is equivalent to the intended one but not well formed (for example, an existential type whose hidden witness breaks a class's bound). The reduct mentioning that type has no type at all.
   - *Fix (deviation 10):* R-Invk requires its type arguments to be well formed. Progress must then show that a well-formed choice exists, and pinning provides one.
 
@@ -34,7 +34,7 @@ In neither case does execution get stuck: values carry their runtime types. The 
 
 ### Smaller gaps
 
-- **Assumptions left implicit (gap 4, deviations 3–5).** The well-formed class table (`CT_ok`) states what the papers assume: Object is not declared, the class hierarchy is acyclic, no class redeclares a field, and no class declares two methods with the same name. Type argument counts match class arities. The rule SD-X (X ≺: X) doesn't survive substitution, so ≺: relates only class types, and `match` handles a type variable on its own.
+- **Assumptions left implicit (gap 4, deviations 3–5).** The well-formed class table (`CT_ok`) states what the papers assume: Object is not declared, the class hierarchy is acyclic, no class redeclares a field, and no class declares two methods with the same name. Sequences that a rule relates have matching lengths, such as type arguments and class parameters. The rule SD-X (X ≺: X) doesn't survive substitution, so ≺: relates only class types, and `match` handles a type variable on its own.
 - **A cited lemma (gap 2).** Transitivity of ≺: (Diss Lemma 22) is cited but not proved. It is proved here (`sd_trans`).
 - **A typo (gap 3).** It is now fixed in the dissertation.
 - **`match` as a function (gap 1).** TameFJ's subject reduction proof treats `match` as a function without proving it. In VarJ, `match` is a function only up to equivalence, and with pinning that is proved (`matches_equiv`).
@@ -55,10 +55,11 @@ Most differences come from representation and change nothing in substance. [`rul
 - **Type variables are de Bruijn indices**, with parallel substitution. An existential type binds a whole group of variables at once, and a context is a list of such groups. The papers' freshness side conditions disappear.
 - **A range is checked as one group.** The paper adds a range's variables one at a time. Rocq checks each entry with that variable and the later ones masked, which amounts to the same check (deviation 1).
 - **ub(⊥) = ⊥**, which W-Rng needs but the paper doesn't define (deviation 2).
+- **SE-Pack doesn't check that its witnesses are in scope** (deviation 11). This only adds subtyping derivations, and soundness is proved with them.
 - **Lookup functions are relations**, so "undefined" means "no derivation".
 - **Match chooses its instantiation per argument** (deviation 6) and **R-Invk's arguments are values with their runtime types** (deviation 7). Both are restatements.
 
-Only deviations 8–10 change which programs type check or run. Each closes one of the gaps above, and the next section shows them as rules.
+Only deviations 8–10, and deviation 4's rule that a class doesn't declare two methods with the same name, change which programs type check or run. Deviations 8–10 each close one of the gaps above, and the next section shows them as rules.
 
 ## The three rule changes
 
