@@ -34,4 +34,7 @@ fetch tamefj_cameron_ecoop08_full.pdf \
 fetch altidor_dissertation.pdf \
   https://jgaltidor.github.io/dissertation.pdf \
   https://web.archive.org/web/20251101204640/http://jgaltidor.github.io/dissertation.pdf || status=1
+fetch featherweight_java_toplas.pdf \
+  https://www.cis.upenn.edu/~bcpierce/papers/fj-toplas.pdf \
+  https://web.archive.org/web/20251101200300/https://www.cis.upenn.edu/~bcpierce/papers/fj-toplas.pdf || status=1
 exit $status

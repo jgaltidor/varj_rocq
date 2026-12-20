@@ -1,0 +1,6 @@
+-Q . Trial
+-arg -w -arg -register-all
+
+Syntax.v
+Subtyping.v
+Typing.v

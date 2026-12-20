@@ -5,7 +5,7 @@ The goal of this mechanization is to prove VarJ's **progress** and **subject red
 1. **TameFJ's soundness proof.** VarJ extends TameFJ, and most of the proof carries over.
 2. **Appendix B of the dissertation**, which proves VarJ's soundness. It covers what TameFJ lacks, mainly reasoning about definition-site variance, and otherwise points back to TameFJ.
 
-This page lists both sources and maps each of their lemmas to this repository. Run `scripts/fetch-references.sh` to download both PDFs into `references/`. That folder is in `.gitignore`: the PDFs aren't ours to redistribute, so they stay out of the repository.
+Both extend Featherweight Java and its generic version FGJ, whose short proofs show the overall shape (see [FJ] below). This page lists the sources and maps the TameFJ and dissertation lemmas to this repository. Run `scripts/fetch-references.sh` to download the PDFs into `references/`. That folder is in `.gitignore`: the PDFs aren't ours to redistribute, so they stay out of the repository.
 
 ## The sources
 
@@ -20,6 +20,18 @@ This page lists both sources and maps each of their lemmas to this repository. R
 - Appendix B, "Proof of VarJ Soundness", runs from p. 178 to p. 210. **Printed page = PDF page − 15**, so p. 178 is PDF page 193.
 - Chapter 7, "Variance Soundness" (pp. 85–94), explains why the variance reasoning is sound and walks through the variance cases of Lemma 18. See [Dissertation, Chapter 7](#dissertation-chapter-7-variance-soundness) below. Its LaTeX source is `variance_soundness.tex`.
 - The LaTeX source is in the author's private `dissertation` repository. If you have it checked out next to this one, Appendix B is `../dissertation/varj_proof.tex`, and the `\label` names given below find each lemma in it.
+
+**[FJ]** Atsushi Igarashi, Benjamin C. Pierce, and Philip Wadler. *Featherweight Java: A Minimal Core Calculus for Java and GJ.* ACM TOPLAS 23(3), 2001.
+- <https://www.cis.upenn.edu/~bcpierce/papers/fj-toplas.pdf>
+- Archived copy: <https://web.archive.org/web/20251101200300/https://www.cis.upenn.edu/~bcpierce/papers/fj-toplas.pdf>
+- Page numbers below are the PDF's (55 pages), not the journal's.
+- Appendix A.2 (PDF pp. 33–41) proves FGJ's subject reduction. TameFJ follows the same structure, so it's the shortest overview of the plan:
+  - weakening (A.2.1)
+  - type substitution preserves subtyping, well-formedness and typing (A.2.5, A.2.6, A.2.10)
+  - field and method lookup under subtyping (A.2.8, A.2.9)
+  - term substitution (A.2.11)
+  - method bodies are well typed (A.2.12)
+- Progress is Theorem 3.4.2 (p. 20), proved "similar to" FJ's Theorem 2.4.2.
 
 The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, *Java Wildcards Meet Definition-Site Variance*, ECOOP 2012 (see `CITATION.cff`). It states the main lemmas but not their proofs. The dissertation's VarJ chapter is the expanded version of that paper.
 
@@ -59,7 +71,12 @@ The Rocq encoding differs from the papers in three ways that change how the proo
 | `inversion_field` | proved, using both `Admitted` lemmas | TameFJ Lemma 32 |
 | `var_lt_trans`, `var_leq_trans` (`VarJ_Variance.v`) | proved | used implicitly by Diss Lemmas 11–14 |
 
-Everything else in the two tables below is not started.
+Everything else in the two tables below is not started in the main build.
+
+`trial/debruijn/` holds a trial of the rewrite's encoding: de Bruijn indices with parallel substitution, independent of the files above. Its only assumptions are the class table and the fact that class bodies mention only their own type parameters. It proves:
+- Renaming preserves the three subtyping relations (`sub_ren`), which gives weakening (TameFJ Lemma 9) as `st_weaken`.
+- Substitution preserves them (`sub_subst`, Diss Lemma 25, including SE-Pack).
+- Renaming preserves typing (`typing_ren`, TameFJ Lemma 11). This covers T-Var, T-Field, T-Subs, and T-Invk with explicit method type arguments.
 
 ## TameFJ, Appendix A
 
@@ -142,6 +159,14 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 | 29 | Argument subtyping preserves match | 208 | `lem:arg_subtyping_preserves_match` | `sift`, `matching` | replaces TameFJ 37 |
 | Thm. 4 | **Progress** | 208 | `thm:progress` | `typing`, `step`, `value` | "similar to" TameFJ |
 | Thm. 5 | **Subject Reduction** | 209 | `thm:subject_reduction` | `typing`, `step` | TameFJ's, plus a fix for `match` (below) |
+
+### Gaps found while mechanizing
+
+1. **`match` is assumed to be a function.** TameFJ's subject reduction proof assumes it (see below).
+2. **Transitivity of ≺: (Diss Lemma 22)** is only cited, not proved.
+3. **Diss Lemma 27's statement had a typo:** [U/X]U for [T/X]U. It's now fixed in the dissertation source and the published PDF.
+4. **SD-X under substitution.** The substitution lemma (Diss 25) skips rule SD-X (X ≺: X): substituting a type T for X gives T ≺: T, and T is an existential type, which ≺: doesn't relate. The trial leaves SD-X out of ≺:, since no derivation of N ≺: N' uses it. The one rule that does need it, `match`, will have to treat a type variable separately.
+5. **Substitution preserves typing (TameFJ Lemma 21), T-Invk case, step 15.** The proof rewrites [T/X]∃∅.R as ∃∅.[T/X]R. When R is the variable X itself, [T/X]X = T = ∃Δ.N, so the argument's type gains a non-empty group Δ. Typing the substituted method call then opens Δ too, and the output context is larger than [T/X]Δ'', so the lemma is false as stated. Renaming avoids this, since it maps variables to variables. The statement needs reformulating: the output context of the substituted expression extends the substituted one, related by a renaming. Subject reduction only needs the case with an empty output context, which T-Subs gives.
 
 ### The `match` gap in TameFJ's subject reduction proof
 
