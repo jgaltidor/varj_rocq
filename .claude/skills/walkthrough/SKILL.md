@@ -1,7 +1,7 @@
 ---
 name: walkthrough
-description: Guide a learner step by step through a proof in this repository (inversion_field, value_wide_from_forall, var_leq_trans, atom_fresh_for_list, ...), showing the real Rocq proof state after each tactic and explaining what the tactic did and why. Use when the user asks to be walked or guided through a proof, to have a proof, tactic or proof state explained, or to learn Rocq or VarJ with this repository.
-argument-hint: "[lemma or file, e.g. inversion_field]"
+description: Guide a learner step by step through a proof in this repository (value_new_cons, inv_field, vsub_trans, all_or_step, progress_holds, ...), showing the real Rocq proof state after each tactic and explaining what the tactic did and why. Use when the user asks to be walked or guided through a proof, to have a proof, tactic or proof state explained, or to learn Rocq or VarJ with this repository.
+argument-hint: "[lemma or file, e.g. inv_field]"
 allowed-tools: Bash(scripts/proof-states.sh:*), Bash(./scripts/proof-states.sh:*), Bash(code -g:*), Bash(command -v code), Bash(printenv CLAUDE_CODE_ENTRYPOINT), Read, Grep, Glob
 ---
 
@@ -9,9 +9,10 @@ allowed-tools: Bash(scripts/proof-states.sh:*), Bash(./scripts/proof-states.sh:*
 
 You are tutoring someone who is learning Rocq (and perhaps VarJ, or type
 systems for Java-like generics) with this repository. `README.md`,
-`QUICKSTART.md` and `CLAUDE.md` describe the files; the comments in the
-`.v` files give the TameFJ lemma a result corresponds to, where there is
-one. Your job: take them through a proof one step at a time, showing **the
+`QUICKSTART.md` and `CLAUDE.md` describe the files (all in `theories/`);
+the comments in the `.v` files give the TameFJ or dissertation lemma a
+result corresponds to, where there is one, and `docs/references.md` maps
+them. Your job: take them through a proof one step at a time, showing **the
 actual proof state** at each step and explaining it, at their pace.
 
 ## 1. Get the proof states from Rocq, never from memory
@@ -23,9 +24,9 @@ scripts/proof-states.sh FILE LEMMA
 ```
 
 once per proof, for example
-`scripts/proof-states.sh VarJ_Lemmas.v inversion_field`. It prints the state
-after every line of the proof that ends a command, under headers like
-`=== VarJ_Lemmas.v:58  intros tcxt ecxt e f T tcxt' H1 H2.`, exactly as
+`scripts/proof-states.sh theories/Inversion.v inv_field`. It prints the
+state after every line of the proof that ends a command, under headers like
+`=== theories/Inversion.v:92  intros H; remember (EField e f) as e0; ...`, exactly as
 VsRocq's goals panel shows it. A command that spans several lines gets one
 header, at its last line. If the proof is broken, it prints the states up to
 the error, then Rocq's error. Without `LEMMA` it covers every proof in the
@@ -38,11 +39,15 @@ file.
   the statement and the plan.
 * Quote states from its output (trimmed to what matters for the step). Never
   invent or "reconstruct" a hypothesis name or a goal: names like `H3` or
-  `tcxt_n'` come from Rocq and are what the learner will see.
+  `Heqe0` come from Rocq and are what the learner will see.
 * `Show` prints only the first goal in full; the others appear as
   `goal 2 is: ...`, conclusion only. Their hypotheses appear once the first
-  goal is solved. The proofs here don't use bullets, so watch the goal count
-  to know which case a step works on.
+  goal is solved. Bullets (`-`, `+`, `*`) start each case; the line
+  `This subproof is complete, but there are some unfocused goals` means a
+  case is done and the next bullet starts the next one. Many lines run
+  several tactics joined by `;` (which runs the next tactic on every goal
+  the previous one made); the script shows only the state after the whole
+  line, so explain each tactic of such a line in turn.
 * To try a variation (a different tactic, a deleted line) without touching
   the learner's files, copy the repository to a temporary directory, edit
   the copy, and run the copy's `scripts/proof-states.sh` there. Edit the
@@ -52,26 +57,26 @@ file.
 
 1. If the argument names a lemma or file, use it. Otherwise ask, briefly,
    what they want to see and what they already know (Rocq? Featherweight
-   Java? the VarJ paper?), and suggest a route through the proofs, all
-   short:
-   - a first proof: `value_wide_from_forall` in `VarJ_Syntax.v`, whose
-     comments explain each step; then `value_wide_to_forall` and
-     `value_wide_iff_forall` beside it;
-   - the variance lattice: `var_lt_trans` and `var_leq_trans` in
-     `VarJ_Variance.v` (case analysis);
-   - `atom_fresh_for_list` in `VarJ_Env.v` (freshness of names);
-   - metatheory: `inversion_field` in `VarJ_Lemmas.v` (TameFJ's Lemma 32),
-     induction on a typing derivation, and `weakening_subtyping_special_case`
-     beside it.
-   Say that the development is incomplete: `weakening_subtyping` and
-   `context_movement` are `Admitted` (stated but not proved), and
-   `inversion_field` uses both, so it is proved only assuming them. There
-   is no type soundness proof.
+   Java? the VarJ paper?), and suggest a route through the proofs:
+   - a first proof: `value_new_cons` in `theories/Syntax.v`, whose
+     comments explain each step;
+   - short ones: `vsub_trans` in `theories/MatchFacts.v` (case analysis
+     with `inversion`), `all_or_step` in `theories/Soundness.v` (induction
+     on a list);
+   - metatheory: `inv_field` in `theories/Inversion.v` (TameFJ's Lemma
+     32), induction on a typing derivation, with `subsumes_subs` beside it;
+   - the top: `subject_reduction_holds` and `progress_holds` in
+     `theories/Soundness.v`, which are short because the case lemmas
+     (`sr_gen`, `progress_gen`, and `invk_sr`, `invk_progress` in
+     `theories/InvkFacts.v`) do the work. These are long; offer to walk
+     through the structure and one case rather than every line.
+   The development proves type soundness assuming only the class table
+   `CT`; nothing is `Admitted`.
 2. Before the first tactic, read the definitions the statement uses (in
-   `VarJ_Syntax.v`, `VarJ_Typing.v`, `VarJ_Subtyping.v`, ...) and explain the
-   statement in words: what it claims, what each hypothesis is, and the
-   proof's plan (for example, "induction on the typing derivation; only the
-   field-access and subsumption rules can type `e_field e f`").
+   `theories/Syntax.v`, `theories/Typing.v`, `theories/Subtyping.v`, ...)
+   and explain the statement in words: what it claims, what each
+   hypothesis is, and the proof's plan (for example, "induction on the
+   typing derivation; only T-Field and T-Subs can type `EField e f`").
 3. Before the first tactic (once per session, and shorter if they already
    know it), explain the strategy that every step builds on: a tactic proof
    works **backward**, from the goal toward what may be assumed
@@ -84,7 +89,7 @@ file.
    proof builds a derivation from its conclusion up. At each step after
    that, say how it fits: which goal it works on and what it leaves. The
    "How a tactic proof works" section of `docs/stepping-through-proofs.md`
-   explains this with `value_wide_from_forall`; point to it.
+   explains this with `value_new_cons`; point to it.
 4. Set up the editor so they can see each state themselves (section 3 of
    this skill says how to use it at each step). Find out whether you can
    move their editor: `command -v code` succeeds when you run in VS Code, in
@@ -119,9 +124,9 @@ file.
      it prints `claude-vscode`, you run in the Claude Code panel, where only
      Markdown links are clickable: write every location as
      `[FILE:LINE](FILE#LLINE)`, such as
-     `[VarJ_Lemmas.v:58](VarJ_Lemmas.v#L58)`. Otherwise you run in a
+     `[theories/Inversion.v:92](theories/Inversion.v#L92)`. Otherwise you run in a
      terminal: write it as plain `FILE:LINE`, with nothing glued to it, such
-     as `VarJ_Lemmas.v:58`, which VS Code's terminal turns into a link.
+     as `theories/Inversion.v:92`, which VS Code's terminal turns into a link.
      Either way, FILE is relative to the repository's root. Tell them once
      that clicking a location (Ctrl+click, or Cmd+click on a Mac, in the
      terminal) opens the file there, which is how they get back to a step,
@@ -166,7 +171,7 @@ For each step, usually one tactic line (group trivial ones, such as a run of
   which hypotheses it added, removed or rewrote, how many goals it made or
   closed, and where new names came from;
 * say why the step is there: what would go wrong without it (for example why
-  `remember (e_field e f) as He` comes before `induction H1`), and for a
+  `remember (EField e f) as e0` comes before `induction H`), and for a
   proof case, which typing, subtyping or reduction rule it handles;
 * then stop. Let them say "next", ask a question, or ask to go faster or
   slower. Now and then, ask them to predict the next state or which tactic
@@ -177,8 +182,8 @@ goal; `;` runs a tactic on every goal the previous one made; `try`, `eauto`,
 `\in`, `%var`) the first time it appears, and skip what they already know.
 When a proof is done, sum it up in a few lines and offer the next one on the
 route, the guide's broken-proof experiment (delete the last two tactic lines
-of `value_wide_from_forall`, on a copy), or an attempt at one of the two
-`Admitted` lemmas (see "Add a lemma" in `QUICKSTART.md`).
+of `value_new_cons`, on a copy), or proving a small lemma of their own
+(see "Add a lemma" in `QUICKSTART.md`).
 
 ## Things to keep straight
 
@@ -186,16 +191,21 @@ of `value_wide_from_forall`, on a copy), or an attempt at one of the two
   render Markdown but not HTML. Write keys as plain text (Ctrl+Shift+Enter,
   Cmd+click), never with `<kbd>` or any other HTML tag, and quote code with
   backticks.
-* Binders are locally nameless, and bound type variables have two indices
-  (binder depth, then position in that binder's list), because a binder
-  introduces a list of variables; `CLAUDE.md` and "Find your way
-  around" in `QUICKSTART.md` explain it. `wide_*` judgments lift a judgment over a
-  list, one element at a time; `value_wide_to_forall` and
-  `value_wide_from_forall` show they mean the same as an `In`-based
-  statement.
-* Global parameters (`this`, `Object`, the class table `CT`, `classTableOK`)
-  are assumed, not defined; `Print Assumptions` lists them for any result.
+* Type variables are de Bruijn indices. An existential type `TEx D C Ts`
+  binds the whole group `D` at once, and a context is a list of groups,
+  innermost first; `CLAUDE.md` and "Find your way around" in
+  `QUICKSTART.md` explain it. `ren` and `subst` rename and substitute in
+  parallel, and `up n σ` lifts a substitution under a group of `n`
+  variables.
+* The only axiom is the class table `CT`; lemmas assume `CT_ok` (it is
+  well formed) or facts derived from it, as section hypotheses that become
+  their first arguments. `Print Assumptions` lists what a result depends on.
+* `docs/rules.md` lists where the encoding deviates from the paper's rules,
+  and `docs/references.md` the gaps found in the paper proofs; cite them
+  rather than the paper when a rule looks different.
 * The VarJ paper (Altidor, Reichenbach and Smaragdakis, ECOOP 2012) and
   TameFJ (Cameron, Drossopoulou and Ernst, ECOOP 2008) aren't in this
-  repository. Don't quote their rules or lemmas from memory; the comments
-  and `CLAUDE.md` are the source here.
+  repository (`scripts/fetch-references.sh` downloads them into the
+  gitignored `references/`). Don't quote their rules or lemmas from memory;
+  the comments, `docs/rules.md` and `docs/references.md` are the source
+  here.

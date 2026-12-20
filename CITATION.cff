@@ -12,7 +12,8 @@ keywords:
   - Coq
   - variance
   - Java generics
-  - locally nameless
+  - de Bruijn indices
+  - type soundness
 preferred-citation:
   type: conference-paper
   title: "Java Wildcards Meet Definition-Site Variance"

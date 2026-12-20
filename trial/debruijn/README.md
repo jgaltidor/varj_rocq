@@ -1,6 +1,6 @@
 # Trial: VarJ with de Bruijn indices
 
-A trial of the encoding planned for the rewrite. It's separate from the old development in the repository root, and CI doesn't build it. What it proves, and the gaps it found in the paper proofs, are in [`docs/references.md`](../../docs/references.md).
+A trial of the encoding planned for the rewrite. It's separate from the main development in `theories/`, and CI doesn't build it. What it proves, and the gaps it found in the paper proofs, are in [`docs/references.md`](../../docs/references.md).
 
 - `Syntax.v`: types, renaming and parallel substitution, and their equations.
 - `Subtyping.v`: the three subtyping relations. Renaming and substitution preserve them (`sub_ren`, `sub_subst`).

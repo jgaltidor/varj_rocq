@@ -392,6 +392,45 @@ Inductive value : exp -> Prop :=
     (forall i v, nth_error vs i = Some v -> value v) ->
     value (ENew C Ts vs).
 
+(** A first proof to step through.  The comments give the goal at each
+    point, and say how to read a tactic proof: backward, from the goal
+    toward what may be assumed.  [docs/stepping-through-proofs.md] explains
+    it further. *)
+Lemma value_new_cons
+  (* If *)
+  (C : cname) (Ts : list typ) (v : exp) (vs : list exp)
+  (Hv : value v)
+  (Hvs : value (ENew C Ts vs))
+  :
+  (* Then *)
+  value (ENew C Ts (v :: vs)).
+Proof.
+  (* Goal: value (ENew C Ts (v :: vs)) *)
+  apply V_New.
+  (* [apply V_New] matched the conclusion of rule [V_New] against the goal
+     and left its premise as the goal:
+       forall (i : nat) (v0 : exp), nth_error (v :: vs) i = Some v0 -> value v0 *)
+  intros i v' Hi.
+  (* Take any i and v' (the v0 above), with
+     Hi : nth_error (v :: vs) i = Some v'.  Goal: value v' *)
+  destruct i as [|i].
+  - (* Case i = 0: Hi says the head v is v'. *)
+    cbn in Hi.            (* Hi : Some v = Some v' *)
+    injection Hi as Hi.   (* Hi : v = v' *)
+    rewrite <- Hi.        (* Goal: value v *)
+    exact Hv.             (* which is Hv: this goal is done *)
+  - (* Case i = S i: Hi says v' is element i of the tail vs. *)
+    cbn in Hi.            (* Hi : nth_error vs i = Some v' *)
+    inversion Hvs as [C' Ts' vs' Hall].
+    (* Hvs could only come from rule V_New, so its premise holds:
+         Hall : forall (i : nat) (v : exp), nth_error vs i = Some v -> value v
+       inversion also adds the equations it used, H : C' = C,
+       H0 : Ts' = Ts and H1 : vs' = vs. *)
+    subst.                (* subst uses up those equations *)
+    apply (Hall i).       (* Hall reduces the goal to: nth_error vs i = Some v' *)
+    exact Hi.             (* which is Hi; no goals are left *)
+Qed.
+
 (** Substituting types for the type variables inside an expression. *)
 Fixpoint etsubst (σ : nat -> typ) (e : exp) : exp :=
   match e with

@@ -36,10 +36,10 @@ jobs:
 
       # The /walkthrough skill reads proof states from this script; make sure
       # it still prints them.
-      - name: Print the proof states of value_wide_from_forall
+      - name: Print the proof states of value_new_cons
         if: matrix.rocq == '9.2'
         run: |
           docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:9.2 \
-            scripts/proof-states.sh VarJ_Syntax.v value_wide_from_forall | tee states.txt
-          grep -q 'value_wide (a :: es)' states.txt
+            scripts/proof-states.sh theories/Syntax.v value_new_cons | tee states.txt
+          grep -q 'value (ENew C Ts (v :: vs))' states.txt
           grep -q 'No more goals.' states.txt

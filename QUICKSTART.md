@@ -28,21 +28,21 @@ make check    # compile, then verify which assumptions the lemmas rely on
 A successful `make check` ends with a line like:
 
 ```
-Checked 11 lemmas; assumptions used: CT Object context_movement weakening_subtyping
+Checked 394 lemmas; assumptions used: CT
 ```
 
-`CT` and `Object` are global parameters of the calculus (the class table and the root class). `weakening_subtyping` and `context_movement` are the two lemmas that are still unproven.
+`CT`, the class table, is the development's only axiom: every lemma, including the soundness theorems `progress_holds` and `subject_reduction_holds` in `theories/Soundness.v`, is proved for any class table that `CT_ok` says is well formed. Nothing is `Admitted`.
 
 ## 3. Step through a proof
 
-Open `VarJ_Lemmas.v` in VS Code, click just after a tactic in the proof of `inversion_field`, and press → (**Rocq: Interpret to point**) at the top right of the editor, or <kbd>Alt</kbd>+<kbd>→</kbd> (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>→</kbd> on a Mac). The first step opens the **Rocq Goals** tab beside the editor, which shows the goals and hypotheses at that point; ↓ and ↑ step forward and backward one command. The proof goes by induction on the typing derivation: the field-access rule is the base case, and the subsumption rule is the inductive case.
+Open `theories/Inversion.v` in VS Code, click just after a tactic in the proof of `inv_field`, and press → (**Rocq: Interpret to point**) at the top right of the editor, or <kbd>Alt</kbd>+<kbd>→</kbd> (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>→</kbd> on a Mac). The first step opens the **Rocq Goals** tab beside the editor, which shows the goals and hypotheses at that point; ↓ and ↑ step forward and backward one command. The lemma is TameFJ's Lemma 32, inversion for field access. The proof goes by induction on the typing derivation: the field-access rule T-Field is the base case, and the subsumption rule T-Subs is the inductive case; the other rules can't type a field access (`try discriminate`).
 
-If tactic proofs are new to you, start with `value_wide_from_forall` in `VarJ_Syntax.v` instead: its comments explain how to read a proof backward, from the goal, and give the goal at each step. [Stepping through the proofs](docs/stepping-through-proofs.md) has the buttons and keys, how to step outside the devcontainer (CoqIDE, Proof General), and what to do if the goals don't show.
+If tactic proofs are new to you, start with `value_new_cons` in `theories/Syntax.v` instead: its comments explain how to read a proof backward, from the goal, and give the goal at each step. [Stepping through the proofs](docs/stepping-through-proofs.md) has the buttons and keys, how to step outside the devcontainer (CoqIDE, Proof General), and what to do if the goals don't show.
 
 To see what a result depends on, add this after it and step over it:
 
 ```coq
-Print Assumptions inversion_field.
+Print Assumptions inv_field.
 ```
 
 ## 4. Let Claude walk you through a proof (optional)
@@ -50,38 +50,37 @@ Print Assumptions inversion_field.
 <a id="walkthrough"></a>If you use [Claude Code](https://claude.com/claude-code), this repository includes a skill, [`/walkthrough`](.claude/skills/walkthrough/SKILL.md), in which Claude guides you through a proof one step at a time: the tactic, the proof state before and after it, and why the step is there. It's easiest in the devcontainer, which installs Claude Code:
 
 1. Open Claude in the container: click the Claude button in VS Code, which opens the Claude Code panel, or run `claude` in VS Code's terminal (<kbd>Ctrl</kbd>+<kbd>&#96;</kbd>). The first time, it asks you to log in; the login is kept in a Docker volume, so you won't be asked again when the container is rebuilt.
-2. Type `/walkthrough` and Claude asks which proof you'd like and what you already know, or name a proof: `/walkthrough value_wide_from_forall`, `/walkthrough inversion_field`. You can also just ask, say, "walk me through the proof of var_leq_trans".
+2. Type `/walkthrough` and Claude asks which proof you'd like and what you already know, or name a proof: `/walkthrough value_new_cons`, `/walkthrough inv_field`. You can also just ask, say, "walk me through the proof of vsub_trans".
 3. Say "next" to go on, or ask about anything along the way. At each step, Claude moves your editor's cursor to the end of the step (when it runs in VS Code) and tells you which button to press, usually → (**Interpret to point**) at the top right of the editor, so the **Rocq Goals** tab shows the state it's explaining.
 
-**What's clickable.** Locations that Claude writes, such as `VarJ_Lemmas.v:58`, are links: click one in the Claude Code panel, or <kbd>Ctrl</kbd>+click it (<kbd>Cmd</kbd>+click on a Mac) in the terminal, to open the file at that line, for example to go back to an earlier step. Claude moves your cursor without asking; tell it if you'd rather it didn't. Buttons it names, such as →, are at the top right of the editor, not in Claude's output.
+**What's clickable.** Locations that Claude writes, such as `theories/Inversion.v:92`, are links: click one in the Claude Code panel, or <kbd>Ctrl</kbd>+click it (<kbd>Cmd</kbd>+click on a Mac) in the terminal, to open the file at that line, for example to go back to an earlier step. Claude moves your cursor without asking; tell it if you'd rather it didn't. Buttons it names, such as →, are at the top right of the editor, not in Claude's output.
 
 Outside the devcontainer, you need Claude Code and either Docker or Rocq; run `claude` in the repository's folder.
 
-Claude gets the proof states from Rocq with [`scripts/proof-states.sh`](scripts/proof-states.sh), never from memory. You can run it yourself: `scripts/proof-states.sh VarJ_Lemmas.v inversion_field` prints the state after each line of that proof. It uses `rocq` if it's installed, and the `rocq/rocq-prover:9.2` Docker image if not.
+Claude gets the proof states from Rocq with [`scripts/proof-states.sh`](scripts/proof-states.sh), never from memory. You can run it yourself: `scripts/proof-states.sh theories/Inversion.v inv_field` prints the state after each line of that proof. It uses `rocq` if it's installed, and the `rocq/rocq-prover:9.2` Docker image if not.
 
 ## 5. Find your way around
 
-Read the files in dependency order. Each one builds on the ones before it:
+The files are in `theories/`. Read them in dependency order (the order of `_CoqProject`); each builds on the ones before it:
 
-1. `VarJ_Env.v`: names (atoms) and environments as ordered association lists.
-2. `VarJ_Syntax.v`: types, expressions, and class tables. Start with the `typ` and `exp` inductives.
-3. `VarJ_OpenClose.v`, `VarJ_Substitution.v`: locally nameless binders. A bound type variable `t_bvar i j` is the j-th parameter of the i-th enclosing binder.
-4. `VarJ_Variance.v`: the variance lattice and the variance of a type position.
-5. `VarJ_Lookup.v`, `VarJ_Subtyping.v`, `VarJ_Wellform.v`: auxiliary judgments.
-6. `VarJ_Typing.v`, `VarJ_Reduction.v`: the type system and operational semantics.
-7. `VarJ_Lemmas.v`: metatheory.
+1. `Syntax.v`: types and expressions. A type variable is a de Bruijn index, and an existential type `TEx D C Ts` (∃D.C<Ts>) binds the whole group `D` at once: inside it, index `i < length D` is the `i`-th variable of `D`. `ren` and `subst` rename and substitute in parallel; `up n σ` lifts a substitution under a group of `n` variables.
+2. `ClassTable.v`, `Variance.v`, `Subtyping.v`, `Lookup.v`, `Wellform.v`: the class table and the auxiliary judgments. A context is a list of groups (`ctx = list rng`), innermost first.
+3. `Typing.v`, `Reduction.v`: the type system and operational semantics. `typing G Γ e T Ds` also outputs the groups `Ds` that typing `e` opened (wildcard capture).
+4. `SubtypingFacts.v` to `MethodBody.v`: the metatheory, roughly in the order of TameFJ's soundness appendix ([docs/references.md](docs/references.md) maps each paper lemma to its Rocq name).
+5. `InvkFacts.v`, `Soundness.v`: the method-call cases, and progress and subject reduction.
+
+[docs/rules.md](docs/rules.md) says how each paper rule is encoded and where the encoding deviates from the paper, and [docs/roadmap.md](docs/roadmap.md) says how the main proofs go.
 
 ## 6. Add a lemma
 
-1. Add it to the appropriate file (metatheory goes in `VarJ_Lemmas.v`), and import modules with `From VarJ Require Import ...`.
-2. Run `make check`. If the lemma depends on something unproven, the check fails and names it.
-3. If you finish proving `weakening_subtyping` or `context_movement`, remove it from `ALLOWED` in `scripts/check_assumptions.sh`, so the check keeps it proven.
+1. Add it to the file whose definitions it's about, or to a new file listed in `_CoqProject` after the files it imports, and import modules with `From VarJ Require Import ...`.
+2. Run `make check`. If the lemma depends on anything but `CT`, such as an `Admitted` lemma, the check fails and names it.
 
 Conventions to follow:
 
-- Judgments over lists are written as separate `wide_*` judgments (for example `wide_typing`), not with `In`-based premises.
-- Follow each new judgment with `#[global] Hint Constructors <name> : core.` Be careful with hints that can apply themselves forever: `eauto` loops on them.
-- The variance orderings are written `(v1 < v2)%var` and `(v1 <= v2)%var`.
+- Judgments over lists put each element's judgment in its own premise indexed by position, `forall i x, nth_error xs i = Some x -> ...`, so that Rocq's induction principle gives an induction hypothesis for it.
+- Lemmas that need facts about the class table take them as section hypotheses (`Hypothesis Hct : CT_ok.`); `ClassTableFacts.v` derives the narrower facts (`CT_super_closed Hct` and so on).
+- See "Working on the proofs" in [docs/roadmap.md](docs/roadmap.md) for pitfalls, such as a hidden implicit-type mismatch on `length D`.
 
 ## 7. Before you push
 

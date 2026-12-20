@@ -1,10 +1,11 @@
 # Roadmap for the soundness proof
 
-The goal was a mechanized proof of VarJ's progress and subject reduction theorems (dissertation, Appendix B, Theorems 4–5), in `theories/`. That folder is a rewrite: it uses de Bruijn indices with parallel substitution and replaces the old locally nameless development in the repository root, which will be deleted once `theories/` covers it. This page says what's done, what's next, and how to work on it. Read [`references.md`](references.md) for the paper lemmas and the gaps found so far, and [`rules.md`](rules.md) for how each paper rule is encoded.
+The goal was a mechanized proof of VarJ's progress and subject reduction theorems (dissertation, Appendix B, Theorems 4–5), in `theories/`. It is done. `theories/` is a rewrite with de Bruijn indices and parallel substitution; it replaced the first, locally nameless development (`VarJ_*.v`, last present in commit `594931d`). This page says how each part was proved and how to work on the proofs. Read [`references.md`](references.md) for the paper lemmas and the gaps found so far, and [`rules.md`](rules.md) for how each paper rule is encoded.
 
 ## Done
 
 - **Progress and subject reduction** (`Soundness.v`: `progress_holds`, `subject_reduction_holds`). Both assume only the class table `CT`.
+- `theories/` is the build: `make`, `make check` and CI cover it, and the first encoding's `VarJ_*.v` files are deleted. The tutorial material (`docs/stepping-through-proofs.md`, `/walkthrough`, `QUICKSTART.md`) uses `value_new_cons` in `Syntax.v` and `inv_field` in `Inversion.v`.
 - All definitions (`Syntax.v` to `Reduction.v`), with the theorem statements in `Soundness.v`.
 - Renaming and substitution preserve subtyping (`SubtypingFacts.v`: weakening, Diss Lemma 25).
 - Renaming preserves well-formedness (`WellformFacts.v`) and typing (`TypingFacts.v`, TameFJ Lemma 11).
@@ -22,9 +23,11 @@ The goal was a mechanized proof of VarJ's progress and subject reduction theorem
 
 The only axiom is the class table `CT`. Nothing is `Admitted`. Lemmas inside a section take the class-table facts (`super_closed` and the others) as hypotheses; supply them from `ClassTableFacts.v` (`CT_super_closed Hct` and so on, for `Hct : CT_ok`).
 
-## Next steps, in order
+## What could come next
 
-1. **Build and clean-up.** Add `theories/` to the top-level build, `make check` and CI, then delete the old `VarJ_*.v` files and update `README.md`, `QUICKSTART.md`, `CLAUDE.md`, the `/walkthrough` skill and `docs/stepping-through-proofs.md`, which all describe the old files.
+- **Review the deviations.** The theorems hold for the rules as encoded; [`rules.md`](rules.md) lists where those differ from the paper's (deviations 8–10 were needed to make the theorems true).
+- **Field writes.** Chapter 7.3 of the dissertation sketches what assignment would need (field types in contravariant positions too); see [`references.md`](references.md).
+- **Tidy the proofs.** Some long proofs (in `TypingSubst.v` and `InvkFacts.v`) could be split, and several section lemmas take more hypotheses than they need because `lia` or `eauto` used them.
 
 ## How subject reduction and progress were proved
 
@@ -66,12 +69,10 @@ For reference when a later proof meets T-Invk's output context. The substitution
 
 ## Working on the proofs
 
-- Compile natively, from `theories/`. Rocq 9.2 is in the opam switch `rocq-9.2` (rocq-core 9.2.0 and rocq-stdlib 9.1.0, the versions pinned in the `rocq/rocq-prover:9.2` image); load it with `eval $(opam env --switch=rocq-9.2 --set-switch)`. Then:
+- Compile natively, from the repository's root. Rocq 9.2 is in the opam switch `rocq-9.2` (rocq-core 9.2.0 and rocq-stdlib 9.1.0, the versions pinned in the `rocq/rocq-prover:9.2` image); load it with `eval $(opam env --switch=rocq-9.2 --set-switch)`, then run `make` (or `make check`).
 
-      rocq makefile -f _CoqProject -o Makefile.rocq && make -f Makefile.rocq
-
-  A clean build of `theories/` takes a few seconds. `rocq compile -Q . VarJ -w -register-all File.v` checks one file whose dependencies are built. To see the goals at line N of a file, copy its first N lines to a scratch file in `theories/`, append `Show. Abort.` (and `End` for each open section), and compile it. Without the opam switch, the same commands work in Docker (`docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 sh -c '…'`), but it runs emulated on Apple Silicon and is much slower.
-- Check assumptions with `Print Assumptions` on the main lemmas. Only `CT` should appear.
+  A clean build takes about ten seconds. `rocq compile -Q theories VarJ -w -register-all theories/File.v` checks one file whose dependencies are built. To see the goals at line N of a file, copy its first N lines to a scratch file in `theories/`, append `Show. Abort.` (and `End` for each open section), and compile it; or run `scripts/proof-states.sh theories/File.v LEMMA` for every state of a proof. Without the opam switch, the same commands work in Docker (`docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 sh -c '…'`), but it runs emulated on Apple Silicon and is much slower.
+- `make check` runs `Print Assumptions` on every lemma. Only `CT` may appear.
 - **A hidden implicit-type mismatch.** A range is `rng = list entry` with `entry = bnd * bnd`, and Rocq sometimes elaborates the same `length D` with type argument `entry` in one place and `bnd * bnd` in another. They print the same, but `lia`, `rewrite`, `replace`, `set` and `congruence` treat them as different. When one of those fails for no visible reason:
   - run `unfold rng, entry, bnd in *` before `lia` or `congruence`;
   - use `apply` or `exact`, which compare up to conversion, instead of `rewrite`;

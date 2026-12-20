@@ -37,43 +37,32 @@ The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, *Java Wildc
 
 ## Notation: paper to Rocq
 
-| Paper | Meaning | Rocq |
+[`rules.md`](rules.md) pairs each paper rule with its definition in `theories/` and lists every deviation. The main correspondences:
+
+| Paper | Meaning | Rocq (`theories/`) |
 |---|---|---|
-| Δ | type-variable context, with bounds | `cxt_t` (a list, in order) |
-| Γ | expression-variable context | `cxt_e` |
-| Δ; Γ ⊢ e : T \| Δ' | typing, which also outputs the opened existential variables Δ' | `typing tcxt ecxt e T tcxt'` |
-| ⊢ R ⊏⊏: R' (TameFJ) | subclassing | no relation of its own; `subtype_n_super` steps up the hierarchy |
-| Δ ⊢ R ≺: R' (Diss) | definition-site subtyping: subclassing plus variance | `subtype_n` (`subtype_n_super`, `subtype_n_var`) |
-| Δ ⊢ B ⊏: B' (Diss), Δ ⊢ B @: B' (TameFJ) | existential (use-site) subtyping | part of `subtype_t`: `subtype_t_n_left`, `subtype_t_n_right`, `subtype_t_pack` |
-| Δ ⊢ T <: T' | full subtyping, adding variables, reflexivity and transitivity | `subtype_t` (and `subtype_b` for bounds) |
-| Δ ⊢ v(T, T') | T and T' related as variance v allows | `var_subtype tcxt v T T'` |
-| var(X; B) | variance of X in B | `var_t`, `var_n`, `var_b`, … (`VarJ_Variance.v`) |
-| v ≤ w, v ⊗ w, ¬v | variance order, transform, negation | `var_leq`, `var_transform_op`, `negateVar` |
-| uBound_Δ(T) | upper bound | `ubound_t`, `ubound_b` |
-| Δ ⊢ T ok, ⊢ Δ ok | well-formedness | `ok_t`, `ok_n`, `ok_b`, `ok_cxt_t`, `ok_cxt_e` |
-| fType, mType, mBody, fields | lookup | `ftype`, `mtype`, `mbody`, `fields` |
-| sift, match | wildcard capture | `sift`, `matching` (`VarJ_Typing.v`) |
-| [T/X] | substitution | `subst_*` (`VarJ_Substitution.v`), and `open_*` for bound variables |
+| X, ∃Δ.N | type variable, existential type | `TVar x` (a de Bruijn index), `TEx D C Ts` (binds the group `D` at once) (`Syntax.v`) |
+| Δ | type-variable context, with bounds | `ctx`, a list of groups (ranges `rng`), innermost first (`Subtyping.v`) |
+| Γ | expression-variable context | `list typ`; variables are positions |
+| Δ; Γ ⊢ e : T \| Δ' | typing, which also outputs the opened existential variables Δ' | `typing G Γ e T Ds` (`Typing.v`) |
+| Δ ⊢ R ≺: R' | definition-site subtyping: subclassing plus variance | `sd` (`SD_Super`, `SD_Var`), and `sdr` for R ::= N \| X |
+| Δ ⊢ v(T, T') | T and T' related as variance v allows | `vsub G v T T'` |
+| Δ ⊢ B ⊏: B' | existential (use-site) subtyping | `se` (`SE_SD`, `SE_Pack`, ...) |
+| Δ ⊢ T <: T' | full subtyping | `st` (on bounds `option typ`) |
+| var(X; B), v ≤ w, v ⊗ w, ¬v | variance of X in B, and the operators | `var_t`, `vle`, `transform`, `neg` (`Variance.v`) |
+| uBound_Δ(T) | upper bound | `ubound` (`Wellform.v`) |
+| Δ ⊢ T ok, ⊢ Δ ok | well-formedness | `ok_t`, `ok_n`, `ok_rng`, `ok_b`, `ok_ctx`, `ok_env` |
+| fType, mType, mBody, fields | lookup | `ftype`, `mtype`, `mbody`, `fields` (`Lookup.v`) |
+| sift, match | wildcard capture | `sift`, `keep`, `matches` (`Typing.v`) |
+| [T/X] | substitution | `subst σ`, with `inst`, `pack`, `cons_n` building σ (`Syntax.v`) |
+| e ↦ e' | reduction | `step` (`Reduction.v`) |
 
-The Rocq encoding differs from the papers in three ways that change how the proofs go:
-
-- **Locally nameless binders.** The papers rely on alpha-renaming and the Barendregt convention. Here, rules quantify over fresh names (`distinct L n xs`). Lemmas like TameFJ 7 (alpha renaming) and 15 (commutativity of substitution) turn into open/close/substitution lemmas in the style of Aydemir et al. 2008.
-- **Merged subtyping.** `subtype_t` puts ⊏: and <: into one relation, and has reflexivity and transitivity as constructors. `subtype_n` has neither, so Diss Lemmas 21–22 need proofs.
-- **Split rule.** The paper's SE-SD rule is split into `subtype_t_n_left` and `subtype_t_n_right` to avoid capturing variables. See the comment in `VarJ_Subtyping.v`.
+The tables below are older than `theories/`: their "Rocq" column names the definitions of the first, locally nameless encoding (the `VarJ_*.v` files, deleted after commit `594931d`). The last column gives the lemma's name in `theories/`.
 
 ## Status in Rocq
 
-| Rocq | Status | Source |
-|---|---|---|
-| `weakening_subtyping` (`VarJ_Lemmas.v`) | `Admitted` | TameFJ Lemma 9 |
-| `weakening_subtyping_special_case` | proved, from the above | TameFJ Lemma 9 |
-| `context_movement` | `Admitted` | not stated as a lemma in either source; closest to TameFJ Lemmas 12–14 |
-| `inversion_field` | proved, using both `Admitted` lemmas | TameFJ Lemma 32 |
-| `var_lt_trans`, `var_leq_trans` (`VarJ_Variance.v`) | proved | used implicitly by Diss Lemmas 11–14 |
-
-Everything else in the two tables below is not started in the main build.
-
-`theories/` holds the rewrite: the full definitions (mapped rule by rule in `docs/rules.md`) and these lemmas, which assume only the class table:
+`theories/` proves the soundness theorems, and on the way these paper lemmas (or their replacements), all assuming only the class table. The tables below give each lemma's name in `theories/` where it has one; lemmas the de Bruijn encoding doesn't need have none.
+- **Progress and subject reduction** (TameFJ Theorems 41–42, Diss Theorems 4–5: `progress_holds`, `subject_reduction_holds` in `Soundness.v`).
 - Renaming preserves the three subtyping relations (`sub_ren`, `SubtypingFacts.v`), which gives weakening (TameFJ Lemma 9) as `st_weaken`.
 - Substitution preserves them (`sub_subst`, Diss Lemma 25, including SE-Pack).
 - Renaming preserves well-formedness (`ok_ren`, `ok_ctx_ren`, `WellformFacts.v`).
@@ -87,7 +76,7 @@ Everything else in the two tables below is not started in the main build.
 - Matching is a function up to equivalence (`matches_equiv` in `MatchFacts.v`), with sift's pinning (deviation 9 in `docs/rules.md`) in place of Diss Lemmas 26–29 (gap 7).
 - Typing inversion (TameFJ Lemmas 31–33: `inv_new`, `inv_field`, `inv_invk` in `Inversion.v`), ⊏: gives ≺: (Diss Lemma 23, `se_sd`), and the inversion of a value's typing (TameFJ Lemma 35 with Diss Lemma 24: `st_value`, `value_typing`).
 - Closing T-Invk's output context with the values' witnesses (`close_out`, `smorph_close`, `close_matches` in `Closing.v`), for subject reduction's R-Invk case.
-- **Progress and subject reduction** (TameFJ Theorems 41–42, Diss Theorems 4–5: `progress_holds`, `subject_reduction_holds` in `Soundness.v`), with the R-Invk cases in `InvkFacts.v` (`invk_sr`, `invk_progress`).
+- The R-Invk cases of both (`invk_sr`, `invk_progress` in `InvkFacts.v`).
 - Expression substitution (TameFJ Lemmas 25–26: `typing_evsubst`, `typing_narrow` in `MethodBody.v`), mtype gives well-formed types (Lemma 28, `mtype_ok`), method bodies are well typed (Lemma 38, `mbody_typing`), mtype defined gives mbody defined (Lemma 39, `mtype_mbody`), typing with an empty output gives a well-formed type (Lemma 30 in that case, `typing_nil_ok`), and subject reduction's R-Field case (`field_reduct`).
 
 Each lemma takes as hypotheses facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`), and Object is not declared. `ClassTableFacts.v` proves each from `CT_ok` (`CT_super_closed` and the others), and `typing_subst_ok` states Lemma 21 under `CT_ok` alone. `trial/debruijn/` holds the earlier trial of the encoding.
@@ -106,7 +95,7 @@ The page numbers point to the lemma's statement. The last column says where the 
 | 6 | Substitution preserves method type | 30 | `mtype` | as is |
 | 7 | Alpha renaming of guarding environments | 30 | `typing` (its output context) | becomes a renaming lemma for fresh names |
 | 8 | Weakening of uBound | 32 | `ubound_t` | as is |
-| 9 | Weakening of subtyping | 33 | `weakening_subtyping` | as is (`Admitted`) |
+| 9 | Weakening of subtyping | 33 | `weakening_subtyping` | as is; `st_weaken` (from `sub_ren`) in `theories/` |
 | 10 | Weakening of well-formedness | 34 | `ok_t`, `ok_cxt_t` | as is |
 | 11 | Weakening of typing | 35 | `typing` | as is |
 | 12 | Well-formed type environments are disjoint | 37 | `ok_cxt_t` | as is |
@@ -129,7 +118,7 @@ The page numbers point to the lemma's statement. The last column says where the 
 | 29 | match gives well-formed types | 57 | `matching`, `ok_t` | as is |
 | 30 | Typing gives well-formed types | 58 | `typing`, `ok_t` | as is; for an empty output, `typing_nil_ok` in `theories/` |
 | 31 | Inversion (object creation) | 60 | `typing_new` | as is; `inv_new` in `theories/` |
-| 32 | Inversion (field access) | 61 | `inversion_field` | proved; `inv_field` in `theories/` |
+| 32 | Inversion (field access) | 61 | `inversion_field` | as is; `inv_field` in `theories/` |
 | 33 | Inversion (method invocation) | 62 | `typing_invk` | as is; `inv_invk` in `theories/` |
 | 34 | Subclassing gives extended subclassing | 63 | `subtype_n` → `subtype_t` | as is |
 | 35 | Extended subclassing gives subclassing | 64 | `subtype_t` → `subtype_n` | **replaced by Diss Lemma 23**; `se_sd`, `value_typing` in `theories/` |
@@ -212,7 +201,7 @@ Chapter 7 (pp. 85–94) doesn't add lemmas. It explains which parts of the sound
 | `subtype_n_var` with `ftype_super` | **The parent type is in a covariant position**: `w_cls`'s premise `mono_n clsVars Xs N_open` gives v ≤ var(X; N) | subtype lifting gives [T/X]N <: [U/X]N; then apply the induction hypothesis to the parent class |
 | `subtype_n_super` | **No field shadowing**: since C ≠ D, f isn't declared in C | induction hypothesis on the premise of `subtype_n_super`, then `ftype_super`; no variance reasoning |
 
-**Two gaps in the Rocq encoding that this skeleton exposes:**
+**Two gaps in the first Rocq encoding that this skeleton exposes.** Both concern the deleted locally nameless encoding, whose names this section uses; `theories/` rules out field shadowing in `CT_ok` (a `NoDup` on each class's fields), and with de Bruijn indices there are no fresh names to choose.
 
 - **Field shadowing isn't ruled out.** The `subtype_n_super` case relies on VarJ forbidding a subclass from redeclaring an inherited field (footnote, p. 92), as FGJ and TameFJ also do. In Rocq, `class_typing`, `CT_isOK` and `fields` don't check this. `ftype_class` would then find the subclass's field, possibly at an unrelated type, and Lemma 18 would be false. Before proving Lemma 18, add the check, for example as a premise of `w_cls` that `fieldefs_names fds` is disjoint from the names its superclass's `fields` returns.
 - **`w_cls` checks one choice of fresh names.** Its `distinct L (length tvbnds) Xs` premise is satisfied by a single choice of names Xs. It doesn't quantify over all fresh names, the cofinite style that `typing`'s rules use. The base cases above need the variance facts after the class's type parameters are replaced by arbitrary types T. So they need a lemma that `mono_t`/`var_t` are preserved by renaming fresh names, or `w_cls` rewritten in the cofinite style.

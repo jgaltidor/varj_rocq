@@ -1,15 +1,26 @@
--Q . VarJ
-# Rocq 9.2 warns that it cannot derive nested induction schemes for list/prod; they are not used.
+-Q theories VarJ
+# Rocq 9.2 warns that it cannot derive nested induction schemes for list/option; they are not used.
 -arg -w -arg -register-all
 
-VarJ_Env.v
-VarJ_Syntax.v
-VarJ_OpenClose.v
-VarJ_Substitution.v
-VarJ_Variance.v
-VarJ_Lookup.v
-VarJ_Subtyping.v
-VarJ_Wellform.v
-VarJ_Typing.v
-VarJ_Reduction.v
-VarJ_Lemmas.v
+theories/Syntax.v
+theories/ClassTable.v
+theories/Variance.v
+theories/Subtyping.v
+theories/Lookup.v
+theories/SubtypingFacts.v
+theories/Wellform.v
+theories/WellformFacts.v
+theories/UBound.v
+theories/WellformSubst.v
+theories/Typing.v
+theories/TypingFacts.v
+theories/ClassTableFacts.v
+theories/LookupFacts.v
+theories/MatchFacts.v
+theories/TypingSubst.v
+theories/Inversion.v
+theories/Closing.v
+theories/MethodBody.v
+theories/Reduction.v
+theories/InvkFacts.v
+theories/Soundness.v
