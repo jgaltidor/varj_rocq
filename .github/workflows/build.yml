@@ -31,12 +31,16 @@ jobs:
       - name: Let the container user write to the checkout
         run: chmod -R a+w .
 
-      # The build should produce no warnings, so fail on any.
+      # The build should produce no warnings on the supported Rocq, so fail on
+      # any there. Newer releases may add deprecation warnings (such as
+      # `rocq makefile`'s about --rocq-package) before 9.2 can act on them.
       - name: Build and check assumptions
         run: |
           set -o pipefail
           docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} make check 2>&1 | tee build.log
-          if grep -q Warning build.log; then echo "::error::The build printed warnings"; exit 1; fi
+          if [ "${{ matrix.rocq }}" = "9.2" ] && grep -q Warning build.log; then
+            echo "::error::The build printed warnings"; exit 1
+          fi
 
       # CT_ok holds for a real class table, so the theorems aren't vacuous.
       - name: Check the example class table
