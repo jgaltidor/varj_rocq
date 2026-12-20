@@ -22,7 +22,7 @@ Java has only use-site variance and C# only definition-site variance. Scala and 
 
 > [John Altidor](https://jgaltidor.github.io/), [Christoph Reichenbach](https://creichen.net/), and [Yannis Smaragdakis](https://yanniss.github.io/). [*Java Wildcards Meet Definition-Site Variance.*](https://doi.org/10.1007/978-3-642-31057-7_23) ECOOP 2012, LNCS 7313, pp. 509–534.
 
-VarJ builds on TameFJ ([Cameron](https://ncameron.org/), [Drossopoulou](https://wp.doc.ic.ac.uk/sd/), and [Ernst](https://scholar.google.com/citations?user=L-i5BHcAAAAJ&hl=en), [*A Model for Java with Wildcards*](https://doi.org/10.1007/978-3-540-70592-5_2), ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
+VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, [*A Model for Java with Wildcards*](https://doi.org/10.1007/978-3-540-70592-5_2), ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
 
 To see what VarJ supports, read [What VarJ covers](docs/example.md): a short Java program that uses definition-site variance, wildcards and wildcard capture.
 
