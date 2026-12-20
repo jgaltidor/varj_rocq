@@ -1,0 +1,34 @@
+(** * Reduction (Figure "Reduction Rules" of the dissertation) *)
+
+From Stdlib Require Import List.
+Import ListNotations.
+From VarJ Require Import Syntax ClassTable Lookup Typing.
+
+(** The runtime type ∃∅.C<Ts> of a value new C<Ts>(...). *)
+Definition rtype (e : exp) : typ :=
+  match e with ENew C Ts _ => TEx [] C Ts | _ => TVar 0 end.
+
+Inductive step : exp -> exp -> Prop :=
+| R_Field C Ts vs fs i f v :
+    (forall j v', nth_error vs j = Some v' -> value v') ->
+    fields C fs ->
+    nth_error fs i = Some f -> nth_error vs i = Some v ->
+    step (EField (ENew C Ts vs) f) v
+| R_Invk C Ts vs' vs m Ps e0 Dm Us U Tms :
+    (forall j v', nth_error vs' j = Some v' -> value v') ->
+    (forall j v, nth_error vs j = Some v -> value v) ->
+    mbody m (C, Ts) e0 ->
+    mtype m (C, Ts) (Dm, Us, U) ->
+    length vs = length Us -> length Ps = length Dm -> length Tms = length Dm ->
+    matches Ps Tms (fun P => P) (cons_n Tms TVar)
+            (sift (length Dm) (combine (map rtype vs) Us)) ->
+    step (EInvk (ENew C Ts vs') m Ps vs)
+         (evsubst (vs ++ [ENew C Ts vs']) (etsubst (cons_n Tms TVar) e0))
+| RC_Field e e' f :
+    step e e' -> step (EField e f) (EField e' f)
+| RC_New_Arg C Ts es1 e e' es2 :
+    step e e' -> step (ENew C Ts (es1 ++ e :: es2)) (ENew C Ts (es1 ++ e' :: es2))
+| RC_Inv_Recv e e' m Ps es :
+    step e e' -> step (EInvk e m Ps es) (EInvk e' m Ps es)
+| RC_Inv_Arg e m Ps es1 ei ei' es2 :
+    step ei ei' -> step (EInvk e m Ps (es1 ++ ei :: es2)) (EInvk e m Ps (es1 ++ ei' :: es2)).

@@ -1,0 +1,13 @@
+-Q . VarJ
+# Rocq 9.2 warns that it cannot derive nested induction schemes for list/option; they are not used.
+-arg -w -arg -register-all
+
+Syntax.v
+ClassTable.v
+Variance.v
+Subtyping.v
+Lookup.v
+Wellform.v
+Typing.v
+Reduction.v
+Soundness.v
