@@ -67,7 +67,8 @@ Qed.
     With o ⊗ * = * (deviation 8 in [docs/rules.md]), a variable that
     doesn't occur in a type has variance * there.  So substituting types
     that don't mention a variable for the other variables changes neither
-    whether it occurs nor its variance, and sift keeps the same pairs. *)
+    whether it occurs nor whether it is pinned, and sift keeps the same
+    pairs. *)
 
 Lemma transform_Bi v : transform v Bi = Bi.
 Proof. destruct v; reflexivity. Qed.
@@ -181,15 +182,41 @@ Proof.
       intros t Ht; apply (proj2 (Ht _ _ Hf)).
 Qed.
 
-Lemma keep_subst n ζ U : keep n (subst (up n ζ) U) = keep n U.
+Lemma is_var_occurs y t : is_var y t = true -> occurs y t = true.
+Proof. destruct t; simpl; [rewrite Nat.eqb_sym; auto | discriminate]. Qed.
+
+Lemma is_var_fixes ρ y t : fixes ρ y -> is_var y (subst ρ t) = is_var y t.
 Proof.
-  unfold keep; apply forallb_ext_in; intros j Hj; apply in_seq in Hj.
-  destruct (var_occurs_subst U (up n ζ) j (fixes_up_lt n ζ j ltac:(lia))) as [H1 H2].
-  rewrite H1, H2; reflexivity.
+  intros Hf; destruct t as [x|D C Ts]; [|reflexivity]; cbn [subst is_var].
+  destruct (Nat.eqb_spec x y) as [->|Hne]; [rewrite (proj1 Hf); apply Nat.eqb_refl|].
+  destruct (is_var y (ρ x)) eqn:E; [|reflexivity].
+  apply is_var_occurs in E; rewrite (proj2 Hf x Hne) in E; discriminate.
 Qed.
 
+Lemma pinned_fixes ρ y D C Ts :
+  fixes ρ y -> pinned y (subst ρ (TEx D C Ts)) = pinned y (TEx D C Ts).
+Proof.
+  intros Hf; rewrite subst_TEx; cbn [pinned]; rewrite existsb_combine_map.
+  apply existsb_ext'; intros [v T]; cbn [fst snd]; f_equal.
+  rewrite length_map; apply is_var_fixes, fixes_up, Hf.
+Qed.
+
+(** A substitution that fixes the method's variables keeps sift's choice. *)
+Lemma keep_fixes n ρ U : (forall j, j < n -> fixes ρ j) -> keep n (subst ρ U) = keep n U.
+Proof.
+  intros H; unfold keep; apply forallb_ext_in; intros j Hj; apply in_seq in Hj.
+  specialize (H j ltac:(lia)) as Hf; destruct U as [x|D C Ts].
+  - cbn [subst]; destruct (Nat.eqb_spec x j) as [->|Hne]; [rewrite (proj1 Hf); reflexivity|].
+    rewrite (proj2 Hf x Hne); cbn [occurs]; rewrite (proj2 (Nat.eqb_neq j x)) by auto.
+    reflexivity.
+  - rewrite (proj2 (var_occurs_subst _ ρ j Hf)), (pinned_fixes ρ j D C Ts Hf); reflexivity.
+Qed.
+
+Lemma keep_subst n ζ U : keep n (subst (up n ζ) U) = keep n U.
+Proof. apply keep_fixes; intros j Hj; apply fixes_up_lt; exact Hj. Qed.
+
 (** Sift drops an argument whose declared type is one of the method's own
-    variables, since that variable occurs covariantly there. *)
+    variables, since that variable occurs there but isn't pinned. *)
 Lemma keep_var_lt n k : k < n -> keep n (TVar k) = false.
 Proof.
   intros Hk; unfold keep; apply not_true_iff_false; intros H.

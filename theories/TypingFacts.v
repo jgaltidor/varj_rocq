@@ -97,11 +97,40 @@ Proof.
       intros t Ht; apply (proj2 (Ht _ _ Hy')).
 Qed.
 
+Lemma existsb_ext' {A} (f g : A -> bool) l :
+  (forall x, f x = g x) -> existsb f l = existsb g l.
+Proof. intros H; induction l as [|x l IH]; simpl; [reflexivity|]; rewrite H, IH; reflexivity. Qed.
+
+Lemma existsb_combine_map {A B} (f : A * B -> bool) (g : B -> B) vs Ts :
+  existsb f (combine vs (map g Ts)) = existsb (fun p => f (fst p, g (snd p))) (combine vs Ts).
+Proof.
+  revert Ts; induction vs as [|v vs IH]; intros [|T Ts]; simpl; auto; rewrite IH; reflexivity.
+Qed.
+
+Lemma is_var_ren ρ y t : inj_at ρ y -> is_var (ρ y) (ren ρ t) = is_var y t.
+Proof.
+  intros Hy; destruct t as [x|D C Ts]; [|reflexivity]; cbn [ren is_var].
+  destruct (Nat.eqb_spec x y) as [->|Hne]; [apply Nat.eqb_refl|].
+  apply Nat.eqb_neq; intros H; apply Hne, Hy, H.
+Qed.
+
+Lemma pinned_ren ρ y U : inj_at ρ y -> pinned (ρ y) (ren ρ U) = pinned y U.
+Proof.
+  intros Hy; destruct U as [x|D C Ts]; [reflexivity|].
+  rewrite ren_TEx; cbn [pinned]; rewrite existsb_combine_map.
+  apply existsb_ext'; intros [v T]; cbn [fst snd]; f_equal.
+  assert (Heq : upren (length D) ρ (length D + y) = length D + ρ y)
+    by (rewrite upren_ge by lia; f_equal; f_equal; lia).
+  rewrite length_map; unfold rng, entry, bnd in *; rewrite <- Heq.
+  apply is_var_ren, inj_at_up, Hy.
+Qed.
+
 Lemma keep_ren n ζ U : keep n (ren (upren n ζ) U) = keep n U.
 Proof.
   unfold keep; apply forallb_ext_in; intros j Hj; apply in_seq in Hj.
-  pose proof (var_occurs_ren U (upren n ζ) j (inj_at_lt n ζ j ltac:(lia))) as [H1 H2].
-  rewrite upren_lt in H1, H2 by lia; rewrite H1, H2; reflexivity.
+  pose proof (var_occurs_ren U (upren n ζ) j (inj_at_lt n ζ j ltac:(lia))) as [_ H2].
+  pose proof (pinned_ren (upren n ζ) j U (inj_at_lt n ζ j ltac:(lia))) as H3.
+  rewrite upren_lt in H2, H3 by lia; rewrite H2, H3; reflexivity.
 Qed.
 
 Lemma sift_ren n ζ (f : typ -> typ) RUs :

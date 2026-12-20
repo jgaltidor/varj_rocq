@@ -430,8 +430,9 @@ Qed.
 (** A method signature <Δ'>V̄→V specializes <Δ>Ū→U (Lemma 20's
     conclusions): the same numbers of type parameters and arguments, V <: U,
     Ū <: V̄, Δ' has wider bounds, and the arguments have the same variances
-    in the method's type parameters.  The types are compared in the
-    context of Δ. *)
+    in the method's type parameters; in fact each pair of arguments is one
+    declared type seen through two instantiations of the class's
+    parameters.  The types are compared in the context of Δ. *)
 Definition sig_sub G (s s' : msig) : Prop :=
   let '(Dm', Vs, V) := s in
   let '(Dm, Us, U) := s' in
@@ -442,7 +443,9 @@ Definition sig_sub G (s s' : msig) : Prop :=
   (forall i l u l' u', nth_error Dm i = Some (l, u) -> nth_error Dm' i = Some (l', u') ->
      st (Dm :: G) l' l /\ st (Dm :: G) u u') /\
   (forall i U' V' j, nth_error Us i = Some U' -> nth_error Vs i = Some V' ->
-     j < length Dm -> var_t j U' = var_t j V').
+     j < length Dm -> var_t j U' = var_t j V') /\
+  (forall i U' V', nth_error Us i = Some U' -> nth_error Vs i = Some V' ->
+     exists S σ σ', U' = subst (up (length Dm) σ) S /\ V' = subst (up (length Dm) σ') S).
 
 Section Methods.
 
@@ -498,7 +501,7 @@ Proof.
     assert (Hk : length (map (esubst (up k (inst Us))) Dm) = k) by apply length_map.
     split; [rewrite !length_map; reflexivity|].
     split; [rewrite !length_map; reflexivity|].
-    split; [|split; [|split]].
+    split; [|split; [|split; [|split]]].
     + (* the return type, covariantly *)
       apply (proj1 (lift_ok Hsc Hobj) _ _ HU).
       apply (up_inst_vsub Hsc G _ k vs Ts Us (fun x => var_t x U0)); auto.
@@ -528,6 +531,11 @@ Proof.
       rewrite nth_error_map, HA in HV'; injection HV' as <-.
       rewrite (proj1 (var_occurs_subst A _ j (fixes_up_lt k _ j Hj))).
       rewrite (proj1 (var_occurs_subst A _ j (fixes_up_lt k _ j Hj))); reflexivity.
+    + (* one declared type *)
+      intros i U' V' HU' HV'.
+      apply nth_error_map_inv in HU' as [A [HA ->]].
+      rewrite nth_error_map, HA in HV'; injection HV' as <-.
+      exists A, (inst Us), (inst Ts); rewrite Hk; split; reflexivity.
   - destruct (CT_class_ok Hct C cd HC) as [Hmono [_ [_ [Hsup _]]]].
     destruct (IH (map (subst (inst Ts)) (snd (csuper cd)))) as [s' [Hs' Hsub]].
     + destruct (csuper cd) as [D Vs]; cbn [fst snd] in *.

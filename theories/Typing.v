@@ -62,7 +62,11 @@ Definition minst (D : rng) (Tas Tms : list typ) : nat -> typ :=
 (** ** Sift and Match
 
     sift(R̄; Ū; Ȳ) keeps the pairs (Rᵢ, Uᵢ) in which every Y that occurs in
-    Uᵢ occurs invariantly.  [n] is the number of Ȳ, the innermost group of
+    Uᵢ is pinned: it is a type argument of Uᵢ's class, at an invariant
+    parameter.  The paper keeps a pair when every such Y occurs invariantly
+    (var(Y; Uᵢ) = o); that lets typing and R-Invk infer type arguments that
+    aren't equivalent (deviation 9 in [docs/rules.md], gap 7 in
+    [docs/references.md]).  [n] is the number of Ȳ, the innermost group of
     [Uᵢ]'s scope.  A function: exactly one of Sift-Add and Sift-Skip
     applies to each pair. *)
 
@@ -72,8 +76,23 @@ Definition veqb (v w : variance) : bool :=
   | _, _ => false
   end.
 
+(** [is_var y T]: [T] is the variable [y]. *)
+Definition is_var (y : nat) (T : typ) : bool :=
+  match T with TVar x => Nat.eqb x y | TEx _ _ _ => false end.
+
+(** Variable [j] of [U]'s scope is pinned in [U] = ∃Δ.C<T̄>: some Tₖ is [j]
+    (index [length Δ + j] under Δ), and C is invariant in its k-th
+    parameter. *)
+Definition pinned (j : nat) (U : typ) : bool :=
+  match U with
+  | TEx D C Ts =>
+      existsb (fun vT => veqb (fst vT) Inv && is_var (length D + j) (snd vT))
+              (combine (VT C) Ts)
+  | TVar _ => false
+  end.
+
 Definition keep (n : nat) (U : typ) : bool :=
-  forallb (fun j => implb (occurs j U) (veqb (var_t j U) Inv)) (seq 0 n).
+  forallb (fun j => implb (occurs j U) (pinned j U)) (seq 0 n).
 
 Definition sift (n : nat) (RUs : list (typ * typ)) : list (typ * typ) :=
   filter (fun RU => keep n (snd RU)) RUs.

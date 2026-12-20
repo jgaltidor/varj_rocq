@@ -12,15 +12,15 @@ The goal is a mechanized proof of VarJ's progress and subject reduction theorems
 - The class-table facts the lemmas assume follow from `CT_ok` (`ClassTableFacts.v`).
 - Substitution preserves typing (`TypingSubst.v`, TameFJ Lemma 21 restated for gap 5; `typing_subst_ok` assumes only `CT_ok`). It needed the transform entry o ⊗ * = * (gap 6, deviation 8 in [`rules.md`](rules.md)).
 - Lookup under subtyping (`LookupFacts.v`): subtype lifting (Diss 11–17), field lookup (`sd_ftype`, Diss 18) and method lookup (`sd_mtype`, Diss 19–20). Each assumes only `CT_ok`.
+- Match and sift (`MatchFacts.v`): transitivity of ≺: (`sd_trans`, Diss 22) and matching as a function up to equivalence (`matches_equiv`). Diss Lemma 26 is false (gap 7 in `references.md`); sift now keeps an argument only if each method type variable in it is pinned (deviation 9 in `rules.md`).
 
 The only axiom is the class table `CT`. Nothing is `Admitted`; a statement that isn't proved yet is a `Definition` of a `Prop`. Lemmas inside a section take the class-table facts (`super_closed` and the others) as hypotheses; supply them from `ClassTableFacts.v` (`CT_super_closed Hct` and so on, for `Hct : CT_ok`).
 
 ## Next steps, in order
 
-1. **Match and sift** (Diss Lemmas 26–29, TameFJ 2–4, 29): the type arguments that match computes at run time are the ones the typing derivation chose, up to the variables it opened. `keep_subst` and `In_sift` in `TypingSubst.v` already give TameFJ Lemma 3. Receiver subtyping (Diss 28) starts from `sd_mtype`: its `sig_sub` gives the same variances of the method's type parameters in the arguments, so sift keeps the same pairs, and the bounds and argument types it relates are what match's premises need.
-2. **Inversion, expression substitution, method bodies** (TameFJ 25–26, 31–33, 38–40).
-3. **Subject reduction and progress**, replacing the `Definition`s in `Soundness.v` with theorems. Subject reduction's R-Invk case instantiates the method body's class and method variables with `typing_subst_ok`, for a body typed with an empty output context, so the result type is exactly the substituted one.
-4. **Build and clean-up.** Add `theories/` to the top-level build, `make check` and CI, then delete the old `VarJ_*.v` files and update `README.md`, `QUICKSTART.md`, `CLAUDE.md`, the `/walkthrough` skill and `docs/stepping-through-proofs.md`, which all describe the old files.
+1. **Inversion, expression substitution, method bodies** (TameFJ 25–26, 31–33, 38–40). In particular, inverting a value's typing: from ∃∅.C<T̄> <: ∃Δ.N, find witnesses Ū for Δ within its bounds with C<T̄> ≺: [Ū/Δ]N (Diss 23–24, TameFJ 35). Subject reduction's R-Invk case uses them to close T-Invk's output context with a substitution ρ, so that the static match becomes a closed one that `matches_equiv` can compare with R-Invk's.
+2. **Subject reduction and progress**, replacing the `Definition`s in `Soundness.v` with theorems. Subject reduction's R-Invk case instantiates the method body's class and method variables with `typing_subst_ok`, for a body typed with an empty output context, so the result type is exactly the substituted one. `matches_equiv` gives R-Invk's inferred type arguments equivalent to the static ones (after ρ); explicit ones are equal. Lifting with variance o (`lift_ok`) then makes the result types equivalent.
+3. **Build and clean-up.** Add `theories/` to the top-level build, `make check` and CI, then delete the old `VarJ_*.v` files and update `README.md`, `QUICKSTART.md`, `CLAUDE.md`, the `/walkthrough` skill and `docs/stepping-through-proofs.md`, which all describe the old files.
 
 ## How Lemma 21 was proved
 
@@ -38,6 +38,12 @@ For reference when a later proof meets T-Invk's output context. The substitution
 - `lift_inst`, `lift_ninst` and `up_inst_vsub` instantiate the lifting for a class's parameters, under a method's group if there is one; W-Cls's and W-Meth's `mono` premises give the hypothesis.
 - No field shadowing (`CT_ok`'s `NoDup`) handles SD-Super in `sd_ftype`: a field the subclass declares can't also be one of the superclass's.
 - `sig_sub G s' s` is Lemma 20's conclusions, in the context of the superclass signature's group. Lemma 19 is the case of `sd_mtype` where the subclass declares the method: override gives the superclass's signature, and `mtype_subst`, `mtype_det` and `mtype_exists_args` move it across the substitution.
+
+## How match and sift were handled
+
+- `sd_trans` (Diss 22): induction on the first derivation. SD-Var then anything uses subtype lifting (`sd_vargs_trans`), and SD-Super into the same class is ruled out by the acyclic class table (`sd_super_rt`, `Acc_clos_trans`).
+- `keep` and `pinned` (deviation 9): `keep_ren` and `keep_fixes` show that renaming and substitutions that fix the method's variables keep sift's choice.
+- `sd_common`: two ≺: derivations from the same class type to the same class go up the same superclass chain and meet at the same arguments W̄. `pin_equiv`: a pinned Y is instantiated with types equivalent to the same W, through variance o. `matches_equiv` puts these together, with `sdr_trans` for an argument that is a ≺: subtype, and `sig_sub`'s last clause (each pair of declared argument types is one type seen through two instantiations) for the two signatures.
 
 ## Working on the proofs
 

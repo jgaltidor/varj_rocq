@@ -16,6 +16,7 @@ Typing.v
 TypingFacts.v
 ClassTableFacts.v
 LookupFacts.v
+MatchFacts.v
 TypingSubst.v
 Reduction.v
 Soundness.v

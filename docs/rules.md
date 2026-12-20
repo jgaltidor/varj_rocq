@@ -39,7 +39,7 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 | W-Env-Empty, W-Env | `ok_env` | `Wellform.v` |
 | Δ ⊢ Δ' ok for an output context | `ok_ctx` | `Wellform.v` |
 | T-Var, T-New, T-Field, T-Subs, T-Invk | `T_Var`, `T_New`, `T_Field`, `T_Subs`, `T_Invk` | `Typing.v` |
-| Sift-Empty, Sift-Add, Sift-Skip | `sift` (a function) | `Typing.v` |
+| Sift-Empty, Sift-Add, Sift-Skip | `sift` (a function; see deviation 9) | `Typing.v` |
 | Match | `matches` | `Typing.v` |
 | Over-Def, Over-Undef | `override` | `Typing.v` |
 | W-Meth | `method_ok` | `Typing.v` |
@@ -62,6 +62,7 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 6. **Match's T̄' is chosen per argument.** The paper writes one sequence T̄' for all of X̄; since each Uᵢ = ∃Δᵢ.R'ᵢ binds its own Δᵢ, `matches` chooses an instantiation for each argument separately. This is the same condition.
 7. **R-Invk's arguments are values, each with its runtime type ∃∅.C<T̄>** (`rtype`). The paper's figure writes v̄ = new N̄(v̄''), which says the same.
 8. **o ⊗ * = \*.** The dissertation's transform table (Figure "Variance transform operator") gives o ⊗ * = o; `transform` takes o ⊗ * = \*, so that var(X; T) = \* whenever X doesn't occur in T. With the paper's entry, var(X; List<String>) = o for an invariant List, so W-Cls would reject `class F<+X> { List<String> f; }`, whose field doesn't mention X; and sift isn't preserved by substitution (gap 6 in `docs/references.md`). The author confirmed that var(X; T) = \* when X is absent from T. The other fifteen entries are the paper's.
+9. **Sift keeps a pair only if each method type variable in it is pinned.** The paper's Sift-Add keeps (R, U) when every Y̅ that occurs in U has var(Y; U) = o. Because Var-N combines positions with ⊓ and + ⊓ − = o, a Y that occurs once covariantly and once contravariantly passes, though nothing fixes it, and typing and R-Invk can then infer non-equivalent type arguments (gap 7 in `docs/references.md`). `keep` instead requires each method type variable that occurs in U = ∃Δ.C<T̄> to be one of the Tₖ, at a parameter where C is invariant (`pinned`). This is like Java, which captures only top-level wildcards. It keeps fewer pairs than the paper intends: List<List<Y>> is dropped. The author chose this fix.
 
 ## Open questions for review
 
