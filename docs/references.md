@@ -14,7 +14,7 @@ Both extend Featherweight Java and its generic version FGJ, whose short proofs s
 - Archived copy: <https://web.archive.org/web/20260213042056/https://www.ncameron.org/papers/cameron_ecoop08_full.pdf>
 - Appendix A, "Proofs in Detail", runs from p. 25 to p. 79. The printed page numbers match the PDF's.
 
-**[Diss]** John G. Altidor. *Subtyping with Generics: A Unified Approach.* PhD dissertation, University of Massachusetts Amherst, 2014.
+**[Diss]** John G. Altidor. *Subtyping with Generics: A Unified Approach.* PhD dissertation, University of Massachusetts Amherst, 2014. Outstanding Dissertation Award, UMass School of Computer Science, 2014.
 - <https://jgaltidor.github.io/dissertation.pdf>
 - Archived copy: <https://web.archive.org/web/20251101204640/http://jgaltidor.github.io/dissertation.pdf>
 - Appendix B, "Proof of VarJ Soundness", runs from p. 178 to p. 210. **Printed page = PDF page − 15**, so p. 178 is PDF page 193.

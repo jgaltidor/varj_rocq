@@ -24,6 +24,10 @@ Java has only use-site variance and C# only definition-site variance. Scala and 
 
 > [John Altidor](https://jgaltidor.github.io/), [Christoph Reichenbach](https://creichen.net/), and [Yannis Smaragdakis](https://yanniss.github.io/). [*Java Wildcards Meet Definition-Site Variance.*](https://doi.org/10.1007/978-3-642-31057-7_23) ECOOP 2012, LNCS 7313, pp. 509–534.
 
+The author's dissertation expands that paper and proves VarJ sound by hand; the mechanization here follows that proof:
+
+> John G. Altidor. [*Subtyping with Generics: A Unified Approach.*](https://jgaltidor.github.io/dissertation.pdf) PhD dissertation, University of Massachusetts Amherst, 2014. Outstanding Dissertation Award, UMass School of Computer Science, 2014.
+
 VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, [*A Model for Java with Wildcards*](https://doi.org/10.1007/978-3-540-70592-5_2), ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
 
 To see what VarJ supports, read [What VarJ covers](docs/example.md): a short Java program that uses definition-site variance, wildcards and wildcard capture.
@@ -37,7 +41,7 @@ The development defines the full language (syntax, variance, subtyping, well-for
 
 The theorems cover all of VarJ: definition-site variance, Java wildcards and wildcard capture.
 
-The part of the proof that is about variance shows that the subtyping variance allows is safe: a subtype supports every operation its supertype supports, which in VarJ means reading a field, calling a method and being passed as an argument (Figure 7.1 of the dissertation). [The variance soundness argument](docs/references.md#dissertation-chapter-7-variance-soundness) explains it and names the lemmas that prove it, `sd_ftype` and `sd_mtype`, from subtype lifting (`lift_ok`).
+The part of the proof that is about variance shows that the subtyping variance allows is safe: a subtype supports every operation its supertype supports, which in VarJ means reading a field, calling a method and being passed as an argument ([Figure 7.1](https://jgaltidor.github.io/dissertation.pdf#page=103) in Chapter 7 of the dissertation, p. 88). [The variance soundness argument](docs/references.md#dissertation-chapter-7-variance-soundness) explains it and names the lemmas that prove it, `sd_ftype` and `sd_mtype`, from subtype lifting (`lift_ok`).
 
 Both theorems assume only the class table `CT`, which `CT_ok` says is well formed; nothing is `Admitted`. `make check` verifies this for every lemma. To show that this assumption can be met by real classes, `make example` proves `CT_ok` for a [small class table](examples/README.md) with a covariant class, a field and a method, and checks that the theorems then hold with no assumptions at all.
 
