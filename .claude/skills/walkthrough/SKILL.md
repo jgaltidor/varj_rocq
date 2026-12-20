@@ -26,7 +26,7 @@ scripts/proof-states.sh FILE LEMMA
 once per proof, for example
 `scripts/proof-states.sh theories/Inversion.v inv_field`. It prints the
 state after every line of the proof that ends a command, under headers like
-`=== theories/Inversion.v:92  intros H; remember (EField e f) as e0; ...`, exactly as
+`=== theories/Inversion.v:114  remember (EField e f) as e0.`, exactly as
 VsRocq's goals panel shows it. A command that spans several lines gets one
 header, at its last line. If the proof is broken, it prints the states up to
 the error, then Rocq's error. Without `LEMMA` it covers every proof in the
@@ -81,7 +81,9 @@ file.
    what they want to see and what they already know (Rocq? Featherweight
    Java? the VarJ paper?), and suggest a route through the proofs:
    - a first proof: `value_new_cons` in `theories/Syntax.v`, whose
-     comments explain each step;
+     comments explain each step (`inv_field`, `vsub_trans` and
+     `all_or_step` are commented too, for readers without you: build on
+     their comments rather than contradict them);
    - short ones: `vsub_trans` in `theories/MatchFacts.v` (case analysis
      with `inversion`), `all_or_step` in `theories/Soundness.v` (induction
      on a list);
@@ -154,9 +156,9 @@ file.
      it prints `claude-vscode`, you run in the Claude Code panel, where only
      Markdown links are clickable: write every location as
      `[FILE:LINE](FILE#LLINE)`, such as
-     `[theories/Inversion.v:92](theories/Inversion.v#L92)`. Otherwise you run in a
+     `[theories/Inversion.v:114](theories/Inversion.v#L114)`. Otherwise you run in a
      terminal: write it as plain `FILE:LINE`, with nothing glued to it, such
-     as `theories/Inversion.v:92`, which VS Code's terminal turns into a link.
+     as `theories/Inversion.v:114`, which VS Code's terminal turns into a link.
      Either way, FILE is relative to the repository's root. Tell them once
      that clicking a location (Ctrl+click, or Cmd+click on a Mac, in the
      terminal) opens the file there, which is how they get back to a step,

@@ -37,9 +37,11 @@ To check everything in one go, run `./verify.sh`. It builds from scratch in a te
 
 ## 3. Step through a proof
 
-Open `theories/Inversion.v` in VS Code, click just after a tactic in the proof of `inv_field`, and press → (**Rocq: Interpret to point**) at the top right of the editor, or <kbd>Alt</kbd>+<kbd>→</kbd> (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>→</kbd> on a Mac). The first step opens the **Rocq Goals** tab beside the editor, which shows the goals and hypotheses at that point; ↓ and ↑ step forward and backward one command. The lemma is TameFJ's Lemma 32, inversion for field access. The proof goes by induction on the typing derivation: the field-access rule T-Field is the base case, and the subsumption rule T-Subs is the inductive case; the other rules can't type a field access (`try discriminate`).
+Open `theories/Inversion.v` in VS Code, click just after a tactic in the proof of `inv_field`, and press → (**Rocq: Interpret to point**) at the top right of the editor, or <kbd>Alt</kbd>+<kbd>→</kbd> (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>→</kbd> on a Mac). The first step opens the **Rocq Goals** tab beside the editor, which shows the goals and hypotheses at that point; ↓ and ↑ step forward and backward one command. The lemma is TameFJ's Lemma 32, inversion for field access. The proof goes by induction on the typing derivation: the field-access rule T-Field is the base case, and the subsumption rule T-Subs is the inductive case; the other rules can't type a field access (`all: try discriminate`). Its comments say what each step does and give the goal at the main points.
 
-If tactic proofs are new to you, start with `value_new_cons` in `theories/Syntax.v` instead: its comments explain how to read a proof backward, from the goal, and give the goal at each step. [Stepping through the proofs](docs/stepping-through-proofs.md) has the buttons and keys, how to step outside the devcontainer (CoqIDE, Proof General), and what to do if the goals don't show.
+If tactic proofs are new to you, start with `value_new_cons` in `theories/Syntax.v` instead: its comments explain how to read a proof backward, from the goal, and give the goal at each step. Two more short proofs are commented the same way: `vsub_trans` in `theories/MatchFacts.v` (case analysis and `inversion`) and `all_or_step` in `theories/Soundness.v` (induction on a list).
+
+Without an editor, `scripts/proof-states.sh FILE LEMMA` prints the state after each line of a proof, such as `scripts/proof-states.sh theories/Inversion.v inv_field`. It uses `rocq` if it's installed, and the `rocq/rocq-prover:9.2` Docker image if not. [Stepping through the proofs](docs/stepping-through-proofs.md) has the buttons and keys, how to step outside the devcontainer (CoqIDE, Proof General), and what to do if the goals don't show.
 
 To see what a result depends on, add this after it and step over it:
 
@@ -55,7 +57,7 @@ Print Assumptions inv_field.
 2. Type `/walkthrough` and Claude asks which proof you'd like and what you already know, or name a proof: `/walkthrough value_new_cons`, `/walkthrough inv_field`. You can also just ask, say, "walk me through the proof of vsub_trans".
 3. Say "next" to go on, or ask about anything along the way. At each step, Claude moves your editor's cursor to the end of the step (when it runs in VS Code) and tells you which button to press, usually → (**Interpret to point**) at the top right of the editor, so the **Rocq Goals** tab shows the state it's explaining.
 
-**What's clickable.** Locations that Claude writes, such as `theories/Inversion.v:92`, are links: click one in the Claude Code panel, or <kbd>Ctrl</kbd>+click it (<kbd>Cmd</kbd>+click on a Mac) in the terminal, to open the file at that line, for example to go back to an earlier step. Claude moves your cursor without asking; tell it if you'd rather it didn't. Buttons it names, such as →, are at the top right of the editor, not in Claude's output.
+**What's clickable.** Locations that Claude writes, such as `theories/Inversion.v:114`, are links: click one in the Claude Code panel, or <kbd>Ctrl</kbd>+click it (<kbd>Cmd</kbd>+click on a Mac) in the terminal, to open the file at that line, for example to go back to an earlier step. Claude moves your cursor without asking; tell it if you'd rather it didn't. Buttons it names, such as →, are at the top right of the editor, not in Claude's output.
 
 Outside the devcontainer, you need Claude Code and either Docker or Rocq; run `claude` in the repository's folder.
 

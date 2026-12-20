@@ -10,10 +10,55 @@ Import ListNotations.
 From VarJ Require Import Syntax ClassTable Variance Subtyping SubtypingFacts Lookup
   Wellform Typing TypingFacts TypingSubst ClassTableFacts LookupFacts.
 
+(** v(T, U) is transitive.  [vsub G v T U] (in [Subtyping.v]) relates T
+    and U as variance v allows: T <: U for covariance (+), U <: T for
+    contravariance (−), both for invariance (o), and nothing for
+    bivariance ( * ).  In Rocq the four variances are [Co], [Contra],
+    [Inv] and [Bi], and each case of [vsub] is a rule: [V_Co], [V_Contra],
+    [V_Inv], [V_Bi].
+
+    A short proof to step through after [value_new_cons]: case analysis on
+    the variance, [inversion] to get each [vsub]'s premises, and
+    transitivity of <: (rule [ST_Tran]). *)
 Lemma vsub_trans G v T U V : vsub G v T U -> vsub G v U V -> vsub G v T V.
 Proof.
-  intros H1 H2; destruct v; inversion H1; inversion H2; subst; constructor;
+  intros H1 H2.
+  (* H1 : vsub G v T U, H2 : vsub G v U V.  Goal: vsub G v T V *)
+  destruct v.
+  (* One goal per variance, in the order of their declaration in
+     [Syntax.v]: vsub G Co T V, then Contra, Inv and Bi. *)
+  - (* Case Co (+).  Goal: vsub G Co T V *)
+    inversion H1.
+    (* H1 can only come from rule V_Co, so its premise holds:
+         H : st G (Some T) (Some U)
+       [inversion] also adds equations (H0, H4, H5) between the rule's
+       variables and ours. *)
+    inversion H2.
+    (* Likewise H3 : st G (Some U) (Some V), with more equations. *)
+    subst.
+    (* [subst] uses up the equations, leaving H and H3. *)
+    apply V_Co.
+    (* Goal: st G (Some T) (Some V), V_Co's premise *)
+    eapply ST_Tran.
+    (* ST_Tran: if B1 <: B2 and B2 <: B3, then B1 <: B3.  [eapply] leaves
+       B2 as a placeholder ?B2 for a later step to fill in.  Goals:
+         st G (Some T) ?B2   and   st G ?B2 (Some V) *)
+    + exact H.     (* fills in ?B2 := Some U *)
+    + exact H3.    (* st G (Some U) (Some V) *)
+  - (* Case Contra (−): the same, with each subtyping reversed. *)
+    inversion H1; inversion H2; subst.
+    apply V_Contra.
+    (* Goal: st G (Some V) (Some T), from V <: U and U <: T.  [eauto]
+       finds the premises of ST_Tran among the hypotheses, as the Co case
+       did by hand. *)
     eapply ST_Tran; eauto.
+  - (* Case Inv (o): V_Inv has two premises, T <: V and V <: T. *)
+    inversion H1; inversion H2; subst.
+    apply V_Inv.
+    + eapply ST_Tran; eauto.
+    + eapply ST_Tran; eauto.
+  - (* Case Bi ( * ): V_Bi has no premises, so any T and V are related. *)
+    apply V_Bi.
 Qed.
 
 Lemma acc_irrefl {A} (R : A -> A -> Prop) x : Acc R x -> ~ R x x.

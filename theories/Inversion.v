@@ -83,16 +83,93 @@ Proof.
   apply subsumes_nil in H7 as [-> H7]; exists fs, Us; auto 10.
 Qed.
 
-(** TameFJ Lemma 32. *)
+(** TameFJ Lemma 32, inversion for field access: a first metatheory proof
+    to step through, with comments that give the goal at the main points.
+
+    A derivation that types [e.f] (Rocq: [EField e f]) must end with
+    T-Field, the only rule for field access, followed by zero or more uses
+    of T-Subs, which applies to any expression.  The lemma digs out
+    T-Field's premises: [e] has a class type ∃D.C<Ts> with an empty output
+    context, and field [f] of C<Ts> has type [T0].  [subsumes G [D] T0 Ds T]
+    (defined above) records what the uses of T-Subs did: there were none
+    ([Ds = [D]] and [T = T0]), or they took [T0] to a supertype [T] and
+    emptied the output context.
+
+    TameFJ states it as: if Δ; Γ ⊢ e.f : T | Δ' and Δ ⊢ Δ' ok, then there
+    is a Δn with Δ ⊢ Δ', Δn ok, Δ; Γ ⊢ e : ∃Δ', Δn.N | ∅ and
+    Δ, Δ', Δn ⊢ fType(f; N) <: T.  The Rocq version returns T-Field's
+    premises exactly and leaves the uses of T-Subs to [subsumes], which
+    is what the other proofs need.
+
+    The proof is by induction on the typing derivation.  Only two cases
+    survive: T-Field, where [e.f] is typed directly, and T-Subs, where the
+    induction hypothesis gives the result for the derivation above it. *)
 Lemma inv_field G Γ e f T Ds :
   typing G Γ (EField e f) T Ds ->
   exists D C Ts T0,
     typing G Γ e (TEx D C Ts) [] /\ ftype f (C, Ts) T0 /\ subsumes G [D] T0 Ds T.
 Proof.
-  intros H; remember (EField e f) as e0; induction H; try discriminate.
-  - injection Heqe0 as -> ->; exists D, C, Ts, T; repeat split; auto; apply subsumes_refl.
-  - destruct (IHtyping Heqe0) as [D [C [Ts [T0 [J1 [J2 J3]]]]]].
-    exists D, C, Ts, T0; split; auto; split; auto; eapply subsumes_subs; eauto.
+  intros H.
+  (* H : typing G Γ (EField e f) T Ds.  Goal: exists D C Ts T0, ... *)
+  remember (EField e f) as e0.
+  (* Heqe0 : e0 = EField e f, and H : typing G Γ e0 T Ds.  [induction H]
+     replaces the expression in H by whatever each rule's conclusion has,
+     so without [remember] it would forget that the expression is a field
+     access: the T-Var case would ask to prove the result for a variable,
+     which is impossible.  With Heqe0 kept, each case has an equation
+     saying that its expression is EField e f. *)
+  induction H.
+  (* One goal per typing rule: T-Var, T-New, T-Field, T-Subs and T-Invk.
+     Each has an equation Heqe0 between the rule's expression and
+     EField e f, such as Heqe0 : EVar n = EField e f for T-Var. *)
+  all: try discriminate.
+  (* [discriminate] closes a goal whose hypotheses equate two different
+     constructors, here T-Var's, T-New's and T-Invk's Heqe0.  [try] keeps
+     it from failing on the other two goals, which are left:
+     T-Field, and T-Subs. *)
+  - (* Case T-Field.  The derivation is
+         H : typing G Γ e0 (TEx D C Ts) []
+         H0 : ftype f0 (C, Ts) T
+       ending with T-Field, with Heqe0 : EField e0 f0 = EField e f.
+       Goal: exists D0 C0 Ts0 T0, typing G Γ e (TEx D0 C0 Ts0) [] /               ftype f (C0, Ts0) T0 /\ subsumes G [D0] T0 [D] T *)
+    injection Heqe0 as -> ->.
+    (* EField is injective: from Heqe0, e0 = e and f0 = f, and [as -> ->]
+       rewrites them everywhere.  Now H : typing G Γ e (TEx D C Ts) [] and
+       H0 : ftype f (C, Ts) T. *)
+    exists D, C, Ts, T.
+    (* T-Field's own premises are the witnesses, with T0 := T.
+       Goal: typing G Γ e (TEx D C Ts) [] /\ ftype f (C, Ts) T /             subsumes G [D] T [D] T *)
+    split; [exact H|].
+    split; [exact H0|].
+    (* [split] splits the conjunction A /\ B into goals A and B;
+       [tac1|tac2] runs tac1 on the first and tac2 on the second (nothing
+       here).  Goal: subsumes G [D] T [D] T *)
+    apply subsumes_refl.
+    (* No T-Subs after T-Field: the output is still [D] and the type T. *)
+  - (* Case T-Subs.  The derivation ends with T-Subs:
+         H : typing G Γ e0 U Ds
+         H0 : st (Ds ++ G) (Some U) (Some (ren (shift (size Ds)) T))
+         H1 : ok_ctx G Ds
+         H2 : ok_t G T
+       where Heqe0 : e0 = EField e f, and the induction hypothesis
+         IHtyping : e0 = EField e f -> exists D C Ts T0, ... /                      subsumes G [D] T0 Ds U
+       covers the derivation H above it.
+       Goal: exists D0 C0 Ts0 T1, ... /\ subsumes G [D0] T1 [] T *)
+    destruct (IHtyping Heqe0) as [D [C [Ts [T0 [J1 [J2 J3]]]]]].
+    (* Apply IHtyping to Heqe0 and take its result apart:
+         J1 : typing G Γ e (TEx D C Ts) []
+         J2 : ftype f (C, Ts) T0
+         J3 : subsumes G [D] T0 Ds U *)
+    exists D, C, Ts, T0.
+    split; [exact J1|].
+    split; [exact J2|].
+    (* Goal: subsumes G [D] T0 [] T.  J3 took T0 to U, and this use of
+       T-Subs takes U to T. *)
+    eapply subsumes_subs; eauto.
+    (* [subsumes_subs] adds one use of T-Subs to [subsumes].  [eapply]
+       leaves its premises as goals, with placeholders for what the goal
+       doesn't fix (Ds1 and T1), and [eauto] solves them with J3, H0, H1
+       and H2, filling in the placeholders.  No goals are left. *)
 Qed.
 
 (** TameFJ Lemma 33: T-Invk's premises, with [U] instantiated. *)

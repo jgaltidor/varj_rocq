@@ -151,19 +151,80 @@ Qed.
 (** ** Progress *)
 
 (** A list of expressions that each reduce or are values: all are values,
-    or there is a first one that reduces. *)
+    or there is a first one that reduces.  Progress uses it for the
+    arguments of [new] and of a method call: if they're all values, a
+    computation rule may apply, and otherwise the congruence rule
+    RC-New-Arg or RC-Inv-Arg reduces the first argument that can step.
+
+    A proof by induction on the list, to step through after
+    [value_new_cons]; the comments give the goal at the main points.
+    [nth_error es i = Some e] says that [e] is element [i] of [es],
+    counting from 0. *)
 Lemma all_or_step es :
   (forall i e, nth_error es i = Some e -> value e \/ exists e', step e e') ->
   (forall i e, nth_error es i = Some e -> value e) \/
   exists es1 e e' es2, es = es1 ++ e :: es2 /\ step e e'.
 Proof.
-  induction es as [|e es IH]; intros H.
-  - left; intros [|i] x E; discriminate.
-  - destruct (H 0 e eq_refl) as [Hv|[e' Hs]].
-    + destruct IH as [Hall|[es1 [x [x' [es2 [-> Hs]]]]]]; [intros i x Hx; exact (H (S i) x Hx)| |].
-      * left; intros [|i] x Hx; [injection Hx as <-; exact Hv|exact (Hall i x Hx)].
-      * right; exists (e :: es1), x, x', es2; split; [reflexivity|exact Hs].
-    + right; exists [], e, e', es; split; [reflexivity|exact Hs].
+  induction es as [|e es IH].
+  (* Two goals: the statement for the empty list [], and for e :: es,
+     where IH is the statement for es (the induction hypothesis). *)
+  - (* Case []. *)
+    intros H.
+    left.
+    (* [left] chooses the first side of the \/.
+       Goal: forall i e, nth_error [] i = Some e -> value e *)
+    intros i x E.
+    (* E : nth_error [] i = Some x, which is impossible.  [nth_error]
+       computes by cases on i, so first split them. *)
+    destruct i as [|i].
+    + discriminate.   (* E : nth_error [] 0 = Some x computes to None = Some x *)
+    + discriminate.   (* the same for i = S i *)
+  - (* Case e :: es.
+       H : forall i e0, nth_error (e :: es) i = Some e0 ->
+             value e0 \/ exists e', step e0 e'
+       Goal: (all of e :: es are values) \/ (some element steps) *)
+    intros H.
+    destruct (H 0 e eq_refl) as [Hv|[e' Hs]].
+    (* H applied to element 0, the head e: e is a value (Hv), or it
+       steps to some e' (Hs).  [eq_refl] proves nth_error (e :: es) 0 =
+       Some e, which holds by computation. *)
+    + (* The head is a value: Hv : value e.  Look at the tail with IH,
+         whose premise holds because the tail's elements are elements of
+         e :: es, one position further. *)
+      assert (Hes : forall i x, nth_error es i = Some x -> value x \/ exists e', step x e').
+      { intros i x Hx.
+        exact (H (S i) x Hx). }
+      destruct (IH Hes) as [Hall|[es1 [x [x' [es2 [Heq Hs]]]]]].
+      * (* All of the tail are values:
+           Hall : forall i e, nth_error es i = Some e -> value e.
+           Then all of e :: es are. *)
+        left.
+        intros i x Hx.
+        destruct i as [|i].
+        -- (* Hx : nth_error (e :: es) 0 = Some x, so x is e. *)
+           injection Hx as <-.
+           exact Hv.
+        -- (* Hx computes to nth_error es i = Some x. *)
+           exact (Hall i x Hx).
+      * (* Some element x of the tail steps: Heq : es = es1 ++ x :: es2
+           and Hs : step x x'.  In e :: es, the same x comes after e :: es1. *)
+        right.
+        exists (e :: es1), x, x', es2.
+        (* Goal: e :: es = (e :: es1) ++ x :: es2 /\ step x x' *)
+        split.
+        -- rewrite Heq.
+           (* Goal: e :: es1 ++ x :: es2 = (e :: es1) ++ x :: es2,
+              true by the definition of ++ *)
+           reflexivity.
+        -- exact Hs.
+    + (* The head steps: Hs : step e e'.  It is the first element that
+         steps, with nothing before it. *)
+      right.
+      exists [], e, e', es.
+      (* Goal: e :: es = [] ++ e :: es /\ step e e' *)
+      split.
+      * reflexivity.
+      * exact Hs.
 Qed.
 
 Section Progress.
