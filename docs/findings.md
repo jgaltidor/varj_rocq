@@ -12,6 +12,7 @@ This page gives an overview of what turned up while proving VarJ sound in Rocq. 
 - **Subject reduction is false for VarJ as published.** There are two independent counterexamples (gaps 7 and 8). Each is fixed by a small change to the rules: deviations 9 and 10.
 - **Two lemmas in the hand proofs are false as stated**: TameFJ's Lemma 21 (substitution preserves typing; gap 5) and the dissertation's Lemma 26 (gap 7). A third, TameFJ's Lemma 3, fails because of one entry in the variance transform table (gap 6, deviation 8).
 - The rest are small: assumptions the papers leave implicit, a typo, and a cited lemma that was never proved.
+- **TameFJ's soundness result is unaffected.** Two of the problems are in TameFJ's proof, and neither breaks its theorems. The rest come from what VarJ adds; see [which paper each gap is in](#which-paper-each-gap-is-in).
 
 ## Where the published proofs go wrong
 
@@ -33,10 +34,19 @@ In neither case does execution get stuck: values carry their runtime types. The 
 
 ### Smaller gaps
 
-- **Assumptions left implicit (gaps 1 and 4, deviations 3–5).** The well-formed class table (`CT_ok`) states what the papers assume: Object is not declared, the class hierarchy is acyclic, and no class redeclares a field. Type argument counts match class arities. The rule SD-X (X ≺: X) doesn't survive substitution, so ≺: relates only class types, and `match` handles a type variable on its own.
+- **Assumptions left implicit (gap 4, deviations 3–5).** The well-formed class table (`CT_ok`) states what the papers assume: Object is not declared, the class hierarchy is acyclic, and no class redeclares a field. Type argument counts match class arities. The rule SD-X (X ≺: X) doesn't survive substitution, so ≺: relates only class types, and `match` handles a type variable on its own.
 - **A cited lemma (gap 2).** Transitivity of ≺: (Diss Lemma 22) is cited but not proved. It is proved here (`sd_trans`).
 - **A typo (gap 3).** It is now fixed in the dissertation.
-- **`match` as a function (TameFJ).** TameFJ's subject reduction proof treats `match` as a function without proving it. In VarJ, `match` is a function only up to equivalence, and with pinning that is proved (`matches_equiv`).
+- **`match` as a function (gap 1).** TameFJ's subject reduction proof treats `match` as a function without proving it. In VarJ, `match` is a function only up to equivalence, and with pinning that is proved (`matches_equiv`).
+
+### Which paper each gap is in
+
+Gaps 1 and 5 are in TameFJ's proof, and neither affects its theorems:
+
+- **Gap 1.** TameFJ's subject reduction proof uses `match` as a function without proving it. In TameFJ it is one, since `match` only relates a class to its superclasses, so the step is missing but true. VarJ's variance is what makes it fail.
+- **Gap 5.** TameFJ's Lemma 21 is false as stated in TameFJ too, since it doesn't depend on variance. Subject reduction uses only the case with an empty output context, which holds.
+
+The others are in the dissertation's extension: gaps 2–4 in its lemmas, and gaps 6–8 in how VarJ's variance interacts with sift and `match`. Gap 6 breaks TameFJ's Lemma 3 only with VarJ's transform table, and gaps 7 and 8 need variant classes, which TameFJ doesn't have.
 
 ## How the encoding differs from the papers
 

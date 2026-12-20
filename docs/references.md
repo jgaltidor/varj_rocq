@@ -165,6 +165,8 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 
 ### Gaps found while mechanizing
 
+Gaps 1 and 5 are in TameFJ's proof, and neither affects TameFJ's theorems; the others are in the dissertation. [`findings.md`](findings.md#which-paper-each-gap-is-in) explains which paper each gap is in.
+
 1. **`match` is assumed to be a function.** TameFJ's subject reduction proof assumes it (see below).
 2. **Transitivity of ≺: (Diss Lemma 22)** is only cited, not proved.
 3. **Diss Lemma 27's statement had a typo:** [U/X]U for [T/X]U. It's now fixed in the dissertation source and the published PDF.

@@ -194,8 +194,8 @@ Definition superclass (D C : cname) : Prop :=
 (** The class table is well formed.  Beyond W-Cls for every class, this
     states what the paper assumes of class tables, as FJ does: Object is
     not declared, the class hierarchy has no cycles, and no class declares
-    a field with the name of a field it inherits or declares twice (gap 1
-    in [docs/references.md]). *)
+    a field with the name of a field it inherits or declares twice (the
+    dissertation forbids this in a footnote on p. 92). *)
 Definition CT_ok : Prop :=
   CT Object = None /\
   (forall C cd, CT C = Some cd -> class_ok C cd) /\

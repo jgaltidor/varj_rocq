@@ -59,7 +59,7 @@ Deviations 8–10 change which programs type check or run; [`findings.md`](findi
 4. **`CT_ok` states what the paper assumes of the class table**, as FJ does, in addition to W-Cls for every class:
    - Object is not declared.
    - The class hierarchy has no cycles.
-   - No class redeclares an inherited field or declares a field twice (gap 1 in `docs/references.md`; the dissertation forbids this in a footnote on p. 92).
+   - No class redeclares an inherited field or declares a field twice (the dissertation forbids this in a footnote on p. 92).
 5. **Arity premises.** Lookup rules, SD-Super, SD-Var and W-N require the type arguments' count to match the class's parameters. The paper leaves this implicit.
 6. **Match's T̄' is chosen per argument.** The paper writes one sequence T̄' for all of X̄; since each Uᵢ = ∃Δᵢ.R'ᵢ binds its own Δᵢ, `matches` chooses an instantiation for each argument separately. This is the same condition.
 7. **R-Invk's arguments are values, each with its runtime type ∃∅.C<T̄>** (`rtype`). The paper's figure writes v̄ = new N̄(v̄''), which says the same.
