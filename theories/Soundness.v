@@ -146,3 +146,82 @@ Proof.
   intros Hct e e' T Hty Hs.
   exact (sr_res_nil _ _ _ Hty (sr_gen Hct _ _ Hs _ _ Hty)).
 Qed.
+
+
+(** ** Progress *)
+
+(** A list of expressions that each reduce or are values: all are values,
+    or there is a first one that reduces. *)
+Lemma all_or_step es :
+  (forall i e, nth_error es i = Some e -> value e \/ exists e', step e e') ->
+  (forall i e, nth_error es i = Some e -> value e) \/
+  exists es1 e e' es2, es = es1 ++ e :: es2 /\ step e e'.
+Proof.
+  induction es as [|e es IH]; intros H.
+  - left; intros [|i] x E; discriminate.
+  - destruct (H 0 e eq_refl) as [Hv|[e' Hs]].
+    + destruct IH as [Hall|[es1 [x [x' [es2 [-> Hs]]]]]]; [intros i x Hx; exact (H (S i) x Hx)| |].
+      * left; intros [|i] x Hx; [injection Hx as <-; exact Hv|exact (Hall i x Hx)].
+      * right; exists (e :: es1), x, x', es2; split; [reflexivity|exact Hs].
+    + right; exists [], e, e', es; split; [reflexivity|exact Hs].
+Qed.
+
+Section Progress.
+
+Hypothesis Hct : CT_ok.
+
+(** Progress, case R-Field: a field of a value is one of its fields. *)
+Lemma field_progress C Ts vs f D C0 Ts0 T :
+  typing [] [] (ENew C Ts vs) (TEx D C0 Ts0) [] -> ftype f (C0, Ts0) T ->
+  (forall i v, nth_error vs i = Some v -> value v) ->
+  exists e', step (EField (ENew C Ts vs) f) e'.
+Proof.
+  intros Hty Hf Hvs.
+  destruct (inv_new (CT_super_closed Hct) _ _ _ _ _ _ _ Hty)
+    as [fs [Us [_ [Hfs [_ [Hles _]]]]]].
+  destruct (value_typing Hct _ _ _ _ _ _ Hty) as [_ [D' [C' [Us' [Ws [E [_ [_ Hsd]]]]]]]].
+  injection E as <- <- <-.
+  pose proof (ftype_subst (CT_super_closed Hct) (CT_fields_closed Hct) _ _ _ Hf (pack Ws 0)) as Hf'; unfold nsubst in Hf'; cbn [fst snd] in Hf'.
+  pose proof (sd_fields Hct _ _ _ Hsd _ _ Hf' fs Hfs) as Hin.
+  apply In_nth_error in Hin as [i Hi].
+  destruct (nth_error_lt_some fs vs i f ltac:(lia) Hi) as [v Hv].
+  exists v; exact (R_Field C Ts vs fs i f v Hvs Hfs Hi Hv).
+Qed.
+
+Lemma progress_gen G Γ e T Ds : typing G Γ e T Ds -> G = [] -> Γ = [] ->
+  value e \/ exists e', step e e'.
+Proof.
+  induction 1 as [G Γ n T Hn
+                 | G Γ C Ts fs Us es Hokn Hf HUs Hes Hft Hty IHty
+                 | G Γ e f D C Ts T He IHe Hf
+                 | G Γ e U T Ds He IHe Hs Hctx HokT
+                 | G Γ e D C Ts m Dm Us U Ps es Tas Tms He IHe Hm HPs HlenP HlenTms HTas HUs
+                     Hes IHes Hmatch Hargs Hb];
+    intros EG EΓ; subst G Γ.
+  - destruct n; discriminate Hn.
+  - destruct (all_or_step es) as [Hall|[es1 [x [x' [es2 [-> Hs]]]]]].
+    + intros i x Hx; destruct (nth_error_lt_some es Us i x ltac:(lia) Hx) as [U HU].
+      exact (IHty _ _ _ Hx HU eq_refl eq_refl).
+    + left; constructor; exact Hall.
+    + right; eexists; apply RC_New_Arg; exact Hs.
+  - right; destruct (IHe eq_refl eq_refl) as [Hv|[e' Hs]].
+    + destruct (value_inv _ Hv) as [C' [Ts' [vs [-> Hvs]]]].
+      exact (field_progress _ _ _ _ _ _ _ _ He Hf Hvs).
+    + eexists; apply RC_Field; exact Hs.
+  - exact (IHe eq_refl eq_refl).
+  - right; destruct (IHe eq_refl eq_refl) as [Hv|[e' Hs]].
+    + destruct (value_inv _ Hv) as [C' [Ts' [vs' [-> Hvs']]]].
+      destruct (all_or_step es) as [Hall|[es1 [x [x' [es2 [-> Hs]]]]]].
+      * intros i x Hx; destruct (nth_error_lt_some es Tas i x ltac:(lia) Hx) as [Ti HTi].
+        exact (IHes _ _ _ Hx HTi eq_refl eq_refl).
+      * apply (invk_progress Hct C' Ts' vs' m Ps es D C Ts Dm Us U Tas Tms); [|exact Hvs'|exact Hall].
+        exact (conj He (conj Hm (conj HPs (conj HlenP (conj HlenTms (conj HTas (conj HUs
+                 (conj Hes (conj Hmatch (conj Hargs Hb)))))))))).
+      * eexists; apply RC_Inv_Arg; exact Hs.
+    + eexists; apply RC_Inv_Recv; exact Hs.
+Qed.
+
+End Progress.
+
+Theorem progress_holds : progress.
+Proof. intros Hct e T Ds Hty; exact (progress_gen Hct _ _ _ _ _ Hty eq_refl eq_refl). Qed.

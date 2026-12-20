@@ -108,6 +108,107 @@ Qed.
 
 End Lift.
 
+(** ** Pinned variables *)
+
+Lemma keep_pinned n U j : keep n U = true -> j < n -> occurs j U = true -> pinned j U = true.
+Proof.
+  intros Hk Hj Ho; unfold keep in Hk; rewrite forallb_forall in Hk.
+  specialize (Hk j (proj2 (in_seq n 0 j) ltac:(lia))); rewrite Ho in Hk; exact Hk.
+Qed.
+
+Lemma pinned_occurs j U : pinned j U = true -> occurs j U = true.
+Proof.
+  destruct U as [x|D C Ts]; intros H; [cbn in H; discriminate H|].
+  cbn [pinned] in H; apply existsb_exists in H as [[v X] [Hin Hp]]; cbn [fst snd] in Hp.
+  apply andb_true_iff in Hp as [_ Hx]; cbn [occurs]; apply orb_true_iff; right.
+  apply existsb_exists; exists X; split; [exact (in_combine_r _ _ _ _ Hin)|].
+  rewrite Nat.add_comm; apply is_var_occurs; exact Hx.
+Qed.
+
+Lemma pinned_body j U : pinned j U = true -> occurs (glen U + j) (body U) = true.
+Proof.
+  destruct U as [x|D C Ts]; intros H; [cbn in H; discriminate H|].
+  change (glen (TEx D C Ts)) with (length D); cbn [body occurs existsb orb length].
+  cbn [pinned] in H; apply existsb_exists in H as [[v X] [Hin Hp]]; cbn [fst snd] in Hp.
+  apply andb_true_iff in Hp as [_ Hx]; apply existsb_exists; exists X.
+  split; [exact (in_combine_r _ _ _ _ Hin)|].
+  rewrite Nat.add_0_r; apply is_var_occurs; exact Hx.
+Qed.
+
+Lemma pinned_subst_up n ζ j U : j < n -> pinned j (subst (up n ζ) U) = pinned j U.
+Proof.
+  intros Hj; destruct U as [y|D C Ts].
+  - cbn [subst]; destruct (Nat.ltb_spec y n).
+    + rewrite up_lt by auto; reflexivity.
+    + rewrite up_ge by auto; change (pinned j (TVar y)) with false.
+      destruct (pinned j (ren (shift n) (ζ (y - n)))) eqn:E; [|reflexivity].
+      apply pinned_occurs in E; rewrite occurs_ren_miss in E; [discriminate E|].
+      intros i; unfold shift; lia.
+  - apply pinned_fixes, fixes_up_lt; exact Hj.
+Qed.
+
+(** A variable pinned in ∃Δ.C<X̄> is one of the X̄, at an invariant parameter. *)
+Lemma pinned_inv j D C Xs : pinned j (TEx D C Xs) = true ->
+  exists k, nth_error (VT C) k = Some Inv /\ nth_error Xs k = Some (TVar (length D + j)).
+Proof.
+  cbn [pinned]; intros H; apply existsb_exists in H as [[v X] [Hin Hp]]; cbn [fst snd] in Hp.
+  apply andb_true_iff in Hp as [Hv Hx]; apply In_combine_nth in Hin as [k [Hk1 Hk2]].
+  exists k; destruct v; cbn in Hv; try discriminate Hv; split; [exact Hk1|].
+  destruct X as [y|]; cbn in Hx; [|discriminate Hx].
+  apply Nat.eqb_eq in Hx; subst y; exact Hk2.
+Qed.
+
+Lemma subst_pack_up Ws n σ : length Ws = n ->
+  forall t, subst (pack Ws 0) (subst (up n σ) t) = subst (cons_n Ws σ) t.
+Proof.
+  intros Hn t; rewrite subst_subst; apply subst_ext; intros x.
+  destruct (Nat.ltb_spec x n).
+  - rewrite up_lt by auto; cbn [subst].
+    unfold pack, cons_n; destruct (Nat.ltb_spec x (length Ws)); [reflexivity|lia].
+  - rewrite up_ge by auto; rewrite subst_ren.
+    unfold cons_n; destruct (Nat.ltb_spec x (length Ws)); [lia|]; rewrite Hn.
+    rewrite <- (subst_var (σ (x - n))) at 2; apply subst_ext; intros i.
+    unfold pack, shift; destruct (Nat.ltb_spec (n + i) (length Ws)); [lia|]; f_equal; lia.
+Qed.
+
+Lemma pack_shift Ws n t : n = length Ws -> subst (pack Ws 0) (ren (shift n) t) = t.
+Proof.
+  intros ->; rewrite subst_ren; rewrite <- (subst_var t) at 2; apply subst_ext; intros i.
+  unfold pack, shift; destruct (Nat.ltb_spec (length Ws + i) (length Ws)); [lia|]; f_equal; lia.
+Qed.
+
+Lemma vsub_inv G T U : vsub G Inv T U -> st G (Some T) (Some U) /\ st G (Some U) (Some T).
+Proof. intros H; inversion H; subst; auto. Qed.
+
+Section WellformedWits.
+
+Hypothesis Hct : CT_ok.
+
+Lemma ok_ex_args G C Ts : ok_t G (TEx [] C Ts) -> forall k T, nth_error Ts k = Some T -> ok_t G T.
+Proof.
+  intros H k T Hk; inversion H as [|G0 D0 C0 Ts0 _ HN]; subst.
+  inversion HN as [G1|G1 C1 Ts1 cd HC Hlen Hok _]; subst; [destruct k; discriminate|].
+  rewrite <- (ren_id T); exact (ok_t_ren (CT_super_closed Hct) (CT_params_closed Hct) _ _ _ _ (Hok _ _ Hk) (rmorph_nil_group G)).
+Qed.
+
+(** ≺: from a well-formed class type reaches its target class at
+    well-formed arguments, each related to the target's by the class's
+    variance. *)
+Lemma sd_wit G N N' : sd G N N' -> G = [] -> ok_t [] (TEx [] (fst N) (snd N)) ->
+  exists Ws, (forall k W, nth_error Ws k = Some W -> ok_t [] W) /\
+    length Ws = length (VT (fst N')) /\
+    forall k v W V, nth_error (VT (fst N')) k = Some v -> nth_error Ws k = Some W ->
+      nth_error (snd N') k = Some V -> vsub [] v W V.
+Proof.
+  induction 1 as [G C Ts D Us cd HC HCD Hlen Hsd IH | G C Ts Us Hl1 Hl2 Hv];
+    intros -> Hok; cbn [fst snd] in *.
+  - apply IH; auto; unfold nsubst; cbn [fst snd].
+    exact (ok_super Hct _ _ _ _ Hok HC I).
+  - exists Ts; split; [exact (ok_ex_args _ _ _ Hok)|split; [exact Hl1|exact Hv]].
+Qed.
+
+End WellformedWits.
+
 (** ** The closed static call *)
 
 Section Invk.
@@ -400,6 +501,141 @@ Proof.
       split; [apply ST_SE, SE_Refl|exact Hrok].
 Qed.
 
+(** ** Progress: R-Invk's premises can be met *)
+
+(** An inferred method type variable is pinned in a kept declared type. *)
+Lemma static_pin j : nth_error Ps j = Some PInfer ->
+  exists i U0, nth_error Us i = Some U0 /\ keep (length Dm) U0 = true /\ pinned j U0 = true.
+Proof.
+  intros Hj; destruct Hmatch as [H1 _].
+  destruct (H1 j Hj) as [R [U0 [Hin Hocc]]].
+  apply In_sift in Hin as [i [_ [HU Hk]]].
+  assert (Hjn : j < length Dm) by (rewrite <- HlenP; apply nth_error_Some; congruence).
+  exists i, U0; split; [exact HU|split; [exact Hk|]].
+  exact (keep_pinned _ _ _ Hk Hjn (occurs_body _ _ Hocc)).
+Qed.
+
+(** Each closed inferred type argument is equivalent to a well-formed one:
+    the argument's runtime class reaches the pinning class at well-formed
+    arguments, and at an invariant parameter ≺: forces equivalence. *)
+Lemma infer_wit j T1 : nth_error Ps j = Some PInfer -> nth_error Tms1 j = Some T1 ->
+  exists W, ok_t [] W /\ st [] (Some T1) (Some W) /\ st [] (Some W) (Some T1).
+Proof.
+  intros Hj HT1.
+  assert (Hjn : j < length Dm) by (rewrite <- HlenP; apply nth_error_Some; congruence).
+  destruct (static_pin j Hj) as [i [U0 [HU0 [_ Hpin]]]].
+  destruct (nth_error_lt_some Us vs i U0 HUs HU0) as [v Hv].
+  destruct (nth_error_lt_some vs Tas i v (eq_sym HTas) Hv) as [Ta HTa].
+  destruct (nth_error_lt_some Tas Wss i Ta (eq_sym HWss) HTa) as [Wsi HW].
+  destruct (Hargw _ _ _ HTa HW) as [Di [Ci [Tsi [Ci' [Tsi' [vsi [-> [Hv' _]]]]]]]].
+  rewrite Hv in Hv'; injection Hv' as ->.
+  assert (HU1 : nth_error Uss i = Some (subst (up (length Dm) (pack Ws 0)) U0))
+    by (rewrite nth_error_map, HU0; reflexivity).
+  pose proof (static_arg _ _ _ _ _ Hv HU1) as Hst.
+  rewrite <- (pinned_subst_up (length Dm) (pack Ws 0) j U0 Hjn) in Hpin.
+  revert Hst Hpin; destruct (subst (up (length Dm) (pack Ws 0)) U0) as [y|Du Cu Xs];
+    intros Hst Hpin; [cbn in Hpin; discriminate Hpin|].
+  destruct (pinned_inv _ _ _ _ Hpin) as [k [Hk HXk]].
+  rewrite subst_TEx in Hst.
+  destruct (st_value (CT_super_closed Hct) Hct [] _ _ _ _ _ ubok_nil Hst) as [Wsx [HlWx [_ Hq]]].
+  rewrite length_map in HlWx.
+  assert (HXk' : nth_error (map (subst (pack Wsx 0)) (map (subst (up (length Du) σ1)) Xs)) k
+                 = Some T1).
+  { rewrite !nth_error_map, HXk; cbn [option_map subst]; f_equal.
+    rewrite up_ge by lia; replace (length Du + j - length Du) with j by lia.
+    rewrite cons_n_lt by (rewrite length_map, HlenTms; lia).
+    rewrite (nth_error_nth _ _ _ HT1); apply pack_shift; unfold rng, entry, bnd in *; lia. }
+  destruct (inv_new (CT_super_closed Hct) _ _ _ _ _ _ _ (Hargs i _ _ Hv HTa))
+    as [fs [Us0 [Hok _]]].
+  destruct Hq as [Eq|Hsd].
+  - injection Eq as -> ->.
+    exists T1; split; [exact (ok_ex_args Hct _ _ _ Hok _ _ HXk')|split; apply ST_SE, SE_Refl].
+  - destruct (sd_wit Hct _ _ _ Hsd eq_refl Hok) as [Wk [HokW [HlW Hvs]]]; cbn [fst snd] in HlW, Hvs.
+    destruct (nth_error_lt_some (VT Cu) Wk k Inv (eq_sym HlW) Hk) as [W HW'].
+    destruct (vsub_inv _ _ _ (Hvs _ _ _ _ Hk HW' HXk')) as [A B].
+    exists W; split; [exact (HokW _ _ HW')|split; assumption].
+Qed.
+
+(** R-Invk's type arguments: well formed, the explicit ones as given, and
+    each equivalent to the closed static one. *)
+Lemma choose_tms : exists Tms2, length Tms2 = length Tms /\
+  forall j T1 T2, nth_error Tms1 j = Some T1 -> nth_error Tms2 j = Some T2 ->
+    ok_t [] T2 /\ (forall P, nth_error Ps j = Some (PTyp P) -> T2 = P) /\
+    st [] (Some T1) (Some T2) /\ st [] (Some T2) (Some T1).
+Proof.
+  destruct (list_choice (fun j T1 T2 => ok_t [] T2 /\
+              (forall P, nth_error Ps j = Some (PTyp P) -> T2 = P) /\
+              st [] (Some T1) (Some T2) /\ st [] (Some T2) (Some T1)) Tms1) as [Tms2 [Hl H]].
+  - intros j T1 HT1.
+    assert (Hjn : j < length Ps).
+    { rewrite HlenP, <- HlenTms, <- (length_map (subst ρ) Tms); apply nth_error_Some; congruence. }
+    destruct (nth_error Ps j) as [[|P]|] eqn:EP; [| |apply nth_error_None in EP; lia].
+    + destruct (infer_wit j T1 EP HT1) as [W [HokW [A B]]].
+      exists W; split; [exact HokW|split; [intros P E; discriminate E|split; assumption]].
+    + exists P; pose proof (HPs _ _ EP) as HokP; cbn [ok_p] in HokP.
+      apply nth_error_map_inv in HT1 as [T0 [HT0 ->]].
+      destruct Hmatch as [_ [Hc2 _]]; rewrite (Hc2 _ _ _ EP HT0).
+      rewrite (closed0_ren P), (closed0 P) by exact HokP.
+      split; [exact HokP|split; [intros P' E; injection E as ->; reflexivity|]].
+      split; apply ST_SE, SE_Refl.
+  - exists Tms2; split; [rewrite Hl, length_map; reflexivity|exact H].
+Qed.
+
+(** Match clause 1 for R-Invk's call: the pinning declared type, seen in
+    the runtime signature, is still kept and still pins the variable. *)
+Lemma dyn_match1 j : nth_error Ps j = Some PInfer ->
+  exists R U0, In (R, U0) (sift (length Dm') (combine (map rtype vs) Us')) /\
+    occurs (glen U0 + j) (body U0) = true.
+Proof.
+  intros Hj; destruct dyn_sig as [HlD [HlU [_ [_ [_ [_ HS]]]]]].
+  rewrite length_map in HlD, HlU.
+  assert (Hjn : j < length Dm) by (rewrite <- HlenP; apply nth_error_Some; congruence).
+  destruct (static_pin j Hj) as [i [U0 [HU0 [Hk Hpin]]]].
+  destruct (nth_error_lt_some Us Us' i U0 ltac:(unfold rng, entry, bnd in *; lia) HU0) as [U2 HU2].
+  destruct (nth_error_lt_some Us' vs i U2 ltac:(unfold rng, entry, bnd in *; lia) HU2) as [v Hv].
+  assert (HU1 : nth_error Uss i = Some (subst (up (length Dm) (pack Ws 0)) U0))
+    by (rewrite nth_error_map, HU0; reflexivity).
+  destruct (HS _ _ _ HU1 HU2) as [S [σa [σb [E1 E2]]]]; rewrite length_map in E1, E2.
+  exists (rtype v), U2; split.
+  - apply In_sift; exists i; split; [rewrite nth_error_map, Hv; reflexivity|split; [exact HU2|]].
+    unfold rng, entry, bnd in *; rewrite HlD, E2, keep_subst, <- (keep_subst _ σa), <- E1, keep_subst.
+    exact Hk.
+  - apply pinned_body; rewrite E2, pinned_subst_up by lia.
+    rewrite <- (pinned_subst_up (length Dm) σa) by lia; rewrite <- E1, pinned_subst_up by lia.
+    exact Hpin.
+Qed.
+
+(** Match clause 3 for R-Invk's call, from [dyn_arg]. *)
+Lemma dyn_match3 : (forall i v, nth_error vs i = Some v -> value v) ->
+  forall R U0, In (R, U0) (sift (length Dm') (combine (map rtype vs) Us')) ->
+  exists Ts', length Ts' = glen U0 /\ sdr [] R (subst (cons_n Ts' σ') (body U0)).
+Proof.
+  intros Hvals R U0 Hin; apply In_sift in Hin as [i [HR [HU Hk]]].
+  apply nth_error_map_inv in HR as [v [Hv ->]].
+  destruct (value_inv _ (Hvals _ _ Hv)) as [Ci' [Tsi' [vsi [-> _]]]]; cbn [rtype].
+  pose proof (dyn_arg _ _ _ _ _ Hv HU) as Hst.
+  destruct (nth_error_lt_some vs Tas i _ (eq_sym HTas) Hv) as [Ta HTa].
+  destruct (inv_new (CT_super_closed Hct) _ _ _ _ _ _ _ (Hargs _ _ _ Hv HTa)) as [fs [Us0 [Hok _]]].
+  destruct U0 as [y|Du Cu Xs].
+  - exfalso; destruct dyn_len as [HlD _].
+    destruct (Nat.ltb_spec y (length Dm')) as [Hy|Hy];
+      [rewrite keep_var_lt in Hk by exact Hy; discriminate Hk|].
+    cbn [subst] in Hst; rewrite cons_n_ge in Hst by lia.
+    destruct (st_nil_var _ _ _ Hst eq_refl) as [E|E]; discriminate E.
+  - rewrite subst_TEx in Hst.
+    destruct (st_value (CT_super_closed Hct) Hct [] _ _ _ _ _ ubok_nil Hst) as [Wsx [HlWx [_ Hq]]].
+    rewrite length_map in HlWx.
+    exists Wsx; split; [exact HlWx|].
+    cbn [body]; rewrite subst_TEx; cbn [map length].
+    rewrite (map_ext (subst (up 0 (cons_n Wsx σ'))) (subst (cons_n Wsx σ')))
+      by (intros t; apply subst_ext; intros x; apply up_0).
+    rewrite map_map, (map_ext _ _ (subst_pack_up Wsx (length Du) σ' HlWx)) in Hq.
+    destruct Hq as [Eq|Hsd].
+    + injection Eq as E1 E2; subst Ci'; rewrite <- E2.
+      apply SDR_N, sd_refl; exact (ok_ex_arity (CT_Object Hct) _ _ _ _ Hok).
+    + apply SDR_N; exact Hsd.
+Qed.
+
 End Invk.
 
 (** The witnesses for a call's receiver and arguments, when all are values. *)
@@ -454,4 +690,47 @@ Proof.
   - eapply invk_reduct with (D := D) (C0 := C0) (Ts0 := Ts0) (Dm := Dm) (Us := Us) (U := U) (Tas := Tas) (Tms := Tms) (Ws := Ws) (Wss := Wss); eauto.
   - rewrite (static_result D Dm U Tas Tms Ws Wss HlT HWs HWss).
     eapply dyn_result with (D := D) (C0 := C0) (Ts0 := Ts0) (Dm := Dm) (Us := Us) (U := U) (Tas := Tas) (Tms := Tms) (Ws := Ws) (Wss := Wss); eauto.
+Qed.
+
+(** Progress, case R-Invk: a call on values reduces. *)
+Lemma invk_progress (Hct : CT_ok) C Ts vs' m Ps vs D C0 Ts0 Dm Us U Tas Tms :
+  invk_prem [] [] (ENew C Ts vs') m Ps vs D C0 Ts0 Dm Us U Tas Tms ->
+  (forall j v, nth_error vs' j = Some v -> value v) ->
+  (forall i v, nth_error vs i = Some v -> value v) ->
+  exists e', step (EInvk (ENew C Ts vs') m Ps vs) e'.
+Proof.
+  intros [Hr [Hmt [HPs [HlP [HlT [HTas [HUs [Hargs [Hmatch [Hargst Hbnd]]]]]]]]]] Hvs' Hvals.
+  destruct (invk_wits Hct _ _ _ _ _ _ _ _ Hr HTas Hargs Hvals) as [Ws [Wss [HWs [Hsdr [HWss Hargw]]]]].
+  destruct (static_sig Hct C Ts m C0 Ts0 Dm Us U Ws Hmt Hsdr) as [[[Dm' Us'] U'] [Hmt' Hss]].
+  pose proof Hss as [HlD [HlU _]]; rewrite length_map in HlD, HlU.
+  destruct (mtype_mbody _ _ _ Hmt') as [e0 Hb].
+  assert (Hch : exists Tms2, length Tms2 = length Tms /\
+    forall j T1 T2, nth_error (map (subst (close_out Ws Tas Wss)) Tms) j = Some T1 ->
+      nth_error Tms2 j = Some T2 ->
+      ok_t [] T2 /\ (forall P, nth_error Ps j = Some (PTyp P) -> T2 = P) /\
+      st [] (Some T1) (Some T2) /\ st [] (Some T2) (Some T1))
+    by (eapply choose_tms with (Dm' := Dm) (Tms' := Tms); eauto).
+  destruct Hch as [Tms2 [HlT2 HT2]].
+  assert (Heq : forall j T1 T2, nth_error (map (subst (close_out Ws Tas Wss)) Tms) j = Some T1 ->
+            nth_error Tms2 j = Some T2 ->
+            st [] (Some T1) (Some T2) /\ st [] (Some T2) (Some T1))
+    by (intros j T1 T2 H1 H2; destruct (HT2 _ _ _ H1 H2) as [_ [_ ?]]; assumption).
+  assert (HlT' : length Tms2 = length Dm') by (unfold rng, entry, bnd in *; lia).
+  assert (Hsome : forall j T, nth_error Tms2 j = Some T ->
+            exists T1, nth_error (map (subst (close_out Ws Tas Wss)) Tms) j = Some T1)
+    by (intros j T HT; apply (nth_error_lt_some Tms2 _ j T); [rewrite length_map; auto|exact HT]).
+  exists (evsubst (vs ++ [ENew C Ts vs']) (etsubst (cons_n Tms2 TVar) e0)).
+  eapply R_Invk; [exact Hvs'|exact Hvals|exact Hb|exact Hmt'| | | | |].
+  - unfold rng, entry, bnd in *; lia.
+  - unfold rng, entry, bnd in *; lia.
+  - exact HlT'.
+  - intros j T HT; destruct (Hsome _ _ HT) as [T1 HT1]; exact (proj1 (HT2 _ _ _ HT1 HT)).
+  - split; [|split].
+    + intros j Hj.
+      exact (dyn_match1 Hct C Ts m Ps vs D C0 Ts0 Dm Us U Tas Tms Ws Wss Hmt HlP HlT HTas HUs Hmatch
+               Hsdr HWss Dm' Us' U' Tms2 Hmt' HlT' j Hj).
+    + intros i P T HP HT; destruct (Hsome _ _ HT) as [T1 HT1].
+      exact (proj1 (proj2 (HT2 _ _ _ HT1 HT)) P HP).
+    + intros R U0 Hin.
+      eapply (dyn_match3 Hct C Ts vs' m Ps vs D C0 Ts0 Dm Us U Tas Tms Ws Wss); eauto.
 Qed.
