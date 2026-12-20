@@ -5,9 +5,9 @@
 A mechanization of **VarJ** in the [Rocq Prover](https://rocq-prover.org/) (formerly Coq), with machine-checked proofs of its type soundness: progress and subject reduction.
 
 > [!TIP]
-> **Learn with Claude: `/walkthrough`.** If you use [Claude Code](https://claude.com/claude-code), type `/walkthrough` and Claude takes you through a proof one tactic at a time, showing the proof state before and after each step and explaining why it's there. In the devcontainer, Claude moves your editor to each step, so you can see the same state in VS Code's **Rocq Goals** tab. To start:
+> **Learn with Claude: `/walkthrough`.** If you use [Claude Code](https://claude.com/claude-code), type `/walkthrough` and Claude takes you through a proof one tactic at a time, showing the proof state before and after each step and explaining why it's there. In the [devcontainer](QUICKSTART.md#1-get-rocq), Claude moves your editor to each step, so you can see the same state in VS Code's **Rocq Goals** tab. To start:
 >
-> 1. Clone this repository, open it in VS Code and choose **Reopen in Container** (you need Docker and the Dev Containers extension).
+> 1. Clone this repository, open it in VS Code and choose **Reopen in Container** (you need Docker and the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)).
 > 2. Open Claude: click the Claude button in VS Code (the Claude Code panel), or run `claude` in VS Code's terminal.
 > 3. Type `/walkthrough` and Claude asks what you'd like to see, or name a result: `/walkthrough soundness`, `/walkthrough inversion`.
 >
@@ -53,7 +53,7 @@ From the repository's folder, run
 ./verify.sh
 ```
 
-It builds every file from scratch in a temporary copy, checks that no lemma relies on an assumption other than `CT` (`make check`; [why `CT`](#what-the-theorems-assume)), checks the theorems for the example class table (`make example`), and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker, which must report `CT` as the only axiom. It needs either Rocq 9.2, as in the devcontainer or a native install (see the [quick start guide](QUICKSTART.md)), or just Docker, in which case it runs in the official `rocq/rocq-prover:9.2` image. Natively it takes under a minute; with Docker on Apple Silicon, where the image runs under emulation, it can take several. It ends with:
+It builds every file from scratch in a temporary copy, checks that no lemma relies on an assumption other than `CT` (`make check`; [why `CT`](#what-the-theorems-assume)), checks the theorems for the example class table (`make example`), and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker, which must report `CT` as the only axiom. It needs either Rocq 9.2, as in the [devcontainer](QUICKSTART.md#1-get-rocq) or a native install (see the [quick start guide](QUICKSTART.md)), or just Docker, in which case it runs in the official `rocq/rocq-prover:9.2` image. Natively it takes under a minute; with Docker on Apple Silicon, where the image runs under emulation, it can take several. It ends with:
 
 ```
 Checked 394 lemmas; assumptions used: CT
@@ -80,7 +80,11 @@ verify: VarJ's soundness proof checks out: progress_holds and
 
 New here? Start with the [quick start guide](QUICKSTART.md).
 
-You need Rocq 9.2 or later. The easiest way to get it is the included devcontainer (`.devcontainer/`), which builds on the official `rocq/rocq-prover:9.2` image and adds the VsRocq language server and Claude Code. To step through the proofs in an editor, see [Stepping through the proofs](docs/stepping-through-proofs.md). Without a devcontainer, Docker alone works:
+You need Rocq 9.2 or later.
+
+**The easiest way: VS Code's devcontainer.** The repository includes a [devcontainer](.devcontainer/) with everything installed: Rocq 9.2, the VsRocq extension for stepping through proofs, and Claude Code. With Docker and VS Code's [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers), open the repository folder and choose **Reopen in Container**. The first build takes a few minutes, longer on Apple Silicon; after that, the proofs are built each time VS Code connects, ready to step through. [Quick start, step 1](QUICKSTART.md#1-get-rocq) has the details, and [Stepping through the proofs](docs/stepping-through-proofs.md) explains the editor, in the devcontainer or not.
+
+Without a devcontainer, Docker alone works:
 
 ```sh
 docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 make
