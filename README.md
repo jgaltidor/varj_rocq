@@ -1,6 +1,7 @@
 # varj_rocq
 
 [![Build](https://github.com/jgaltidor/varj_rocq/actions/workflows/build.yml/badge.svg)](https://github.com/jgaltidor/varj_rocq/actions/workflows/build.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25465435.svg)](https://doi.org/10.5281/zenodo.25465435)
 
 A mechanization of **VarJ** in the [Rocq Prover](https://rocq-prover.org/) (formerly Coq), with machine-checked proofs of its type soundness: progress and subject reduction.
 

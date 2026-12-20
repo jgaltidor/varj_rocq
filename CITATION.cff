@@ -4,6 +4,7 @@ title: "varj_rocq: a Rocq mechanization of VarJ"
 type: software
 version: 1.0.0
 date-released: 2026-12-20
+doi: 10.5281/zenodo.25465435
 abstract: >-
   A mechanization in the Rocq Prover of VarJ, a Featherweight-Java-style
   calculus with definition-site variance, use-site variance (Java wildcards,
