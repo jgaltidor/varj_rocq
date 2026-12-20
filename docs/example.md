@@ -33,13 +33,17 @@ class Client extends Object {
   Object feedAnimals(Sink<Animal> k, Dog d) { return this.feedDog(k, d); }
 
   // Use-site variance: wildcards are existential types, so
-  // Cell<? extends Animal> is ∃X→[⊥-Animal].Cell<X>, and Cell<? super Dog> is ∃X→[Dog-Object].Cell<X>.
+  // Cell<? extends Animal> is ∃X→[⊥-Animal].Cell<X>,
+  // and Cell<? super Dog> is ∃X→[Dog-Object].Cell<X>.
   Animal read(Cell<? extends Animal> c) { return c.get(); }
   Cell<? super Dog> write(Cell<? super Dog> c, Dog d) { return c.set(d); }
 
   // Wildcard capture: calling copy on a Cell<?> infers Y as the Cell's hidden element type.
   <Y extends Object> Cell<Y> copy(Cell<Y> c) { return new Cell<Y>(c.get()); }
-  Cell<?> copyAny(Cell<?> c) { return this.copy(c); }
+  Cell<?> copyAny(Cell<?> c) {
+    // In VarJ's syntax: this.<★>copy(c), where ★ asks to infer Y.
+    return this.copy(c);
+  }
 
   // The two kinds combine: Cell<? extends Dog> <: Cell<? extends Animal> by a wildcard,
   // and Source's covariance lifts that through Source<...>.
@@ -47,4 +51,4 @@ class Client extends Object {
 }
 ```
 
-In VarJ's formal syntax a call writes its type arguments explicitly, and an inferred one, as in `this.copy(c)`, is written ★. [VarJ's rules in Rocq](rules.md) gives each rule's Rocq definition. One change there affects what can be captured: a method type variable is inferred only where it is a direct type argument at an invariant position, like `Y` in `Cell<Y>` above ([deviation 9](rules.md#deviations-from-the-paper)).
+In VarJ's formal syntax a call writes its type arguments explicitly, and an inferred one is written ★, as in `copyAny`. [VarJ's rules in Rocq](rules.md) gives each rule's Rocq definition. One change there affects what can be captured: a method type variable is inferred only where it is a direct type argument at an invariant position, like `Y` in `Cell<Y>` above ([deviation 9](rules.md#deviations-from-the-paper)).
