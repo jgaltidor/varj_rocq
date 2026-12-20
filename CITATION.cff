@@ -2,6 +2,14 @@ cff-version: 1.2.0
 message: "If you use this mechanization, please cite the paper that defines VarJ."
 title: "varj_rocq: a Rocq mechanization of VarJ"
 type: software
+version: 1.0.0
+date-released: 2026-12-20
+abstract: >-
+  A mechanization in the Rocq Prover of VarJ, a Featherweight-Java-style
+  calculus with definition-site variance, use-site variance (Java wildcards,
+  as existential types) and wildcard capture, with machine-checked proofs of
+  type soundness (progress and subject reduction) for every well-formed
+  class table.
 authors:
   - family-names: Altidor
     given-names: John
