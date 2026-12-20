@@ -59,6 +59,7 @@ Each rule is shown in the dissertation's notation, with the change **boxed**. Th
 v ⊗ w is the variance of X in `C<E>` when C's parameter has variance v and E has variance w in X. One entry changes, the bottom-right one in the table below (`transform` in `theories/Variance.v`):
 
 ```math
+\large
 \begin{array}{c|cccc}
 v \otimes w & w = + & w = - & w = * & w = o \\ \hline
 v = + & + & - & * & o \\
@@ -75,6 +76,7 @@ The dissertation has o ⊗ * = o. With *, a variable that doesn't occur in a typ
 Sift picks the arguments from which a method's type arguments Ȳ are inferred. The paper's Sift-Add keeps the pair (R, U) when each Y that occurs in U is invariant in U:
 
 ```math
+\large
 \frac{\overline{Y} \cap \mathit{fv}(U) = \overline{X}
       \qquad \boxed{\mathit{var}(\overline{X}; U) = \overline{o}}
       \qquad \mathit{sift}(\overline{R}; \overline{U}; \overline{Y}) = (\overline{R'}; \overline{U'})}
@@ -85,6 +87,7 @@ Sift picks the arguments from which a method's type arguments Ȳ are inferred. T
 The Rocq version keeps it when each such Y is *pinned*: a type argument of U's class, at a parameter the class declares invariant (`keep` and `pinned` in `theories/Typing.v`):
 
 ```math
+\large
 \frac{\overline{Y} \cap \mathit{fv}(U) = \overline{X}
       \qquad \boxed{\forall X \in \overline{X}.\ \exists k.\ U = \exists\Delta.C\texttt{<}\overline{T}\texttt{>},\ T_k = X,\ \mathit{VT}(C)_k = o}
       \qquad \mathit{sift}(\overline{R}; \overline{U}; \overline{Y}) = (\overline{R'}; \overline{U'})}
@@ -99,6 +102,7 @@ Sift-Skip changes the same way: it drops the pair when some X in it is not pinne
 R-Invk calls a method on a value. It gains one premise: the type arguments T̄ it infers or is given must be well formed (`R_Invk` in `theories/Reduction.v`):
 
 ```math
+\large
 \frac{\begin{array}{c}
         v = \texttt{new}\ N(\overline{v'}) \qquad
         \overline{v = \texttt{new}\ N(\overline{v''})} \qquad
