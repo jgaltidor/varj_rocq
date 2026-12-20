@@ -19,6 +19,8 @@ VarJ is a core calculus for Java-like generics that combines **definition-site v
 
 VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, *A Model for Java with Wildcards*, ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
 
+To see what VarJ supports, read [What VarJ covers](docs/example.md): a short Java program that uses definition-site variance, wildcards and wildcard capture.
+
 ## Soundness
 
 The development defines the full language (syntax, variance, subtyping, well-formedness, typing and reduction) and proves type soundness:
@@ -26,7 +28,7 @@ The development defines the full language (syntax, variance, subtyping, well-for
 - **Progress** (`progress_holds` in `theories/Soundness.v`): a well-typed closed expression is a value or takes a step.
 - **Subject reduction** (`subject_reduction_holds`): reduction preserves a closed expression's type.
 
-The theorems cover all of VarJ: definition-site variance, Java wildcards and wildcard capture. [What VarJ covers](docs/example.md) shows them in a short Java program.
+The theorems cover all of VarJ: definition-site variance, Java wildcards and wildcard capture.
 
 Both theorems assume only the class table `CT`, which `CT_ok` says is well formed; nothing is `Admitted`. `make check` verifies this for every lemma.
 
