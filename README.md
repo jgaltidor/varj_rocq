@@ -43,7 +43,7 @@ The theorems cover all of VarJ: definition-site variance, Java wildcards and wil
 
 The part of the proof that is about variance shows that the subtyping variance allows is safe: a subtype supports every operation its supertype supports, which in VarJ means reading a field, calling a method and being passed as an argument ([Figure 7.1](https://jgaltidor.github.io/dissertation.pdf#page=103) in Chapter 7 of the dissertation, p. 88). [The variance soundness argument](docs/references.md#dissertation-chapter-7-variance-soundness) explains it and names the lemmas that prove it, `sd_ftype` and `sd_mtype`, from subtype lifting (`lift_ok`).
 
-Both theorems assume only the class table `CT`, which `CT_ok` says is well formed; nothing is `Admitted`. `make check` verifies this for every lemma. To show that this assumption can be met by real classes, `make example` proves `CT_ok` for a [small class table](examples/README.md) with a covariant class, a field and a method, and checks that the theorems then hold with no assumptions at all.
+The theorems hold for every well-formed class table, and nothing is `Admitted`. [What the theorems assume](#what-the-theorems-assume) explains how Rocq states this, and how `make check` and `make example` confirm it.
 
 ### Check the proof yourself
 
@@ -53,7 +53,7 @@ From the repository's folder, run
 ./verify.sh
 ```
 
-It builds every file from scratch in a temporary copy, checks that no lemma relies on an assumption other than `CT` (`make check`), checks the theorems for the example class table (`make example`), and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker, which must report `CT` as the only axiom. It needs either Rocq 9.2, as in the devcontainer or a native install (see the [quick start guide](QUICKSTART.md)), or just Docker, in which case it runs in the official `rocq/rocq-prover:9.2` image. Natively it takes under a minute; with Docker on Apple Silicon, where the image runs under emulation, it can take several. It ends with:
+It builds every file from scratch in a temporary copy, checks that no lemma relies on an assumption other than `CT` (`make check`; [why `CT`](#what-the-theorems-assume)), checks the theorems for the example class table (`make example`), and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker, which must report `CT` as the only axiom. It needs either Rocq 9.2, as in the devcontainer or a native install (see the [quick start guide](QUICKSTART.md)), or just Docker, in which case it runs in the official `rocq/rocq-prover:9.2` image. Natively it takes under a minute; with Docker on Apple Silicon, where the image runs under emulation, it can take several. It ends with:
 
 ```
 Checked 394 lemmas; assumptions used: CT
@@ -61,7 +61,8 @@ Example examples/box: CT_ok holds, and 2 soundness results use no assumptions
 rocqchk re-checked 22 files; only axiom: CT
 
 verify: VarJ's soundness proof checks out: progress_holds and
-        subject_reduction_holds are proved, assuming only the class table CT.
+        subject_reduction_holds are proved for every well-formed class
+        table; the class table CT is the only axiom.
 ```
 
 The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's [dissertation](https://jgaltidor.github.io/dissertation.pdf). Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
@@ -119,6 +120,10 @@ The files are in `theories/`, in dependency order:
 | `Soundness.v` | Progress and subject reduction |
 
 `examples/` holds the example class table that `make example` checks, and `trial/debruijn/` the trial that chose the encoding.
+
+## What the theorems assume
+
+The class table is a parameter, as in Featherweight Java: the theorems hold for every well-formed class table. They're stated for an arbitrary class table `CT` and require only that it is well formed (`CT_ok`); since the proofs can't look inside `CT`, they apply to any table that satisfies `CT_ok`. In Rocq, the arbitrary table is declared with `Parameter CT`, which makes it the development's one axiom. Nothing is `Admitted`, and `make check` confirms that no lemma depends on anything else. As a sanity check that `CT_ok` isn't too strict for real classes to satisfy (which would make the theorems hold only for an empty table), `make example` plugs in a [small class table](examples/README.md) with a covariant class, a field and a method, proves it well formed, and checks that the theorems then hold with no axioms at all.
 
 ## History
 

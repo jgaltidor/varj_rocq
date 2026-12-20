@@ -106,8 +106,8 @@ file.
      (`sr_gen`, `progress_gen`, and `invk_sr`, `invk_progress` in
      `theories/InvkFacts.v`) do the work. These are long; offer to walk
      through the structure and one case rather than every line.
-   The development proves type soundness assuming only the class table
-   `CT`; nothing is `Admitted`.
+   The development proves type soundness for every well-formed class
+   table (`CT`, the only axiom); nothing is `Admitted`.
 2. Before the first tactic, read the definitions the statement uses (in
    `theories/Syntax.v`, `theories/Typing.v`, `theories/Subtyping.v`, ...)
    and explain the statement in words: what it claims, what each

@@ -38,4 +38,5 @@ find theories examples \( -name '*.vo' -o -name '*.vos' -o -name '*.vok' \
 make verify
 echo
 echo "verify: VarJ's soundness proof checks out: progress_holds and"
-echo "        subject_reduction_holds are proved, assuming only the class table CT."
+echo "        subject_reduction_holds are proved for every well-formed class"
+echo "        table; the class table CT is the only axiom."
