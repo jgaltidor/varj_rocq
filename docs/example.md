@@ -41,7 +41,8 @@ class Client extends Object {
   // Wildcard capture: calling copy on a Cell<?> infers Y as the Cell's hidden element type.
   <Y extends Object> Cell<Y> copy(Cell<Y> c) { return new Cell<Y>(c.get()); }
   Cell<?> copyAny(Cell<?> c) {
-    // In VarJ's syntax: this.<★>copy(c), where ★ asks to infer Y.
+    // In VarJ's syntax: this.<★>copy(c), where ★ passes the unknown
+    // type (the ? in c's type) that copy's type parameter Y is bound to.
     return this.copy(c);
   }
 
