@@ -10,6 +10,41 @@ Definition params_closed : Prop :=
   forall C cd i l u, CT C = Some cd -> nth_error (crng cd) i = Some (l, u) ->
     closed_b (length (cparams cd)) l /\ closed_b (length (cparams cd)) u.
 
+(** ** Masking *)
+
+Lemma length_mask i D : length (mask i D) = length D.
+Proof. unfold mask; rewrite length_app, length_firstn, length_map, length_seq; lia. Qed.
+
+Lemma nth_error_mask_lt i D x : x < i -> nth_error (mask i D) x = nth_error D x.
+Proof.
+  intros H; unfold mask; rewrite nth_error_app.
+  rewrite length_firstn, nth_error_firstn.
+  destruct (Nat.ltb_spec x (Nat.min i (length D))), (Nat.ltb_spec x i); try lia; auto.
+  rewrite nth_error_map, nth_error_seq.
+  destruct (Nat.ltb_spec (x - Nat.min i (length D)) (length D - i)); [lia|].
+  symmetry; apply nth_error_None; lia.
+Qed.
+
+Lemma nth_error_mask_ge i D x :
+  i <= x -> x < length D -> nth_error (mask i D) x = Some (noinfo x).
+Proof.
+  intros H1 H2; unfold mask; rewrite nth_error_app, length_firstn.
+  destruct (Nat.ltb_spec x (Nat.min i (length D))); [lia|].
+  rewrite nth_error_map, nth_error_seq.
+  destruct (Nat.ltb_spec (x - Nat.min i (length D)) (length D - i)); [|lia].
+  simpl; f_equal; f_equal; lia.
+Qed.
+
+(** A map that fixes the group's own variables commutes with masking. *)
+Lemma mask_map f i D :
+  (forall j, j < length D -> f (TVar j) = TVar j) ->
+  map (emap f) (mask i D) = mask i (map (emap f) D).
+Proof.
+  intros H; unfold mask; rewrite map_app, firstn_map, length_map; f_equal.
+  rewrite map_map; apply map_ext_in; intros j Hj; apply in_seq in Hj.
+  unfold noinfo, emap; simpl; rewrite H by lia; reflexivity.
+Qed.
+
 Lemma ubound_ren G B B' : ubound G B B' ->
   forall G' ξ, rmorph G G' ξ -> ubound G' (bmap (ren ξ) B) (bmap (ren ξ) B').
 Proof.
@@ -58,6 +93,10 @@ Proof.
   - (* W_Rng *)
     intros G D _ IHl _ IHu Hub Hst G' ξ Hr.
     pose proof (rmorph_up D G G' ξ Hr) as Hr'; set (D' := map (emap (ren (upren (length D) ξ))) D) in *.
+    assert (Hri : forall i, rmorph (mask i D :: G) (mask i D' :: G') (upren (length D) ξ)).
+    { intros i; pose proof (rmorph_up (mask i D) G G' ξ Hr) as H.
+      rewrite length_mask, mask_map in H; [exact H|].
+      intros j Hj; simpl; rewrite upren_lt by auto; reflexivity. }
     assert (Hinv : forall i l u, nth_error D' i = Some (l, u) -> exists l0 u0,
               nth_error D i = Some (l0, u0) /\ l = bmap (ren (upren (length D) ξ)) l0 /\
               u = bmap (ren (upren (length D) ξ)) u0).
@@ -70,9 +109,9 @@ Proof.
       destruct (Hub _ _ _ Hi0) as [L [U [HL [HU Hse]]]].
       exists (bmap (ren (upren (length D) ξ)) L), (bmap (ren (upren (length D) ξ)) U).
       repeat split; try (eapply ubound_ren; eauto).
-      exact (proj1 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hse _ _ Hr').
+      exact (proj1 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hse _ _ (Hri i)).
     + intros i l u Hi; destruct (Hinv _ _ _ Hi) as [l0 [u0 [Hi0 [-> ->]]]].
-      exact (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ (Hst _ _ _ Hi0) _ _ Hr').
+      exact (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ (Hst _ _ _ Hi0) _ _ (Hri i)).
   - intros G G' ξ Hr; apply W_B.
   - intros G T _ IH G' ξ Hr; apply W_Some; auto.
 Qed.

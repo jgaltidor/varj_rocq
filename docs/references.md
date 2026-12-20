@@ -79,6 +79,7 @@ Everything else in the two tables below is not started in the main build.
 - Renaming preserves well-formedness (`ok_ren`, `ok_ctx_ren`, `WellformFacts.v`).
 - Renaming preserves typing (`typing_ren`, TameFJ Lemma 11, `TypingFacts.v`), for all five typing rules, including sift and match.
 - ub refines subtyping (`ubound_st`, TameFJ Lemma 17, `UBound.v`), stated backward: given ub(T'), it finds ub(T) with ub(T) ⊏: ub(T').
+- Substitution preserves well-formedness (`ok_subst`, TameFJ Lemma 19, `WellformSubst.v`), for a substitution that keeps variables within their bounds and sends them to well-formed types in a well-formed context.
 - Substitution preserves typing (TameFJ Lemma 21) is restated for gap 5 (`typing_subst` in `TypingSubst.v`), but not yet proved.
 
 Each lemma takes as hypotheses four facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`). They will be proved from `CT_ok`. `trial/debruijn/` holds the earlier trial of the encoding.

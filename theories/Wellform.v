@@ -16,14 +16,27 @@ Inductive ubound : ctx -> bnd -> bnd -> Prop :=
 | UB_Ex G D C Ts : ubound G (Some (TEx D C Ts)) (Some (TEx D C Ts))
 | UB_Bot G : ubound G None None.
 
+(** ** Masking the later entries of a range
+
+    W-Rng checks each variable's bounds in the context before that
+    variable: the paper's Δ ⊢ X→[B_L-B_U], Δ' ok has premises in Δ.  A
+    range's variables are one de Bruijn group, so they can't be removed
+    from the scope; instead, [mask i D] keeps the entries before [i] and
+    gives each later variable X_j the bounds [⊥-X_j].  Those add nothing
+    (⊥ <: X_j and X_j <: X_j hold anyway), and ub(X_j) is undefined, as
+    for a variable outside the paper's Δ. *)
+
+Definition noinfo (j : nat) : entry := (None, Some (TVar j)).
+
+Definition mask (i : nat) (D : rng) : rng :=
+  firstn i D ++ map noinfo (seq i (length D - i)).
+
 (** ** Well-formed types and ranges
 
     [ok_t G T] is Δ ⊢ T ok.  [ok_rng G D] is Δ ⊢ D ok for a range [D] that
-    will be pushed onto [G] as one group.  The paper checks a range one
-    variable at a time, with the subtyping premises in the context before
-    that variable.  In de Bruijn form the whole group is in scope at once,
-    so the premises of every entry are checked in [D :: G] (deviation 1 in
-    [docs/rules.md]). *)
+    will be pushed onto [G] as one group.  The bounds themselves must be
+    well formed with the whole group in scope; the subtyping premises of
+    entry [i] are checked with the later entries masked. *)
 
 Inductive ok_t : ctx -> typ -> Prop :=
 | W_X G x : lookup G x <> None -> ok_t G (TVar x)
@@ -43,8 +56,9 @@ with ok_rng : ctx -> rng -> Prop :=
     (forall i l u, nth_error D i = Some (l, u) -> ok_b (D :: G) l) ->
     (forall i l u, nth_error D i = Some (l, u) -> ok_b (D :: G) u) ->
     (forall i l u, nth_error D i = Some (l, u) ->
-       exists L U, ubound (D :: G) l L /\ ubound (D :: G) u U /\ se (D :: G) L U) ->
-    (forall i l u, nth_error D i = Some (l, u) -> st (D :: G) l u) ->
+       exists L U, ubound (mask i D :: G) l L /\ ubound (mask i D :: G) u U /\
+                   se (mask i D :: G) L U) ->
+    (forall i l u, nth_error D i = Some (l, u) -> st (mask i D :: G) l u) ->
     ok_rng G D
 
 with ok_b : ctx -> bnd -> Prop :=

@@ -32,7 +32,7 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 | MT-Class, MT-Super | `MT_Class`, `MT_Super` | `Lookup.v` |
 | MB-Class, MB-Super | `MB_Class`, `MB_Super` | `Lookup.v` |
 | ub_Δ(B) | `ubound` | `Wellform.v` |
-| W-Rng-empty, W-Rng | `W_Rng` (all entries at once; deviation 1) | `Wellform.v` |
+| W-Rng-empty, W-Rng | `W_Rng` (all entries at once, later ones masked) | `Wellform.v` |
 | W-X, W-T | `W_X`, `W_T` | `Wellform.v` |
 | W-Obj, W-N | `W_Obj`, `W_N` | `Wellform.v` |
 | W-B, W-I | `W_B`, `ok_p` | `Wellform.v` |
@@ -51,7 +51,7 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 
 ## Deviations from the paper
 
-1. **W-Rng checks a range's bounds in a context that includes the whole range.** The paper adds a range's variables one at a time and checks each variable's ub(B_L) ⊏: ub(B_U) and B_L <: B_U in the context *before* that variable, even though the bounds may mention it (F-bounds). With de Bruijn indices the bounds can't be read outside their group's scope, so `W_Rng` checks every entry in the context with the whole group pushed. This is more permissive: a bound check may use the bounds of the group's own variables. A cycle of upper bounds is still rejected, since `ubound` then has no derivation. If the proofs need the paper's version, the alternative is to check in a context where the group's variables have only trivial bounds.
+1. **W-Rng's subtyping premises use a masked context.** The paper adds a range's variables one at a time and checks each variable's ub(B_L) ⊏: ub(B_U) and B_L <: B_U in the context before that variable, though the bounds may mention it (F-bounds). With de Bruijn indices a range is one group and can't be split, so for entry i, `mask i D` keeps the entries before i and gives each later variable X_j the bounds [⊥-X_j]. Those add nothing (⊥ <: X_j and X_j <: X_j hold anyway) and leave ub(X_j) undefined, as for a variable outside the paper's context, so this is the paper's check. An earlier version checked every entry with the whole range in scope; that broke the proof of TameFJ's Lemma 19.
 2. **ub(⊥) = ⊥.** The paper defines ub_Δ only on types, so W-Rng's premise ub(B_L) ⊏: ub(B_U) would be undefined for the common lower bound ⊥. `ubound` adds `UB_Bot`.
 3. **SD-X is not a rule of ≺: on class types** (gap 4 in `docs/references.md`). `sd` relates class types only. Match, the one rule that applies ≺: to a type variable, uses `sdr`, which adds X ≺: X.
 4. **`CT_ok` states what the paper assumes of the class table**, as FJ does, in addition to W-Cls for every class:
@@ -64,5 +64,4 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 
 ## Open questions for review
 
-- Deviation 1: is checking in the extended context acceptable, or should the group's variables be hidden?
 - Should methods in a class have distinct names? The paper doesn't say, and FJ requires it. `find` takes the first method with a name, and `mtype` and `mbody` agree, so duplicates are harmless but odd.
