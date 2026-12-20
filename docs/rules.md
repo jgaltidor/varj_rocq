@@ -67,3 +67,4 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 ## Open questions for review
 
 - Should methods in a class have distinct names? The paper doesn't say, and FJ requires it. `find` takes the first method with a name, and `mtype` and `mbody` agree, so duplicates are harmless but odd.
+- Should R-Invk require its type arguments to be well formed (∅ ⊢ T̄ OK)? Without it, subject reduction is false: R-Invk can infer an ill-formed type equivalent to the static one (gap 8 in `docs/references.md`). If adopted, it becomes deviation 10.

@@ -1,7 +1,9 @@
 (** * The soundness theorems (Appendix B of the dissertation)
 
     Stated here, not yet proved.  They are [Definition]s of propositions,
-    so that nothing in the development is [Admitted]. *)
+    so that nothing in the development is [Admitted].  As R-Invk stands,
+    [subject_reduction] is false: R-Invk can infer ill-formed type
+    arguments (gap 8 in [docs/references.md]). *)
 
 From VarJ Require Import Syntax Typing Reduction.
 

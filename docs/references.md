@@ -85,6 +85,9 @@ Everything else in the two tables below is not started in the main build.
 - Subtyping specializes field and method types (Diss Lemmas 18–20, `sd_ftype` and `sd_mtype` in `LookupFacts.v`).
 - Transitivity of ≺: (Diss Lemma 22, `sd_trans` in `MatchFacts.v`), which the dissertation only cites.
 - Matching is a function up to equivalence (`matches_equiv` in `MatchFacts.v`), with sift's pinning (deviation 9 in `docs/rules.md`) in place of Diss Lemmas 26–29 (gap 7).
+- Typing inversion (TameFJ Lemmas 31–33: `inv_new`, `inv_field`, `inv_invk` in `Inversion.v`), ⊏: gives ≺: (Diss Lemma 23, `se_sd`), and the inversion of a value's typing (TameFJ Lemma 35 with Diss Lemma 24: `st_value`, `value_typing`).
+- Closing T-Invk's output context with the values' witnesses (`close_out`, `smorph_close`, `close_matches` in `Closing.v`), for subject reduction's R-Invk case.
+- Expression substitution (TameFJ Lemmas 25–26: `typing_evsubst`, `typing_narrow` in `MethodBody.v`), mtype gives well-formed types (Lemma 28, `mtype_ok`), method bodies are well typed (Lemma 38, `mbody_typing`), mtype defined gives mbody defined (Lemma 39, `mtype_mbody`), typing with an empty output gives a well-formed type (Lemma 30 in that case, `typing_nil_ok`), and subject reduction's R-Field case (`field_reduct`).
 
 Each lemma takes as hypotheses facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`), and Object is not declared. `ClassTableFacts.v` proves each from `CT_ok` (`CT_super_closed` and the others), and `typing_subst_ok` states Lemma 21 under `CT_ok` alone. `trial/debruijn/` holds the earlier trial of the encoding.
 
@@ -118,23 +121,23 @@ The page numbers point to the lemma's statement. The last column says where the 
 | 22 | Superclasses are well-formed | 49 | `class_typing`, `CT_isOK` | as is |
 | 23 | Subclassing preserves field types | 50 | `ftype` | **replaced by Diss Lemma 18** |
 | 24 | Subclassing preserves method return type | 51 | `mtype` | **replaced by Diss Lemmas 19–20** |
-| 25 | Expression substitution preserves typing | 52 | `typing`, `subst_e` | as is |
-| 26 | Corollary to Lemma 25 | 54 | `typing` | as is |
+| 25 | Expression substitution preserves typing | 52 | `typing`, `subst_e` | as is; `typing_evsubst` in `theories/` |
+| 26 | Corollary to Lemma 25 | 54 | `typing` | as is; `typing_narrow` in `theories/` |
 | 27 | fType gives well-formed types | 55 | `ftype`, `ok_t` | as is |
-| 28 | mType gives well-formed types | 56 | `mtype`, `ok_t` | as is |
+| 28 | mType gives well-formed types | 56 | `mtype`, `ok_t` | as is; `mtype_ok` in `theories/` |
 | 29 | match gives well-formed types | 57 | `matching`, `ok_t` | as is |
-| 30 | Typing gives well-formed types | 58 | `typing`, `ok_t` | as is |
-| 31 | Inversion (object creation) | 60 | `typing_new` | as is |
-| 32 | Inversion (field access) | 61 | `inversion_field` | proved |
-| 33 | Inversion (method invocation) | 62 | `typing_invk` | as is |
+| 30 | Typing gives well-formed types | 58 | `typing`, `ok_t` | as is; for an empty output, `typing_nil_ok` in `theories/` |
+| 31 | Inversion (object creation) | 60 | `typing_new` | as is; `inv_new` in `theories/` |
+| 32 | Inversion (field access) | 61 | `inversion_field` | proved; `inv_field` in `theories/` |
+| 33 | Inversion (method invocation) | 62 | `typing_invk` | as is; `inv_invk` in `theories/` |
 | 34 | Subclassing gives extended subclassing | 63 | `subtype_n` → `subtype_t` | as is |
-| 35 | Extended subclassing gives subclassing | 64 | `subtype_t` → `subtype_n` | **replaced by Diss Lemma 23** |
+| 35 | Extended subclassing gives subclassing | 64 | `subtype_t` → `subtype_n` | **replaced by Diss Lemma 23**; `se_sd`, `value_typing` in `theories/` |
 | 36 | Subclassing preserves matching (receiver) | 66 | `mtype`, `sift`, `matching` | **replaced by Diss Lemma 28** |
 | 37 | Subclassing preserves matching (arguments) | 67 | `sift`, `matching` | **replaced by Diss Lemma 29** |
-| 38 | Method body is well typed | 68 | `method_typing`, `mbody` | as is |
-| 39 | mType defined gives mBody defined | 70 | `mtype`, `mbody` | as is |
-| 40 | fType and fields related | 70 | `ftype`, `fields` | as is |
-| 41 | **Subject Reduction** (Theorem 2 in the main text) | 71 | `typing`, `step` | Diss Theorem 5 |
+| 38 | Method body is well typed | 68 | `method_typing`, `mbody` | as is; `mbody_typing` in `theories/` |
+| 39 | mType defined gives mBody defined | 70 | `mtype`, `mbody` | as is; `mtype_mbody` in `theories/` |
+| 40 | fType and fields related | 70 | `ftype`, `fields` | as is; `ftype_fields` in `theories/` |
+| 41 | **Subject Reduction** (Theorem 2 in the main text) | 71 | `typing`, `step` | Diss Theorem 5; false as stated for VarJ (gap 8) |
 | 42 | **Progress** (Theorem 1 in the main text) | 76 | `typing`, `step`, `value` | Diss Theorem 4 |
 
 The Subject Reduction proof goes case by case over `step`'s rules: `r_field`, `r_invk`, and the congruence rules `rc_*`. Progress goes case by case over `typing`'s rules.
@@ -160,15 +163,15 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 | 20 | Subtyping specializes mType (main text Lemma 3, p. 67) | 192 | `lem:subtyping_specializes_mtype` | `mtype`, `subtype_n`, `var_t` | induction; `sd_mtype` in `theories/` |
 | 21 | Reflexivity of ≺: | 196 | `lem:refl_subdtyp` | `subtype_n` | easy |
 | 22 | Transitivity of ≺: | 196 | `lem:tran_subdtyp` | `subtype_n` | **only cited**: "similar reasoning" to Appendix B of Kennedy and Pierce, *On Decidability of Nominal Subtyping with Variance*, FOOL/WOOD 2007; proved as `sd_trans` in `theories/`, by induction, using subtype lifting and the acyclic class table |
-| 23 | ⊏: gives ≺: (main text Lemma 4, p. 69) | 197 | `lem:subutyp_to_subdtyp` | `subtype_t` → `subtype_n` | replaces TameFJ 35 |
-| 24 | <: gives ⊏: on uBounds (main text Lemma 5, p. 69) | 198 | `lem:subtype_to_subutyp` | `subtype_t`, `ubound_t` | "similar to" TameFJ 17 |
+| 23 | ⊏: gives ≺: (main text Lemma 4, p. 69) | 197 | `lem:subutyp_to_subdtyp` | `subtype_t` → `subtype_n` | replaces TameFJ 35; `se_sd` in `theories/`, for an opened left-hand side |
+| 24 | <: gives ⊏: on uBounds (main text Lemma 5, p. 69) | 198 | `lem:subtype_to_subutyp` | `subtype_t`, `ubound_t` | "similar to" TameFJ 17; `ubound_st` in `theories/`, used by `st_value` |
 | 25 | Substitution preserves subtyping, for ≺:, ⊏: and <: | 198 | `lem:substitution_preserves_subtyping` | `subtype_n`, `subtype_t`, `subst_*` | replaces TameFJ 18; 8 pages |
 | 26 | Invariance fixes type instantiations | 206 | `lem:invariance_fixes_instantiations` | `var_n` (`invar`), `subtype_n` | induction; **false** (gap 7); in `theories/`, sift pins the variable instead, and `pin_equiv` replaces this lemma |
 | 27 | Invariance fixes type unification position | 206 | `lem:invariance_fixes_unifications` | `var_n`, `subtype_n` | from Lemmas 25, 22 and 26. The conclusion is o(V, [T/X]U); the published PDF may misprint it as o(V, [U/X]U); not needed in `theories/`: `matches_equiv` compares the two matches directly |
 | 28 | Receiver subtyping preserves match (main text Lemma 7, p. 79) | 207 | `lem:rec_subtyping_preserves_match` | `mtype`, `sift`, `matching` | replaces TameFJ 36; in `theories/`, `matches_equiv` with `sd_mtype`'s `sig_sub` |
 | 29 | Argument subtyping preserves match | 208 | `lem:arg_subtyping_preserves_match` | `sift`, `matching` | replaces TameFJ 37; in `theories/`, `sdr_trans` inside `matches_equiv` |
 | Thm. 4 | **Progress** | 208 | `thm:progress` | `typing`, `step`, `value` | "similar to" TameFJ |
-| Thm. 5 | **Subject Reduction** | 209 | `thm:subject_reduction` | `typing`, `step` | TameFJ's, plus a fix for `match` (below) |
+| Thm. 5 | **Subject Reduction** | 209 | `thm:subject_reduction` | `typing`, `step` | TameFJ's, plus a fix for `match` (below); false as stated (gap 8) |
 
 ### Gaps found while mechanizing
 
@@ -181,6 +184,8 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 6. **The transform table, and sift under substitution.** The dissertation's table gives o ⊗ * = o, so var(X; C<T>) = o for an invariant C even when X doesn't occur in T. Then substituting a type for one variable can change another variable's variance: var(Y; D<Y, Z>) = + for a covariant D, but substituting C<String> for Z makes it + ⊓ (+ ⊗ (o ⊗ *)) = o. Sift would then keep a pair it dropped before, and match would need a check that the original derivation never made, so TameFJ's Lemma 3 (substitution preserves sift) fails. The same entry makes W-Cls reject a covariant class with a field of type List<String>. The Rocq table takes o ⊗ * = * (deviation 8 in `docs/rules.md`); then var(X; T) = * whenever X doesn't occur in T, and substitution preserves sift (`keep_subst` in `TypingSubst.v`).
 
 7. **Invariance doesn't fix type instantiations (Diss Lemma 26 is false).** Sift keeps a pair (R, U) when var(Y; U) = o for each Y that occurs in U, and Var-N combines positions with ⊓, so + ⊓ − = o counts as invariant. Counterexample: `class C<+X1, -X2> { X1 f; }`, `A extends B`, and the methods `<Y> Y id(Y z) { return z; }` and `<Y> Y m(C<Y,Y> x) { return this.<Y>id(x.f); }`. For `m<⋆>(new C<A,B>(new A()))`, var(Y; C<Y,Y>) = + ⊓ − = o, so sift keeps the argument, and match accepts any T with A <: T <: B. Typing can choose Y = A (the call has type A) while R-Invk chooses Y = B, and the result `this.<B>id(…)` has type B, which isn't a subtype of A. So Lemma 26 fails (from C<A,B> ≺: C<T,T> and C<A,B> ≺: C<T',T'> nothing makes T and T' equivalent), and subject reduction fails with it. Execution doesn't get stuck, since values carry their types, but the theorem as stated is false. Section 6.5.3 of [Diss] says sift should allow inference only in "fixed" positions; the ⊓-based check doesn't capture that. The Rocq `keep` requires each such Y to be pinned: a direct type argument of U's class at an invariant parameter (deviation 9 in `docs/rules.md`). Then the two derivations reach the same argument W of that class (`sd_common`), and both instantiations of Y are equivalent to W (`pin_equiv`, `matches_equiv` in `theories/MatchFacts.v`).
+
+8. **R-Invk can infer ill-formed type arguments, and subject reduction fails.** Neither T-Invk, R-Invk nor Match checks that the type arguments T̄ are well formed. In TameFJ, Match's ≺: is subclassing, which doesn't change type arguments, so an inferred Tⱼ is part of a well-formed runtime type. With variance, Match only fixes Tⱼ up to equivalence (gap 7), and an equivalent type may be ill formed. Counterexample: `class Foo<X→[⊥-Number]>`, an invariant `class Box<oX>`, and the method `<Y> Box<Y> mk(Box<Y> b) { return new Box<Y>(); }`. The call `.<★>mk(new Box<Object>())` types with Y = Object. R-Invk needs ∅ ⊢ Box<Object> ≺: Box<T>, so T ≡ Object, and T = ∃X→[⊥-Foo<String>].Object qualifies: Object <: T by SE-Pack with witness Foo<String> (⊥ <: Foo<String> <: Foo<String>), and T <: Object by SE-Pack with no witnesses. T isn't well formed (Foo<String> breaks Foo's bound), so the reduct `new Box<T>()` has no type: T-New needs ∅ ⊢ Box<T> OK. Subject reduction fails, though execution doesn't get stuck. The suggested fix is for R-Invk to require ∅ ⊢ T̄ OK (see [`roadmap.md`](roadmap.md)); progress then has to show that a well-formed choice exists, which pinning gives: an inferred Y is equivalent to a type argument of a superclass of a value's runtime type, and that is well formed.
 
 ### The `match` gap in TameFJ's subject reduction proof
 

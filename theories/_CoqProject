@@ -18,5 +18,8 @@ ClassTableFacts.v
 LookupFacts.v
 MatchFacts.v
 TypingSubst.v
+Inversion.v
+Closing.v
+MethodBody.v
 Reduction.v
 Soundness.v
