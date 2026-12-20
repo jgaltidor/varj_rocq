@@ -638,7 +638,14 @@ Qed.
 
 End Invk.
 
-(** The witnesses for a call's receiver and arguments, when all are values. *)
+(** The witnesses for a call's receiver and arguments, when all are values.
+    T-Invk opened the receiver's type ∃D.C0<Ts0> and each argument's type
+    ∃Dᵢ.Cᵢ<Tsᵢ>.  A value [new C<Ts>(...)] has the runtime type ∃∅.C<Ts>,
+    so ∃∅.C<Ts> <: ∃D.C0<Ts0>, and inverting that subtyping
+    ([value_typing], from [st_value]) gives types Ws for D's variables,
+    within D's bounds ([cwits]), with C<Ts> ≺: [Ws/D]C0<Ts0>; likewise Wssᵢ
+    for each argument.  [close_out Ws Tas Wss] then closes T-Invk's output
+    context: it replaces each opened variable by its witness. *)
 Lemma invk_wits (Hct : CT_ok) C Ts vs' D C0 Ts0 vs Tas :
   typing [] [] (ENew C Ts vs') (TEx D C0 Ts0) [] ->
   length Tas = length vs ->
@@ -667,7 +674,34 @@ Proof.
 Qed.
 
 (** Subject reduction, case R-Invk: the reduct has R-Invk's result type,
-    a subtype of T-Invk's result type with the output context closed. *)
+    a subtype of T-Invk's result type with the output context closed.
+
+    The two sides look up the method in different classes: T-Invk in the
+    receiver's static class C0, with type arguments Tms it inferred with
+    the receiver's and arguments' groups opened, and R-Invk in the runtime
+    class C, with type arguments Tms' it inferred from the values.  The
+    proof brings them together:
+    1. [invk_wits] finds the witnesses Ws and Wss, and ρ := [close_out]
+       closes the static call: [smorph_rho] says ρ keeps the opened
+       variables within their bounds, and the [static_*] lemmas give the
+       closed static call's facts.  R-Invk's signature, from C, specializes
+       the closed static one, from C0 ([static_sig], by [sd_mtype]):
+       parameter types may be supertypes and the result type a subtype
+       ([sig_sub]).
+    2. [tms_equiv] shows that R-Invk's type arguments Tms' are equivalent
+       to the closed static ones (ρ applied to Tms), using
+       [matches_equiv]: both inferences must agree at each pinned
+       variable.  This is the step that needs sift's pinning (gaps 1 and
+       7 in [docs/references.md]).
+    3. [invk_reduct] types the reduct: the method body is well typed in
+       its class ([mbody_typing], from W-Meth), and substituting Tms' for
+       the method's type variables ([typing_subst_ok]; Tms' is well formed
+       by R-Invk's premise, gap 8) and the values for the parameters and
+       [this] ([typing_evsubst_st]) keeps it typed, at R-Invk's result
+       type.
+    4. [static_result] and [dyn_result] relate that result type to T-Invk's
+       result type closed by ρ, through [sig_sub] and the equivalence of
+       step 2. *)
 Lemma invk_sr (Hct : CT_ok) C Ts vs' m Ps vs e0 Dm' Us' U' Tms' D C0 Ts0 Dm Us U Tas Tms :
   invk_prem [] [] (ENew C Ts vs') m Ps vs D C0 Ts0 Dm Us U Tas Tms ->
   (forall i v, nth_error vs i = Some v -> value v) ->
@@ -692,7 +726,29 @@ Proof.
     eapply dyn_result with (D := D) (C0 := C0) (Ts0 := Ts0) (Dm := Dm) (Us := Us) (U := U) (Tas := Tas) (Tms := Tms) (Ws := Ws) (Wss := Wss); eauto.
 Qed.
 
-(** Progress, case R-Invk: a call on values reduces. *)
+(** Progress, case R-Invk: a call on values reduces.
+
+    R-Invk's premises have to be met: the method has a body and a type in
+    the runtime class C, and there are type arguments Tms2, well formed,
+    that satisfy match for the runtime call.
+    1. As in [invk_sr], [invk_wits] closes the static call, and
+       [static_sig] finds the method's signature in C, which specializes
+       the closed static one; [mtype_mbody] gives its body.
+    2. [choose_tms] chooses Tms2.  An explicit type argument is taken as
+       given.  An inferred one is pinned in some kept argument type
+       ([static_pin]); the argument's runtime class reaches the pinning
+       class at well-formed type arguments, and at the invariant parameter
+       ≺: makes the closed static type argument equivalent to one of them
+       ([infer_wit], by [sd_wit]).  That well-formed type is Tms2's entry.
+       Without R-Invk's well-formedness premise (deviation 10) any
+       equivalent type would do; with it, this choice is what makes
+       progress hold (gap 8).
+    3. Match's three clauses for the runtime call: each inferred variable
+       still occurs in a kept argument type ([dyn_match1]: sift's choice and
+       pinning carry over to the runtime signature), explicit type
+       arguments are as given (from [choose_tms]), and each kept
+       argument's runtime type ≺: the instantiated parameter type
+       ([dyn_match3]). *)
 Lemma invk_progress (Hct : CT_ok) C Ts vs' m Ps vs D C0 Ts0 Dm Us U Tas Tms :
   invk_prem [] [] (ENew C Ts vs') m Ps vs D C0 Ts0 Dm Us U Tas Tms ->
   (forall j v, nth_error vs' j = Some v -> value v) ->
