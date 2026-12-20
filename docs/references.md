@@ -33,7 +33,7 @@ Both extend Featherweight Java and its generic version FGJ, whose short proofs s
   - method bodies are well typed (A.2.12)
 - Progress is Theorem 3.4.2 (p. 20), proved "similar to" FJ's Theorem 2.4.2.
 
-The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, *Java Wildcards Meet Definition-Site Variance*, ECOOP 2012 (see `CITATION.cff`). It states the main lemmas but not their proofs. The dissertation's VarJ chapter is the expanded version of that paper.
+The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, [*Java Wildcards Meet Definition-Site Variance*](https://doi.org/10.1007/978-3-642-31057-7_23), ECOOP 2012 (see `CITATION.cff`). It states the main lemmas but not their proofs. The dissertation's VarJ chapter is the expanded version of that paper.
 
 ## Notation: paper to Rocq
 

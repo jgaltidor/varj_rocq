@@ -20,9 +20,9 @@ VarJ is a core calculus for Java-like generics that combines the two ways mainst
 
 Java has only use-site variance and C# only definition-site variance. Scala and Kotlin have both: Scala's wildcard types (`List[_ <: Number]`) and Kotlin's type projections (`MutableList<out Number>`) are use-site variance. VarJ adds definition-site variance to Java's wildcards, and the soundness proof covers the two together. VarJ defines the combination precisely, with every rule written out, and this repository proves it sound in Rocq with definition-site variance, wildcards and wildcard capture all at once. VarJ was introduced in:
 
-> John Altidor, Christoph Reichenbach, and Yannis Smaragdakis. *Java Wildcards Meet Definition-Site Variance.* ECOOP 2012.
+> John Altidor, Christoph Reichenbach, and Yannis Smaragdakis. [*Java Wildcards Meet Definition-Site Variance.*](https://doi.org/10.1007/978-3-642-31057-7_23) ECOOP 2012, LNCS 7313, pp. 509–534.
 
-VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, *A Model for Java with Wildcards*, ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
+VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, [*A Model for Java with Wildcards*](https://doi.org/10.1007/978-3-540-70592-5_2), ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
 
 To see what VarJ supports, read [What VarJ covers](docs/example.md): a short Java program that uses definition-site variance, wildcards and wildcard capture.
 

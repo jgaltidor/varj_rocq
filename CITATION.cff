@@ -28,3 +28,9 @@ preferred-citation:
   conference:
     name: "European Conference on Object-Oriented Programming (ECOOP)"
   year: 2012
+  volume: 7313
+  start: 509
+  end: 534
+  publisher:
+    name: "Springer"
+  doi: "10.1007/978-3-642-31057-7_23"
