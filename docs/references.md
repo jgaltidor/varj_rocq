@@ -87,6 +87,7 @@ Everything else in the two tables below is not started in the main build.
 - Matching is a function up to equivalence (`matches_equiv` in `MatchFacts.v`), with sift's pinning (deviation 9 in `docs/rules.md`) in place of Diss Lemmas 26–29 (gap 7).
 - Typing inversion (TameFJ Lemmas 31–33: `inv_new`, `inv_field`, `inv_invk` in `Inversion.v`), ⊏: gives ≺: (Diss Lemma 23, `se_sd`), and the inversion of a value's typing (TameFJ Lemma 35 with Diss Lemma 24: `st_value`, `value_typing`).
 - Closing T-Invk's output context with the values' witnesses (`close_out`, `smorph_close`, `close_matches` in `Closing.v`), for subject reduction's R-Invk case.
+- **Progress and subject reduction** (TameFJ Theorems 41–42, Diss Theorems 4–5: `progress_holds`, `subject_reduction_holds` in `Soundness.v`), with the R-Invk cases in `InvkFacts.v` (`invk_sr`, `invk_progress`).
 - Expression substitution (TameFJ Lemmas 25–26: `typing_evsubst`, `typing_narrow` in `MethodBody.v`), mtype gives well-formed types (Lemma 28, `mtype_ok`), method bodies are well typed (Lemma 38, `mbody_typing`), mtype defined gives mbody defined (Lemma 39, `mtype_mbody`), typing with an empty output gives a well-formed type (Lemma 30 in that case, `typing_nil_ok`), and subject reduction's R-Field case (`field_reduct`).
 
 Each lemma takes as hypotheses facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`), and Object is not declared. `ClassTableFacts.v` proves each from `CT_ok` (`CT_super_closed` and the others), and `typing_subst_ok` states Lemma 21 under `CT_ok` alone. `trial/debruijn/` holds the earlier trial of the encoding.
@@ -137,8 +138,8 @@ The page numbers point to the lemma's statement. The last column says where the 
 | 38 | Method body is well typed | 68 | `method_typing`, `mbody` | as is; `mbody_typing` in `theories/` |
 | 39 | mType defined gives mBody defined | 70 | `mtype`, `mbody` | as is; `mtype_mbody` in `theories/` |
 | 40 | fType and fields related | 70 | `ftype`, `fields` | as is; `ftype_fields` in `theories/` |
-| 41 | **Subject Reduction** (Theorem 2 in the main text) | 71 | `typing`, `step` | Diss Theorem 5; false for VarJ without a fix to R-Invk (gap 8) |
-| 42 | **Progress** (Theorem 1 in the main text) | 76 | `typing`, `step`, `value` | Diss Theorem 4 |
+| 41 | **Subject Reduction** (Theorem 2 in the main text) | 71 | `typing`, `step` | Diss Theorem 5; false for VarJ without a fix to R-Invk (gap 8); proved as `subject_reduction_holds` in `theories/` |
+| 42 | **Progress** (Theorem 1 in the main text) | 76 | `typing`, `step`, `value` | Diss Theorem 4; proved as `progress_holds` in `theories/` |
 
 The Subject Reduction proof goes case by case over `step`'s rules: `r_field`, `r_invk`, and the congruence rules `rc_*`. Progress goes case by case over `typing`'s rules.
 
@@ -170,8 +171,8 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 | 27 | Invariance fixes type unification position | 206 | `lem:invariance_fixes_unifications` | `var_n`, `subtype_n` | from Lemmas 25, 22 and 26. The conclusion is o(V, [T/X]U); the published PDF may misprint it as o(V, [U/X]U); not needed in `theories/`: `matches_equiv` compares the two matches directly |
 | 28 | Receiver subtyping preserves match (main text Lemma 7, p. 79) | 207 | `lem:rec_subtyping_preserves_match` | `mtype`, `sift`, `matching` | replaces TameFJ 36; in `theories/`, `matches_equiv` with `sd_mtype`'s `sig_sub` |
 | 29 | Argument subtyping preserves match | 208 | `lem:arg_subtyping_preserves_match` | `sift`, `matching` | replaces TameFJ 37; in `theories/`, `sdr_trans` inside `matches_equiv` |
-| Thm. 4 | **Progress** | 208 | `thm:progress` | `typing`, `step`, `value` | "similar to" TameFJ |
-| Thm. 5 | **Subject Reduction** | 209 | `thm:subject_reduction` | `typing`, `step` | TameFJ's, plus a fix for `match` (below); false without a fix to R-Invk (gap 8) |
+| Thm. 4 | **Progress** | 208 | `thm:progress` | `typing`, `step`, `value` | "similar to" TameFJ; proved as `progress_holds` in `theories/`, which must also choose well-formed type arguments for R-Invk (gap 8) |
+| Thm. 5 | **Subject Reduction** | 209 | `thm:subject_reduction` | `typing`, `step` | TameFJ's, plus a fix for `match` (below); false without a fix to R-Invk (gap 8); proved as `subject_reduction_holds` in `theories/` |
 
 ### Gaps found while mechanizing
 

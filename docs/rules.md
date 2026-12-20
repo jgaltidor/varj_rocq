@@ -47,7 +47,7 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 | (class table assumptions) | `CT_ok` (deviation 4) | `Typing.v` |
 | R-Field, R-Invk | `R_Field`, `R_Invk` | `Reduction.v` |
 | RC-Field, RC-New-Arg, RC-Inv-Recv, RC-Inv-Arg | `RC_Field`, `RC_New_Arg`, `RC_Inv_Recv`, `RC_Inv_Arg` | `Reduction.v` |
-| Theorem 4 (Progress), Theorem 5 (Subject Reduction) | `progress`, `subject_reduction` (statements only) | `Soundness.v` |
+| Theorem 4 (Progress), Theorem 5 (Subject Reduction) | `progress`, `subject_reduction`, proved as `progress_holds`, `subject_reduction_holds` | `Soundness.v` |
 
 ## Deviations from the paper
 
