@@ -2,7 +2,12 @@
 
 From Stdlib Require Import List.
 Import ListNotations.
-From VarJ Require Import Syntax ClassTable Lookup Typing.
+From VarJ Require Import Syntax ClassTable Lookup Wellform Typing.
+
+(** R-Invk requires its type arguments to be well formed (deviation 10 in
+    [docs/rules.md]): Match fixes an inferred one only up to equivalence,
+    and an equivalent type may be ill formed (gap 8 in
+    [docs/references.md]). *)
 
 (** The runtime type ∃∅.C<Ts> of a value new C<Ts>(...). *)
 Definition rtype (e : exp) : typ :=
@@ -20,6 +25,7 @@ Inductive step : exp -> exp -> Prop :=
     mbody m (C, Ts) e0 ->
     mtype m (C, Ts) (Dm, Us, U) ->
     length vs = length Us -> length Ps = length Dm -> length Tms = length Dm ->
+    (forall j T, nth_error Tms j = Some T -> ok_t [] T) ->
     matches Ps Tms (fun P => P) (cons_n Tms TVar)
             (sift (length Dm) (combine (map rtype vs) Us)) ->
     step (EInvk (ENew C Ts vs') m Ps vs)
