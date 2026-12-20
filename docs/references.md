@@ -80,9 +80,9 @@ Everything else in the two tables below is not started in the main build.
 - Renaming preserves typing (`typing_ren`, TameFJ Lemma 11, `TypingFacts.v`), for all five typing rules, including sift and match.
 - ub refines subtyping (`ubound_st`, TameFJ Lemma 17, `UBound.v`), stated backward: given ub(T'), it finds ub(T) with ub(T) ⊏: ub(T').
 - Substitution preserves well-formedness (`ok_subst`, TameFJ Lemma 19, `WellformSubst.v`), for a substitution that keeps variables within their bounds and sends them to well-formed types in a well-formed context.
-- Substitution preserves typing (TameFJ Lemma 21) is restated for gap 5 (`typing_subst` in `TypingSubst.v`), but not yet proved.
+- Substitution preserves typing (TameFJ Lemma 21, `typing_subst` in `TypingSubst.v`), restated for gap 5, and proved with the transform fix for gap 6. It also assumes the variable environment is well formed (`ok_env`), which places each argument of type ∃∅.X in the context.
 
-Each lemma takes as hypotheses four facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`). They will be proved from `CT_ok`. `trial/debruijn/` holds the earlier trial of the encoding.
+Each lemma takes as hypotheses facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`), and Object is not declared. `ClassTableFacts.v` proves each from `CT_ok` (`CT_super_closed` and the others), and `typing_subst_ok` states Lemma 21 under `CT_ok` alone. `trial/debruijn/` holds the earlier trial of the encoding.
 
 ## TameFJ, Appendix A
 
@@ -92,7 +92,7 @@ The page numbers point to the lemma's statement. The last column says where the 
 |---|---|---|---|---|
 | 1 | Substitution preserves subclassing | 25 | `subtype_n`, `subst_n` | as is |
 | 2 | Substitution preserves matching | 26 | `matching`, `sift` | as is |
-| 3 | Substitution on U preserves sift | 26 | `sift` | as is |
+| 3 | Substitution on U preserves sift | 26 | `sift` | needs o ⊗ * = * (gap 6); `keep_subst` in `theories/` |
 | 4 | Substitution on R preserves sift | 28 | `sift` | as is |
 | 5 | Substitution preserves field type | 29 | `ftype` | as is |
 | 6 | Substitution preserves method type | 30 | `mtype` | as is |
@@ -110,7 +110,7 @@ The page numbers point to the lemma's statement. The last column says where the 
 | 18 | Substitution preserves subtyping | 41 | `subtype_t` | **replaced by Diss Lemma 25** |
 | 19 | Substitution preserves well-formedness | 44 | `ok_t` | as is |
 | 20 | Corollary to Lemma 19 | 46 | `ok_t` | as is |
-| 21 | Substitution preserves typing | 47 | `typing` | as is, using Diss Lemma 25 |
+| 21 | Substitution preserves typing | 47 | `typing` | restated (gap 5); proved as `typing_subst` in `theories/` |
 | 22 | Superclasses are well-formed | 49 | `class_typing`, `CT_isOK` | as is |
 | 23 | Subclassing preserves field types | 50 | `ftype` | **replaced by Diss Lemma 18** |
 | 24 | Subclassing preserves method return type | 51 | `mtype` | **replaced by Diss Lemmas 19–20** |
@@ -173,6 +173,8 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 3. **Diss Lemma 27's statement had a typo:** [U/X]U for [T/X]U. It's now fixed in the dissertation source and the published PDF.
 4. **SD-X under substitution.** The substitution lemma (Diss 25) skips rule SD-X (X ≺: X): substituting a type T for X gives T ≺: T, and T is an existential type, which ≺: doesn't relate. The trial leaves SD-X out of ≺:, since no derivation of N ≺: N' uses it. The one rule that does need it, `match`, will have to treat a type variable separately.
 5. **Substitution preserves typing (TameFJ Lemma 21), T-Invk case, step 15.** The proof rewrites [T/X]∃∅.R as ∃∅.[T/X]R. When R is the variable X itself, [T/X]X = T = ∃Δ.N, so the argument's type gains a non-empty group Δ. Typing the substituted method call then opens Δ too, and the output context is larger than [T/X]Δ'', so the lemma is false as stated. Renaming avoids this, since it maps variables to variables. The restated lemma (`typing_subst` in `theories/TypingSubst.v`) lets the output context change: the substituted expression types to some T' with output Δ''', and a substitution τ from the old output's scope to the new one, agreeing with the original substitution outside it and keeping variables within their bounds, gives Δ''' ⊢ T' <: τ(T). Derivations with an empty output context end in T-Var, T-New or T-Subs, which substitution preserves exactly, so for them T' is the substituted type itself. That is the case subject reduction uses, since method bodies are typed with an empty output context.
+
+6. **The transform table, and sift under substitution.** The dissertation's table gives o ⊗ * = o, so var(X; C<T>) = o for an invariant C even when X doesn't occur in T. Then substituting a type for one variable can change another variable's variance: var(Y; D<Y, Z>) = + for a covariant D, but substituting C<String> for Z makes it + ⊓ (+ ⊗ (o ⊗ *)) = o. Sift would then keep a pair it dropped before, and match would need a check that the original derivation never made, so TameFJ's Lemma 3 (substitution preserves sift) fails. The same entry makes W-Cls reject a covariant class with a field of type List<String>. The Rocq table takes o ⊗ * = * (deviation 8 in `docs/rules.md`); then var(X; T) = * whenever X doesn't occur in T, and substitution preserves sift (`keep_subst` in `TypingSubst.v`).
 
 ### The `match` gap in TameFJ's subject reduction proof
 

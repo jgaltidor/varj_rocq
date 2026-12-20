@@ -9,41 +9,28 @@ The goal is a mechanized proof of VarJ's progress and subject reduction theorems
 - Renaming preserves well-formedness (`WellformFacts.v`) and typing (`TypingFacts.v`, TameFJ Lemma 11).
 - ub refines subtyping (`UBound.v`, TameFJ Lemma 17).
 - Substitution preserves well-formedness (`WellformSubst.v`, TameFJ Lemma 19).
-- The restated typing substitution lemma is stated, not proved (`TypingSubst.v`, gap 5).
+- The class-table facts the lemmas assume follow from `CT_ok` (`ClassTableFacts.v`).
+- Substitution preserves typing (`TypingSubst.v`, TameFJ Lemma 21 restated for gap 5; `typing_subst_ok` assumes only `CT_ok`). It needed the transform entry o ⊗ * = * (gap 6, deviation 8 in [`rules.md`](rules.md)).
 
-The only axiom is the class table `CT`. Nothing is `Admitted`; a statement that isn't proved yet is a `Definition` of a `Prop`.
+The only axiom is the class table `CT`. Nothing is `Admitted`; a statement that isn't proved yet is a `Definition` of a `Prop`. Lemmas inside a section take the class-table facts (`super_closed` and the others) as hypotheses; supply them from `ClassTableFacts.v` (`CT_super_closed Hct` and so on, for `Hct : CT_ok`).
 
 ## Next steps, in order
 
-1. **Substitution preserves typing** (`typing_subst` in `TypingSubst.v`, TameFJ Lemma 21 restated). Plan below.
-2. **The class-table facts from `CT_ok`.** The lemmas so far take `super_closed`, `params_closed`, `fields_closed` and `methods_closed` as hypotheses. Prove each from `CT_ok`, starting with a lemma that `ok_t G T` implies `closed_at (size G) T`.
-3. **Lookup under subtyping**: field lookup (Diss Lemma 18, with the case plan in `references.md` under Chapter 7) and method lookup (Diss Lemma 20), using subtype lifting (Diss 15–17) and the variance algebra (Diss 11–14).
-4. **Match and sift** (Diss Lemmas 26–29, TameFJ 2–4, 29): the type arguments that match computes at run time are the ones the typing derivation chose, up to the variables it opened.
-5. **Inversion, expression substitution, method bodies** (TameFJ 25–26, 31–33, 38–40).
-6. **Subject reduction and progress**, replacing the `Definition`s in `Soundness.v` with theorems.
-7. **Build and clean-up.** Add `theories/` to the top-level build, `make check` and CI, then delete the old `VarJ_*.v` files and update `README.md`, `QUICKSTART.md`, `CLAUDE.md`, the `/walkthrough` skill and `docs/stepping-through-proofs.md`, which all describe the old files.
+1. **Lookup under subtyping**: field lookup (Diss Lemma 18, with the case plan in `references.md` under Chapter 7) and method lookup (Diss Lemma 20), using subtype lifting (Diss 15–17) and the variance algebra (Diss 11–14). Start with Lemma 16 (subtype lifting for one variable): state it for `var_t x B` with a substitution that differs from the identity only at `x`, and prove it by induction on the type, reading the dissertation's proof (`varj_proof.tex`, `lem:subtype_lifting_single`) first. Lemmas 11–14 are `destruct` on the variances. Field shadowing is ruled out by `CT_ok`'s `NoDup` condition.
+2. **Match and sift** (Diss Lemmas 26–29, TameFJ 2–4, 29): the type arguments that match computes at run time are the ones the typing derivation chose, up to the variables it opened. `keep_subst` and `In_sift` in `TypingSubst.v` already give TameFJ Lemma 3.
+3. **Inversion, expression substitution, method bodies** (TameFJ 25–26, 31–33, 38–40).
+4. **Subject reduction and progress**, replacing the `Definition`s in `Soundness.v` with theorems. Subject reduction's R-Invk case instantiates the method body's class and method variables with `typing_subst_ok`, for a body typed with an empty output context, so the result type is exactly the substituted one.
+5. **Build and clean-up.** Add `theories/` to the top-level build, `make check` and CI, then delete the old `VarJ_*.v` files and update `README.md`, `QUICKSTART.md`, `CLAUDE.md`, the `/walkthrough` skill and `docs/stepping-through-proofs.md`, which all describe the old files.
 
-## Plan for Lemma 21
+## How Lemma 21 was proved
 
-Statement: if `typing G Γ e T Ds` and `σ` is a well-formed substitution from `G` to `G'` (`wfs` in `WellformSubst.v` gives the conditions), then `etsubst σ e` types to some `T'` with output `Ds'`, and a substitution `τ` from `Ds ++ G` to `Ds' ++ G'` agrees with `σ` on `G`, keeps variables within their bounds, and gives `T' <: τ T`. If `Ds = []`, then `Ds' = []` and `T' = subst σ T`.
+For reference when a later proof meets T-Invk's output context. The substitution τ on the old output's scope is `otau` in `TypingSubst.v`: an argument group's variable goes to the same variable of the argument's new group (`amap`), and a variable of the receiver's scope goes to `up |D| σ` of it, moved past the new argument groups. Its facts:
 
-Prove it by induction on the typing derivation. Each case needs Lemma 19 for its well-formedness premises.
-
-- **T-Var, T-New:** output stays empty and the type is exactly `subst σ T`. T-New uses `ftype` under substitution, the analog of `ftype_ren`.
-- **T-Field:** the receiver's group `D` becomes `map (esubst (up |D| σ)) D`; τ is `up |D| σ`.
-- **T-Subs:** from the IH's `τ`, `sub_subst` moves the subtyping premise across, and transitivity with `T' <: τ U` gives the new premise. The output becomes empty again, so the result is exactly `subst σ T`.
-- **T-Invk:** the hard case.
-  - Each argument is typed with an empty output, so by the IH its new type is exactly `subst σ Ti`. If `Ti` is `TVar x` and `σ x` is an existential `∃Δ'.N`, the argument gains the group `Δ'`, so the new output `out D' Tas'` has more variables than the old one.
-  - Build `τ`:
-    - receiver-group and argument-group variables go to their new positions, found by a function that walks `Tas` and `Tas'` together;
-    - a variable `x` of `G` goes to `ren (shift (osize D' Tas')) (σ x)`.
-  - Choose the new method type arguments `Tms' = map (subst τ) Tms`, and prove the analogue of `ren_minst`: `subst τ (minst D Tas Tms i) = minst D' Tas' Tms' (up |Tms| (up |D| σ) i)`.
-  - Argument subtyping: for an argument that was `TVar x` and became `∃Δ'.N`, the new body `N` (placed) is a subtype of `τ` of the old body by SE-Pack, packing `Δ'`'s opened variables back. Otherwise the new body equals `τ` of the old one.
-  - Sift selects the same arguments: substitution by `up |Dm| ...` changes neither the occurrence nor the variance of the method's own variables. This is the substitution analogue of `var_occurs_ren`; it also needs "a variable that doesn't occur has variance *".
-  - Match, first two premises: like `matches_ren`.
-  - Match, third premise: if the argument body `R` is a class type, `sub_subst` in the empty context carries `R ≺: ...` across. If `R` is a variable, it is a variable of `G`, because argument types live in `G`. The declared argument type is then a receiver-scope variable, never one of the method's own: sift drops an argument whose declared type is a bare method variable, since that variable is covariant there. After substitution, either both sides are the same variable (SD-X) or both are the class type `N`. In the second case, instantiate `Δ'` with its placed opened variables and use reflexivity of ≺: (SD-Var, which needs the arity from `σ x`'s well-formedness).
-  - The result type is exactly `subst τ` of the old one, so its subtyping premise is reflexivity.
-- `smorph` for `τ` needs `lookup` in `out D' Tas'` expressed through `lookup` in `out D Tas`, the substitution analogue of `gren_out` and `rmorph_groups`.
+- `subst_place_arg`, `minst_subst`: τ commutes with placing an argument's types and with T-Invk's `minst`, so the new result type is exactly τ of the old one.
+- `arg_sub`: an argument's new body is τ of its old body, except when the argument had type ∃∅.y and `σ y` is ∃Δ.N; then SE-Pack packs Δ's opened variables back.
+- `smorph_otau`: τ keeps variables within their bounds, through `lookup_out_arg` and `lookup_out_ge` (lookup in `out D Tas ++ G`).
+- `ok_pg_subst`: the new output context is well formed, one argument group at a time.
+- `matches_subst`: sift keeps the same pairs (`keep_subst`), and match's ≺: premise moves across, by SD-X or SD-Var's reflexivity for an argument of type ∃∅.y.
 
 ## Working on the proofs
 
@@ -52,13 +39,17 @@ Prove it by induction on the typing derivation. Each case needs Lemma 19 for its
       docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 \
         sh -c 'rocq makefile -f _CoqProject -o Makefile.rocq && make -f Makefile.rocq'
 
-  To see the goals at line N of a file, run its first N lines followed by `Show.` through `rocq repl -Q . VarJ` in the same image.
+  Once the dependencies are built, `rocq compile -Q . VarJ -w -register-all File.v` in the same image checks one file. To see the goals at line N of a file, run its first N lines followed by `Show.` through `rocq repl -Q . VarJ` in the same image.
 - Check assumptions with `Print Assumptions` on the main lemmas. Only `CT` should appear.
 - **A hidden implicit-type mismatch.** A range is `rng = list entry` with `entry = bnd * bnd`, and Rocq sometimes elaborates the same `length D` with type argument `entry` in one place and `bnd * bnd` in another. They print the same, but `lia`, `rewrite`, `replace`, `set` and `congruence` treat them as different. When one of those fails for no visible reason:
   - run `unfold rng, entry, bnd in *` before `lia` or `congruence`;
   - use `apply` or `exact`, which compare up to conversion, instead of `rewrite`;
   - state the index through a lemma's own terms, for example `replace x with (length D + (x - length D)) in H by lia` followed by `rewrite lookup_there in H`, rather than `lookup_ge` with a side condition.
 - Lemmas inside a `Section` with hypotheses (`Hsc` and the other class-table facts) take those hypotheses as their first arguments afterwards, but only the ones the proof actually used. If an application fails with "expected type super_closed", add or drop that argument.
+  - a `destruct` or `match` can miss the hypothesis's copy of a term, for the same reason; capture the implicit argument too, as in `match type of H with context [@nth_error ?A ?L j] => destruct (@nth_error A L j) ... end`.
+- `cbn` with no list of constants unfolds `x <? n` into a `match`, which `ltb_split` no longer sees; give `cbn` the constants to unfold, such as `cbn [option_map]`. `cbn [glen grp]` doesn't reduce `glen (TEx D C Ts)`; use `change (glen (TEx D C Ts)) with (length D)`. `cbn [skipn] in *` also rewrites induction hypotheses, and reduces `skipn` further than wanted; use `change (skipn (S (S i)) (T :: Ts)) with (skipn (S i) Ts)`.
+- A section's `Let` is a constant that lemmas from outside the section don't match until it's unfolded. For shorthand that must match other lemmas syntactically, use `Local Abbreviation` (as in `Section Invk` of `TypingSubst.v`).
+- `rewrite !(lemma _ f)` fixes the lemma's remaining arguments at the first rewrite; to rewrite two instances, give each one explicitly.
 - Write nested premises so Rocq's induction principle sees them: a premise like `exists U, ftype ... /\ typing ...` gets no induction hypothesis, so name the list instead (as T-New does) and put each judgment in its own `forall ... ->` premise.
 - `repeat split` also splits definitions that unfold to conjunctions, such as `smorph`. Split only as far as you mean to.
 - Commit and push only when the user asks.

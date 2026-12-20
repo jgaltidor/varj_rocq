@@ -25,6 +25,7 @@ Definition transform (v w : variance) : variance :=
   | Contra, Contra => Co
   | Contra, _ => w
   | Bi, _ => Bi
+  | Inv, Bi => Bi
   | Inv, _ => Inv
   end.
 
@@ -41,7 +42,10 @@ Definition meet (v w : variance) : variance :=
   | _, _ => Inv
   end.
 
-(** The transform table, checked entry by entry against the dissertation. *)
+(** The transform table, checked entry by entry against the dissertation.
+    One entry differs: the dissertation's figure gives o ⊗ * = o, and we
+    take o ⊗ * = *, so that var(X; T) = * whenever X doesn't occur in T
+    (deviation 8 in [docs/rules.md]). *)
 Example transform_table :
   map (fun '(v, w) => transform v w)
       [(Co, Co); (Contra, Co); (Bi, Co); (Inv, Co);
@@ -50,7 +54,7 @@ Example transform_table :
        (Co, Inv); (Contra, Inv); (Bi, Inv); (Inv, Inv)]
   = [Co; Contra; Bi; Inv;
      Contra; Co; Bi; Inv;
-     Bi; Bi; Bi; Inv;
+     Bi; Bi; Bi; Bi;
      Inv; Inv; Bi; Inv].
 Proof. reflexivity. Qed.
 

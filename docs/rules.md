@@ -17,7 +17,7 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 |---|---|---|
 | Syntax: e, v, P, T, B, Δ, Q, M | `exp`, `value`, `ptyp`, `typ`, `bnd`, `rng`, `classdef`, `mdef` | `Syntax.v`, `ClassTable.v` |
 | CT, VT | `CT` (a `Parameter`), `VT` | `ClassTable.v` |
-| ⊗, ⊓, ≤, ¬ | `transform`, `meet`, `vle`, `neg` | `Variance.v` |
+| ⊗, ⊓, ≤, ¬ | `transform` (see deviation 8), `meet`, `vle`, `neg` | `Variance.v` |
 | Var-XX, Var-XY, Var-N, Var-T, Var-R | `var_t` (one case per rule) | `Variance.v` |
 | Var-B | `var_b` | `Variance.v` |
 | var(X; Δ) for a method's range | `var_rng` | `Variance.v` |
@@ -61,6 +61,7 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 5. **Arity premises.** Lookup rules, SD-Super, SD-Var and W-N require the type arguments' count to match the class's parameters. The paper leaves this implicit.
 6. **Match's T̄' is chosen per argument.** The paper writes one sequence T̄' for all of X̄; since each Uᵢ = ∃Δᵢ.R'ᵢ binds its own Δᵢ, `matches` chooses an instantiation for each argument separately. This is the same condition.
 7. **R-Invk's arguments are values, each with its runtime type ∃∅.C<T̄>** (`rtype`). The paper's figure writes v̄ = new N̄(v̄''), which says the same.
+8. **o ⊗ * = \*.** The dissertation's transform table (Figure "Variance transform operator") gives o ⊗ * = o; `transform` takes o ⊗ * = \*, so that var(X; T) = \* whenever X doesn't occur in T. With the paper's entry, var(X; List<String>) = o for an invariant List, so W-Cls would reject `class F<+X> { List<String> f; }`, whose field doesn't mention X; and sift isn't preserved by substitution (gap 6 in `docs/references.md`). The author confirmed that var(X; T) = \* when X is absent from T. The other fifteen entries are the paper's.
 
 ## Open questions for review
 
