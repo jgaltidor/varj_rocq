@@ -21,13 +21,17 @@
   "remoteEnv": {
     "PATH": "/home/rocq/.opam/4.14.2+flambda/bin:${containerEnv:PATH}:/home/rocq/.local/bin"
   },
-  // Run side by side, so either can fail alone. `make clean` first, because
-  // .vo files compiled by another Rocq build (the plain rocq/rocq-prover
-  // image, or a local install) can't be loaded by this one.
+  // Run side by side, so either can fail alone.
   "postCreateCommand": {
     "claude": "curl -fsSL https://claude.ai/install.sh | bash",
-    "compile": "make clean && make"
+    "compile": "make"
   },
+  // Each time VS Code connects, also to a container that already exists:
+  // the folder is shared with the host, so a build there (or in the plain
+  // rocq/rocq-prover image) may have replaced the compiled files with ones
+  // this Rocq can't load. `make` notices and rebuilds (see Makefile); when
+  // nothing changed it does nothing.
+  "postAttachCommand": "make",
   "customizations": {
     "vscode": {
       "extensions": ["rocq-prover.vsrocq", "anthropic.claude-code"]

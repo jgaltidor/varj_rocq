@@ -21,14 +21,34 @@ verify: check
 
 clean: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq cleanall
-	rm -f Makefile.rocq Makefile.rocq.conf
+	rm -f Makefile.rocq Makefile.rocq.conf .rocq-build
 
-Makefile.rocq: _CoqProject
+# Compiled files can be loaded only by the Rocq build that made them: a local
+# install, the rocq/rocq-prover image and the devcontainer (whose VsRocq
+# server rebuilds Rocq) differ, even at the same version, and all of them
+# can build this same folder. .rocq-build identifies the build that made the
+# compiled files (system, and checksums of `rocq` and of its Prelude.vo); if
+# `rocq` is now another one, clean first.
+ROCQ_BUILD := $(shell r=$$(command -v rocq) && { uname -sm; cksum < "$$r"; cksum < "$$(rocq -where)/theories/Init/Prelude.vo"; } 2>/dev/null)
+
+.rocq-build: FORCE
+	@if [ -n "$(ROCQ_BUILD)" ] && [ "$$(cat $@ 2>/dev/null)" != "$(ROCQ_BUILD)" ]; then \
+	  if [ -f Makefile.rocq ]; then \
+	    echo "make: the compiled files may come from another Rocq build; cleaning them first"; \
+	    $(MAKE) -s -f Makefile.rocq cleanall; \
+	  fi; \
+	  rm -f Makefile.rocq Makefile.rocq.conf; \
+	  echo "$(ROCQ_BUILD)" > $@; \
+	fi
+
+Makefile.rocq: _CoqProject .rocq-build
 	rocq makefile -f _CoqProject -o Makefile.rocq
 
 _CoqProject Makefile: ;
 
+FORCE:
+
 %: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq $@
 
-.PHONY: all check example verify clean
+.PHONY: all check example verify clean FORCE

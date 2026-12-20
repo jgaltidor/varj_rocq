@@ -182,7 +182,8 @@ file.
 
    Then, at the first step, make sure they can see the state before you
    explain anything: move their cursor to just after it (section 3), ask
-   them to press → (in Continuous mode, just to look), quote the state they
+   them to press → (in Continuous mode, just to look) in a bold line of its
+   own, as in section 3, quote the state they
    should see, and end your message there: don't explain the step yet.
    Explain it in your next reply, once they confirm that the **Rocq Goals**
    tab appeared and shows that state. If it didn't, help them first (focus
@@ -202,10 +203,14 @@ For each step, usually one tactic line (group trivial ones, such as a run of
   of the command) and COLUMN is just past the period that ends the command,
   usually the line's length plus one (before any comment that follows it),
   so **Interpret to point** checks exactly through this step (it checks up
-  to the last command before the cursor). Then say what to press: "press →
-  at the top right (or Alt+→)". In Continuous mode, skip this: the panel
-  follows the cursor, so the jump alone shows the state (if they moved the
-  cursor themselves, it shows the state there). If they're following along
+  to the last command before the cursor). Then say what to press, on a
+  line of its own and in bold, so it doesn't get lost in the explanation,
+  near the top of the step (right after the tactic line, before the states),
+  so they can press it and watch the panel while they read:
+  "**Press → (Interpret to point) at the top right of the editor** (or
+  Alt+→)", with the key for their computer. In Continuous mode, skip this:
+  the panel follows the cursor, so the jump alone shows the state (if they
+  moved the cursor themselves, it shows the state there). If they're following along
   one step at a time, ↓ **Step Forward** does the same. Without `code`, give
   the line number and say "click just after the period on line N" (Ctrl+G
   goes to a line). Point at what to look at in the panel: the new

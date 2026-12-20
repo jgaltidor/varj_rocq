@@ -6,7 +6,7 @@ This guide gets you from a fresh clone to stepping through proofs and adding you
 
 Pick one of these options.
 
-**VS Code devcontainer (recommended).** Install Docker and the VS Code *Dev Containers* extension. Open the repository folder and run **Dev Containers: Reopen in Container**. The first build takes a few minutes, longer on Apple Silicon, where the amd64 image runs under emulation. You get Rocq 9.2, the VsRocq extension with its language server, and Claude Code (see step 4). When the container is created, it compiles every file, so the proofs open ready to step through.
+**VS Code devcontainer (recommended).** Install Docker and the VS Code *Dev Containers* extension. Open the repository folder and run **Dev Containers: Reopen in Container**. The first build takes a few minutes, longer on Apple Silicon, where the amd64 image runs under emulation. You get Rocq 9.2, the VsRocq extension with its language server, and Claude Code (see step 4). Each time VS Code connects to the container, it runs `make`, so the proofs open ready to step through. That includes after you build on your own machine: `make` notices compiled files that this Rocq can't load and rebuilds them.
 
 **Docker only.** No setup beyond Docker:
 

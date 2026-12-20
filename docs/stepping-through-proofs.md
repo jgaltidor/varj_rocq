@@ -159,7 +159,9 @@ is Manual, `1` is Continuous). VsRocq's README has
   `rocq/rocq-prover:9.2` image (the `docker run ... make` command in the
   README) or a Rocq outside the container. Installing VsRocq's server
   rebuilds Rocq in the devcontainer, so the two can't load each other's
-  files. Run `make clean && make` in the container's terminal.
+  files. Run `make` in the container's terminal: it notices and rebuilds
+  them. (The container runs it each time VS Code connects, so this happens
+  only after a build elsewhere while the window was open.)
 * **No goals panel**: it opens at the first step, so click in the `.v` file
   and press → (or ↓) first. (**Rocq: Display Proof View** in the Command
   Palette does nothing before the first step.) If VsRocq says it can't
@@ -179,8 +181,9 @@ make        # compile every file, as the devcontainer does
 ```
 
 `.vo` files compiled by one Rocq build can't be loaded by another, and the
-devcontainer works on this same folder, so whenever you switch between your
-own Rocq and the container's, run `make clean && make` first.
+devcontainer works on this same folder. `make` keeps track of which Rocq
+compiled them, and rebuilds everything when you switch between your own
+Rocq and the container's, so run `make` before stepping through a proof.
 
 Then pick an editor:
 
