@@ -18,6 +18,8 @@ VarJ is a core calculus for Java-like generics that combines the two ways mainst
 - **Definition-site variance**: a type parameter is declared covariant or contravariant once, where the class is defined. Scala writes `class Source[+X]` and `class Sink[-X]`; C# writes `out` and `in` on the type parameters of interfaces and delegates, as in `IEnumerable<out T>` and `IComparer<in T>`.
 - **Use-site variance**: each use of a type says how it varies. Java does this with wildcards, as in `List<? extends Number>`, which VarJ models as existential types.
 
+Variance makes generic code more reusable: it adds subtyping between instantiations of a generic type, so existing code accepts more inputs. A method written for a `Source<Animal>` also accepts a `Source<Dog>` when `Source` is covariant, with no copy of the method and no cast. The extra subtyping is only useful if it is safe, and that is what the [soundness proof](#soundness) here establishes.
+
 Java has only use-site variance and C# only definition-site variance. Scala and Kotlin have both: Scala's wildcard types (`List[_ <: Number]`) and Kotlin's type projections (`MutableList<out Number>`) are use-site variance. VarJ adds definition-site variance to Java's wildcards, and the soundness proof covers the two together. VarJ defines the combination precisely, with every rule written out, and this repository proves it sound in Rocq with definition-site variance, wildcards and wildcard capture all at once. VarJ was introduced in:
 
 > [John Altidor](https://jgaltidor.github.io/), [Christoph Reichenbach](https://creichen.net/), and [Yannis Smaragdakis](https://yanniss.github.io/). [*Java Wildcards Meet Definition-Site Variance.*](https://doi.org/10.1007/978-3-642-31057-7_23) ECOOP 2012, LNCS 7313, pp. 509–534.
