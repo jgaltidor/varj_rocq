@@ -78,6 +78,8 @@ Everything else in the two tables below is not started in the main build.
 - Substitution preserves them (`sub_subst`, Diss Lemma 25, including SE-Pack).
 - Renaming preserves well-formedness (`ok_ren`, `ok_ctx_ren`, `WellformFacts.v`).
 - Renaming preserves typing (`typing_ren`, TameFJ Lemma 11, `TypingFacts.v`), for all five typing rules, including sift and match.
+- ub refines subtyping (`ubound_st`, TameFJ Lemma 17, `UBound.v`), stated backward: given ub(T'), it finds ub(T) with ub(T) ⊏: ub(T').
+- Substitution preserves typing (TameFJ Lemma 21) is restated for gap 5 (`typing_subst` in `TypingSubst.v`), but not yet proved.
 
 Each lemma takes as hypotheses four facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`). They will be proved from `CT_ok`. `trial/debruijn/` holds the earlier trial of the encoding.
 
@@ -169,7 +171,7 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 2. **Transitivity of ≺: (Diss Lemma 22)** is only cited, not proved.
 3. **Diss Lemma 27's statement had a typo:** [U/X]U for [T/X]U. It's now fixed in the dissertation source and the published PDF.
 4. **SD-X under substitution.** The substitution lemma (Diss 25) skips rule SD-X (X ≺: X): substituting a type T for X gives T ≺: T, and T is an existential type, which ≺: doesn't relate. The trial leaves SD-X out of ≺:, since no derivation of N ≺: N' uses it. The one rule that does need it, `match`, will have to treat a type variable separately.
-5. **Substitution preserves typing (TameFJ Lemma 21), T-Invk case, step 15.** The proof rewrites [T/X]∃∅.R as ∃∅.[T/X]R. When R is the variable X itself, [T/X]X = T = ∃Δ.N, so the argument's type gains a non-empty group Δ. Typing the substituted method call then opens Δ too, and the output context is larger than [T/X]Δ'', so the lemma is false as stated. Renaming avoids this, since it maps variables to variables. The statement needs reformulating: the output context of the substituted expression extends the substituted one, related by a renaming. Subject reduction only needs the case with an empty output context, which T-Subs gives.
+5. **Substitution preserves typing (TameFJ Lemma 21), T-Invk case, step 15.** The proof rewrites [T/X]∃∅.R as ∃∅.[T/X]R. When R is the variable X itself, [T/X]X = T = ∃Δ.N, so the argument's type gains a non-empty group Δ. Typing the substituted method call then opens Δ too, and the output context is larger than [T/X]Δ'', so the lemma is false as stated. Renaming avoids this, since it maps variables to variables. The restated lemma (`typing_subst` in `theories/TypingSubst.v`) lets the output context change: the substituted expression types to some T' with output Δ''', and a substitution τ from the old output's scope to the new one, agreeing with the original substitution outside it and keeping variables within their bounds, gives Δ''' ⊢ T' <: τ(T). Derivations with an empty output context end in T-Var, T-New or T-Subs, which substitution preserves exactly, so for them T' is the substituted type itself. That is the case subject reduction uses, since method bodies are typed with an empty output context.
 
 ### The `match` gap in TameFJ's subject reduction proof
 

@@ -30,8 +30,9 @@ Fixpoint size (Ds : list rng) : nat :=
 (** ** The subtyping relations
 
     [sd] is definition-site subtyping ≺: on class types (SD-Super, SD-Var).
-    [vsub G v T U] is v(T, U).  [se] is existential subtyping ⊏:, and [st]
-    is subtyping <:.  Bounds are [bnd]s, so ⊥ ([None]) can appear on either
+    [vsub G v T U] is v(T, U).  SD-Var applies to Object too, whose VT is
+    empty, so N ≺: N holds for every class type N of the right arity.
+    [se] is existential subtyping ⊏:, and [st] is subtyping <:.  Bounds are [bnd]s, so ⊥ ([None]) can appear on either
     side.
 
     Rule SD-X (X ≺: X) is not part of [sd]: substituting a type for X turns
@@ -46,9 +47,8 @@ Inductive sd : ctx -> ntyp -> ntyp -> Prop :=
     length Ts = length (cparams cd) ->
     sd G (nsubst (inst Ts) (csuper cd)) (D, Us) ->
     sd G (C, Ts) (D, Us)
-| SD_Var G C Ts Us cd :
-    CT C = Some cd ->
-    length Ts = length (cparams cd) -> length Us = length (cparams cd) ->
+| SD_Var G C Ts Us :
+    length Ts = length (VT C) -> length Us = length (VT C) ->
     (forall i v T U, nth_error (VT C) i = Some v ->
        nth_error Ts i = Some T -> nth_error Us i = Some U -> vsub G v T U) ->
     sd G (C, Ts) (C, Us)

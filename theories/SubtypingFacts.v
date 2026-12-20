@@ -149,8 +149,8 @@ Proof.
     intros t Hin; symmetry; apply ren_inst_closed with (n := length (cparams cd)); auto.
     eapply closed_super; eauto; rewrite Hs; exact Hin.
   - (* SD_Var *)
-    intros G C Ts Us cd HC HTs HUs _ IH G' ξ Hr; simpl.
-    apply SD_Var with cd; auto; try (rewrite length_map; auto).
+    intros G C Ts Us HTs HUs _ IH G' ξ Hr; simpl.
+    apply SD_Var; auto; try (rewrite length_map; auto).
     intros i v T U Hv HT HU.
     apply nth_error_map_inv in HT as [T0 [HT ->]].
     apply nth_error_map_inv in HU as [U0 [HU ->]].
@@ -259,8 +259,8 @@ Proof.
     intros t Hin; symmetry; apply subst_inst_closed with (n := length (cparams cd)); auto.
     eapply closed_super; eauto; rewrite Hs; exact Hin.
   - (* SD_Var *)
-    intros G C Ts Us cd HC HTs HUs _ IH G' σ Hm; simpl.
-    apply SD_Var with cd; auto; try (rewrite length_map; auto).
+    intros G C Ts Us HTs HUs _ IH G' σ Hm; simpl.
+    apply SD_Var; auto; try (rewrite length_map; auto).
     intros i v T U Hv HT HU.
     apply nth_error_map_inv in HT as [T0 [HT ->]].
     apply nth_error_map_inv in HU as [U0 [HU ->]].
