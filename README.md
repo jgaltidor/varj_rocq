@@ -9,7 +9,7 @@ A mechanization of **VarJ** in the [Rocq Prover](https://rocq-prover.org/) (form
 >
 > 1. Clone this repository, open it in VS Code and choose **Reopen in Container** (you need Docker and the Dev Containers extension).
 > 2. Open Claude: click the Claude button in VS Code (the Claude Code panel), or run `claude` in VS Code's terminal.
-> 3. Type `/walkthrough value_new_cons`, or just `/walkthrough` to choose.
+> 3. Type `/walkthrough` and Claude asks what you'd like to see, or name a result: `/walkthrough soundness`, `/walkthrough inversion`.
 >
 > The [quick start](QUICKSTART.md#walkthrough) has the details.
 
