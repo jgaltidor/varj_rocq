@@ -41,7 +41,7 @@ The development defines the full language (syntax, variance, subtyping, well-for
 
 The theorems cover all of VarJ: definition-site variance, Java wildcards and wildcard capture.
 
-The part of the proof that is about variance shows that the subtyping variance allows is safe: a subtype supports every operation its supertype supports, which in VarJ means reading a field, calling a method and being passed as an argument ([Figure 7.1](https://jgaltidor.github.io/dissertation.pdf#page=103) in Chapter 7 of the dissertation, p. 88). [The variance soundness argument](docs/references.md#dissertation-chapter-7-variance-soundness) explains it and names the lemmas that prove it, `sd_ftype` and `sd_mtype`, from subtype lifting (`lift_ok`).
+The part of the proof that is about variance shows that the subtyping variance allows is safe: a subtype supports every operation its supertype supports, which in VarJ means reading a field, calling a method and being passed as an argument ([Figure 7.1](https://jgaltidor.github.io/dissertation.pdf#page=103) in Chapter 7 of the dissertation, page 103 of the PDF, printed page 88). [The variance soundness argument](docs/references.md#dissertation-chapter-7-variance-soundness) explains it and names the lemmas that prove it, `sd_ftype` and `sd_mtype`, from subtype lifting (`lift_ok`).
 
 The theorems hold for every well-formed class table, and nothing is `Admitted`. [What the theorems assume](#what-the-theorems-assume) explains how Rocq states this, and how `make check` and `make example` confirm it.
 
