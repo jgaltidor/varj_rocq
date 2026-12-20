@@ -65,8 +65,6 @@ verify: VarJ's soundness proof checks out: progress_holds and
         table; the class table CT is the only axiom.
 ```
 
-The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's [dissertation](https://jgaltidor.github.io/dissertation.pdf). Along the way, the mechanization found problems in those proofs, which shows the value of mechanizing a calculus even when detailed hand proofs exist, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
-
 ## Documentation
 
 - [Quick start](QUICKSTART.md): set up, build, and take a tour of the files.
@@ -124,6 +122,10 @@ The files are in `theories/`, in dependency order:
 ## What the theorems assume
 
 The class table is a parameter, as in Featherweight Java: the theorems hold for every well-formed class table. They're stated for an arbitrary class table `CT` and require only that it is well formed (`CT_ok`); since the proofs can't look inside `CT`, they apply to any table that satisfies `CT_ok`. In Rocq, the arbitrary table is declared with `Parameter CT`, which makes it the development's one axiom. Nothing is `Admitted`, and `make check` confirms that no lemma depends on anything else. As a sanity check that `CT_ok` isn't too strict for real classes to satisfy (which would make the theorems hold only for an empty table), `make example` plugs in a [small class table](examples/README.md) with a covariant class, a field and a method, proves it well formed, and checks that the theorems then hold with no axioms at all.
+
+## What mechanizing VarJ found
+
+The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the dissertation. Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. This shows the value of mechanizing a calculus even when detailed hand proofs exist. [What mechanizing VarJ found](docs/findings.md) describes the problems, the adjustments and the lessons learned.
 
 ## History
 
