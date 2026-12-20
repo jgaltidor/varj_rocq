@@ -48,7 +48,72 @@ Most differences come from representation and change nothing in substance. [`rul
 - **Lookup functions are relations**, so "undefined" means "no derivation".
 - **Match chooses its instantiation per argument** (deviation 6) and **R-Invk's arguments are values with their runtime types** (deviation 7). Both are restatements.
 
-Only deviations 8–10 change which programs type check or run. Each closes one of the gaps above.
+Only deviations 8–10 change which programs type check or run. Each closes one of the gaps above, and the next section shows them as rules.
+
+## The three rule changes
+
+Each rule is shown in the dissertation's notation, with the change **boxed**. The Rocq definitions are cited by name.
+
+### The transform table (deviation 8, gap 6)
+
+v ⊗ w is the variance of X in C⟨E⟩ when C's parameter has variance v and E has variance w in X. One entry changes, the bottom-right one in the table below (`transform` in `theories/Variance.v`):
+
+```math
+\begin{array}{c|cccc}
+v \otimes w & w = + & w = - & w = * & w = o \\ \hline
+v = + & + & - & * & o \\
+v = - & - & + & * & o \\
+v = * & * & * & * & * \\
+v = o & o & o & \boxed{*} & o
+\end{array}
+```
+
+The dissertation has o ⊗ * = o. With *, a variable that doesn't occur in a type has variance * in it.
+
+### Sift (deviation 9, gap 7)
+
+Sift picks the arguments from which a method's type arguments Ȳ are inferred. The paper's Sift-Add keeps the pair (R, U) when each Y that occurs in U is invariant in U:
+
+```math
+\frac{\overline{Y} \cap \mathit{fv}(U) = \overline{X}
+      \qquad \boxed{\mathit{var}(\overline{X}; U) = \overline{o}}
+      \qquad \mathit{sift}(\overline{R}; \overline{U}; \overline{Y}) = (\overline{R'}; \overline{U'})}
+     {\mathit{sift}((R, \overline{R}); (U, \overline{U}); \overline{Y}) = ((R, \overline{R'}); (U, \overline{U'}))}
+\;\textsf{(Sift-Add, paper)}
+```
+
+The Rocq version keeps it when each such Y is *pinned*: a type argument of U's class, at a parameter the class declares invariant (`keep` and `pinned` in `theories/Typing.v`):
+
+```math
+\frac{\overline{Y} \cap \mathit{fv}(U) = \overline{X}
+      \qquad \boxed{\forall X \in \overline{X}.\ \exists k.\ U = \exists\Delta.C\langle\overline{T}\rangle,\ T_k = X,\ \mathit{VT}(C)_k = o}
+      \qquad \mathit{sift}(\overline{R}; \overline{U}; \overline{Y}) = (\overline{R'}; \overline{U'})}
+     {\mathit{sift}((R, \overline{R}); (U, \overline{U}); \overline{Y}) = ((R, \overline{R'}); (U, \overline{U'}))}
+\;\textsf{(Sift-Add, Rocq)}
+```
+
+Sift-Skip changes the same way: it drops the pair when some X in it is not pinned. The difference shows with a class C⟨+X₁, −X₂⟩: var(Y; C⟨Y, Y⟩) = + ⊓ − = o, so the paper keeps the pair, but Y is not pinned, so Rocq drops it.
+
+### R-Invk (deviation 10, gap 8)
+
+R-Invk calls a method on a value. It gains one premise: the type arguments T̄ it infers or is given must be well formed (`R_Invk` in `theories/Reduction.v`):
+
+```math
+\frac{\begin{array}{c}
+        v = \mathsf{new}\ N(\overline{v'}) \qquad
+        \overline{v = \mathsf{new}\ N(\overline{v''})} \qquad
+        \mathit{mbody}(m; N) = (\overline{x}).\, e_0 \\
+        \mathit{mtype}(m; N) = \langle \overline{Y \to [B_L\text{-}B_U]} \rangle\, \overline{U} \to U \\
+        \mathit{sift}(\overline{N}; \overline{U}; \overline{Y}) = (\overline{N'}; \overline{U'}) \qquad
+        \mathit{match}(\overline{N'}; \overline{U'}; \overline{P}; \overline{Y}; \overline{T}) \qquad
+        \boxed{\emptyset \vdash \overline{T}\ \mathsf{OK}}
+      \end{array}}
+     {v.\langle \overline{P} \rangle m(\overline{v}) \longrightarrow
+      [\overline{v/x}, v/\mathsf{this}, \overline{T/Y}]\, e_0}
+\;\textsf{(R-Invk)}
+```
+
+Without the boxed premise, this is the paper's rule.
 
 ## Lessons learned
 

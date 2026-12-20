@@ -51,6 +51,8 @@ The rewrite in `theories/` transcribes the rule figures of the dissertation's Va
 
 ## Deviations from the paper
 
+Deviations 8–10 change which programs type check or run; [`findings.md`](findings.md#the-three-rule-changes) shows each as a rule, next to the paper's.
+
 1. **W-Rng's subtyping premises use a masked context.** The paper adds a range's variables one at a time and checks each variable's ub(B_L) ⊏: ub(B_U) and B_L <: B_U in the context before that variable, though the bounds may mention it (F-bounds). With de Bruijn indices a range is one group and can't be split, so for entry i, `mask i D` keeps the entries before i and gives each later variable X_j the bounds [⊥-X_j]. Those add nothing (⊥ <: X_j and X_j <: X_j hold anyway) and leave ub(X_j) undefined, as for a variable outside the paper's context, so this is the paper's check. An earlier version checked every entry with the whole range in scope; that broke the proof of TameFJ's Lemma 19.
 2. **ub(⊥) = ⊥.** The paper defines ub_Δ only on types, so W-Rng's premise ub(B_L) ⊏: ub(B_U) would be undefined for the common lower bound ⊥. `ubound` adds `UB_Bot`.
 3. **SD-X is not a rule of ≺: on class types** (gap 4 in `docs/references.md`). `sd` relates class types only. Match, the one rule that applies ≺: to a type variable, uses `sdr`, which adds X ≺: X.
