@@ -97,12 +97,12 @@ Inductive typing : ctx -> list typ -> exp -> typ -> list rng -> Prop :=
 | T_Var G Γ n T :
     nth_error Γ n = Some T ->
     typing G Γ (EVar n) T []
-| T_New G Γ C Ts fs es :
+| T_New G Γ C Ts fs Us es :
     ok_t G (TEx [] C Ts) ->
     fields C fs ->
-    length es = length fs ->
-    (forall i f e, nth_error fs i = Some f -> nth_error es i = Some e ->
-       exists U, ftype f (C, Ts) U /\ typing G Γ e U []) ->
+    length Us = length fs -> length es = length fs ->
+    (forall i f U, nth_error fs i = Some f -> nth_error Us i = Some U -> ftype f (C, Ts) U) ->
+    (forall i e U, nth_error es i = Some e -> nth_error Us i = Some U -> typing G Γ e U []) ->
     typing G Γ (ENew C Ts es) (TEx [] C Ts) []
 | T_Field G Γ e f D C Ts T :
     typing G Γ e (TEx D C Ts) [] ->

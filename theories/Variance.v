@@ -65,40 +65,41 @@ Proof. intros [] [] []; reflexivity. Qed.
     [t]'s scope.  Under an existential's group of [n] variables, the same
     variable is index [x + n]. *)
 
+(** var(X; B) for a bound, given var(X; ·) on types: Var-B gives
+    var(X; ⊥) = *. *)
+Definition vb (f : typ -> variance) (b : bnd) : variance :=
+  match b with Some t => f t | None => Bi end.
+
+(** One entry X→[B_L-B_U] of Var-R: (- ⊗ var(X; B_L)) ⊓ (+ ⊗ var(X; B_U)). *)
+Definition evar (f : typ -> variance) (e : entry) : variance :=
+  meet (transform Contra (vb f (fst e))) (transform Co (vb f (snd e))).
+
+(** ⊓ of a list; the meet of nothing is *, the top. *)
+Definition meets (vs : list variance) : variance := fold_right meet Bi vs.
+
+(** Var-N's ⊓ᵢ (vᵢ ⊗ wᵢ). *)
+Fixpoint zipvar (vs ws : list variance) : variance :=
+  match vs, ws with
+  | v :: vs', w :: ws' => meet (transform v w) (zipvar vs' ws')
+  | _, _ => Bi
+  end.
+
 Fixpoint var_t (x : nat) (t : typ) {struct t} : variance :=
   match t with
   | TVar y => if Nat.eqb x y then Co else Bi                    (* Var-XX, Var-XY *)
   | TEx D C Ts =>                                                (* Var-T *)
       let x' := x + length D in
-      meet
-        ((fix var_r (D : list entry) : variance :=              (* Var-R *)
-            match D with
-            | [] => Bi
-            | (l, u) :: D' =>
-                meet (meet (transform Contra
-                              (match l with Some t => var_t x' t | None => Bi end))
-                           (transform Co
-                              (match u with Some t => var_t x' t | None => Bi end)))
-                     (var_r D')
-            end) D)
-        ((fix var_n (vs : list variance) (Ts : list typ) {struct Ts} : variance :=
-            match vs, Ts with                                    (* Var-N *)
-            | v :: vs', T :: Ts' => meet (transform v (var_t x' T)) (var_n vs' Ts')
-            | _, _ => Bi
-            end) (VT C) Ts)
+      meet (meets (map (evar (var_t x')) D))                     (* Var-R *)
+           (zipvar (VT C) (map (var_t x') Ts))                   (* Var-N *)
   end.
 
-(** var(X; B); Var-B gives var(X; ⊥) = *. *)
-Definition var_b (x : nat) (b : bnd) : variance :=
-  match b with Some t => var_t x t | None => Bi end.
+Definition var_b (x : nat) (b : bnd) : variance := vb (var_t x) b.
 
 (** var(X; Δ) for a range [D] that is not under an existential, such as a
     method's type parameters.  Its bounds live in the scope of [D] itself,
     where [X] is index [x + length D]. *)
 Definition var_rng (x : nat) (D : rng) : variance :=
-  fold_right (fun e v => meet (meet (transform Contra (var_b (x + length D) (fst e)))
-                                    (transform Co (var_b (x + length D) (snd e)))) v)
-             Bi D.
+  meets (map (evar (var_t (x + length D))) D).
 
 (** mono(v̄X̄; φ) ≡ v̄ ≤ var(X̄; φ), for the group of variables X̄ that starts
     at index [k] of φ's scope. *)

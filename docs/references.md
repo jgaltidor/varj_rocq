@@ -73,10 +73,13 @@ The Rocq encoding differs from the papers in three ways that change how the proo
 
 Everything else in the two tables below is not started in the main build.
 
-`trial/debruijn/` holds a trial of the rewrite's encoding: de Bruijn indices with parallel substitution, independent of the files above. Its only assumptions are the class table and the fact that class bodies mention only their own type parameters. It proves:
-- Renaming preserves the three subtyping relations (`sub_ren`), which gives weakening (TameFJ Lemma 9) as `st_weaken`.
+`theories/` holds the rewrite: the full definitions (mapped rule by rule in `docs/rules.md`) and these lemmas, which assume only the class table:
+- Renaming preserves the three subtyping relations (`sub_ren`, `SubtypingFacts.v`), which gives weakening (TameFJ Lemma 9) as `st_weaken`.
 - Substitution preserves them (`sub_subst`, Diss Lemma 25, including SE-Pack).
-- Renaming preserves typing (`typing_ren`, TameFJ Lemma 11). This covers T-Var, T-Field, T-Subs, and T-Invk with explicit method type arguments.
+- Renaming preserves well-formedness (`ok_ren`, `ok_ctx_ren`, `WellformFacts.v`).
+- Renaming preserves typing (`typing_ren`, TameFJ Lemma 11, `TypingFacts.v`), for all five typing rules, including sift and match.
+
+Each lemma takes as hypotheses four facts about the class table: superclasses, parameter bounds, field types and method signatures mention only their own type parameters (`super_closed`, `params_closed`, `fields_closed`, `methods_closed`). They will be proved from `CT_ok`. `trial/debruijn/` holds the earlier trial of the encoding.
 
 ## TameFJ, Appendix A
 

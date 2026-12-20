@@ -40,15 +40,23 @@ with ok_n : ctx -> cname -> list typ -> Prop :=
 
 with ok_rng : ctx -> rng -> Prop :=
 | W_Rng G D :
+    (forall i l u, nth_error D i = Some (l, u) -> ok_b (D :: G) l) ->
+    (forall i l u, nth_error D i = Some (l, u) -> ok_b (D :: G) u) ->
     (forall i l u, nth_error D i = Some (l, u) ->
-       ok_b (D :: G) l /\ ok_b (D :: G) u /\
-       (exists L U, ubound (D :: G) l L /\ ubound (D :: G) u U /\ se (D :: G) L U) /\
-       st (D :: G) l u) ->
+       exists L U, ubound (D :: G) l L /\ ubound (D :: G) u U /\ se (D :: G) L U) ->
+    (forall i l u, nth_error D i = Some (l, u) -> st (D :: G) l u) ->
     ok_rng G D
 
 with ok_b : ctx -> bnd -> Prop :=
 | W_B G : ok_b G None
 | W_Some G T : ok_t G T -> ok_b G (Some T).
+
+Scheme ok_t_mut := Induction for ok_t Sort Prop
+with ok_n_mut := Induction for ok_n Sort Prop
+with ok_rng_mut := Induction for ok_rng Sort Prop
+with ok_b_mut := Induction for ok_b Sort Prop.
+
+Combined Scheme ok_mutind from ok_t_mut, ok_n_mut, ok_rng_mut, ok_b_mut.
 
 (** Δ ⊢ P ok; W-I makes ★ well formed. *)
 Definition ok_p (G : ctx) (P : ptyp) : Prop :=

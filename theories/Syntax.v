@@ -311,6 +311,9 @@ Definition pack (Ts : list typ) (k : nat) (i : nat) : typ :=
 Definition closed_at (n : nat) (t : typ) : Prop :=
   forall σ τ, (forall i, i < n -> σ i = τ i) -> subst σ t = subst τ t.
 
+Definition closed_b (n : nat) (b : bnd) : Prop :=
+  match b with None => True | Some t => closed_at n t end.
+
 Lemma subst_inst_closed n Ts t σ :
   length Ts = n -> closed_at n t ->
   subst σ (subst (inst Ts) t) = subst (inst (map (subst σ) Ts)) t.
@@ -347,14 +350,17 @@ Definition cons_n (Ts : list typ) (σ : nat -> typ) (i : nat) : typ :=
   if i <? length Ts then nth i Ts (TVar 0) else σ (i - length Ts).
 
 (** [occurs x t]: variable [x] is free in [t]. *)
+Definition ob (f : typ -> bool) (b : bnd) : bool :=
+  match b with Some t => f t | None => false end.
+
+Definition eocc (f : typ -> bool) (e : entry) : bool := orb (ob f (fst e)) (ob f (snd e)).
+
 Fixpoint occurs (x : nat) (t : typ) {struct t} : bool :=
   match t with
   | TVar y => Nat.eqb x y
   | TEx D C Ts =>
       let x' := x + length D in
-      orb (existsb (fun e => orb (match fst e with Some t => occurs x' t | None => false end)
-                                 (match snd e with Some t => occurs x' t | None => false end)) D)
-          (existsb (occurs x') Ts)
+      orb (existsb (eocc (occurs x')) D) (existsb (occurs x') Ts)
   end.
 
 (** ** Method type arguments
@@ -393,6 +399,15 @@ Fixpoint etsubst (σ : nat -> typ) (e : exp) : exp :=
   | EField e f => EField (etsubst σ e) f
   | EInvk e m Ps es => EInvk (etsubst σ e) m (map (pmap (subst σ)) Ps) (map (etsubst σ) es)
   | ENew C Ts es => ENew C (map (subst σ) Ts) (map (etsubst σ) es)
+  end.
+
+(** Renaming the type variables inside an expression. *)
+Fixpoint eren (ξ : nat -> nat) (e : exp) : exp :=
+  match e with
+  | EVar n => EVar n
+  | EField e f => EField (eren ξ e) f
+  | EInvk e m Ps es => EInvk (eren ξ e) m (map (pmap (ren ξ)) Ps) (map (eren ξ) es)
+  | ENew C Ts es => ENew C (map (ren ξ) Ts) (map (eren ξ) es)
   end.
 
 (** Substituting expressions for expression variables: variable [i] becomes
