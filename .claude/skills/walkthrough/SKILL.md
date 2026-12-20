@@ -70,6 +70,7 @@ file.
    - "inversion": `inv_var`, `inv_new`, `inv_field`, `inv_invk` in
      `theories/Inversion.v`; start with `inv_field`;
    - "field inversion": `inv_field`;
+   - "variance transitivity": `vsub_trans` in `theories/MatchFacts.v`;
    - "transitivity" of ≺: or of variance: `sd_trans`, `vsub_trans` in
      `theories/MatchFacts.v`;
    - "method body", "method typing": `mbody_typing` in
