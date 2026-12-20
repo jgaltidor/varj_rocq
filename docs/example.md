@@ -1,6 +1,6 @@
 # What VarJ covers: examples
 
-VarJ contains all of TameFJ, so the soundness proof covers Java wildcards (`? extends`, `? super`, `?`), wildcard capture, and type and method type parameters with bounds, plus definition-site variance on top. The program below uses each of them. It's Java with VarJ's variance annotations (`+X`, `-X`), written in VarJ's Featherweight Java style: fields are immutable (so `set` returns a new `Cell`), each class implicitly has a constructor that takes all its fields in order, and a method body is a single `return`. It is an illustration, not a program checked in Rocq.
+VarJ contains all of TameFJ, so the soundness proof covers Java wildcards (`? extends`, `? super`, `?`), wildcard capture, and type and method type parameters with bounds, plus definition-site variance on top. The program below uses each of them. It's Java with VarJ's variance annotations (`+X`, `-X`, written as in Scala; C# writes `out X` and `in X`), written in VarJ's Featherweight Java style: fields are immutable (so `set` returns a new `Cell`), each class implicitly has a constructor that takes all its fields in order, and a method body is a single `return`. It is an illustration, not a program checked in Rocq.
 
 ```java
 class Animal extends Object { }
