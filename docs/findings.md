@@ -53,7 +53,7 @@ The others are in the dissertation's extension: gaps 2–4 in its lemmas, and ga
 Most differences come from representation and change nothing in substance. [`rules.md`](rules.md) has the complete list.
 
 - **Type variables are de Bruijn indices**, with parallel substitution. An existential type binds a whole group of variables at once, and a context is a list of such groups. The papers' freshness side conditions disappear.
-- **A range is checked as one group.** The paper adds a range's variables one at a time. Rocq checks each entry with the later variables masked, which amounts to the same check (deviation 1).
+- **A range is checked as one group.** The paper adds a range's variables one at a time. Rocq checks each entry with that variable and the later ones masked, which amounts to the same check (deviation 1).
 - **ub(⊥) = ⊥**, which W-Rng needs but the paper doesn't define (deviation 2).
 - **Lookup functions are relations**, so "undefined" means "no derivation".
 - **Match chooses its instantiation per argument** (deviation 6) and **R-Invk's arguments are values with their runtime types** (deviation 7). Both are restatements.

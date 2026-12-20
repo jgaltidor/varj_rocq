@@ -440,8 +440,8 @@ Section Tau.
 Variables (σ : nat -> typ) (D D' : rng) (Tas : list typ).
 Hypothesis HD : length D' = length D.
 
-Let Tas' := map (subst σ) Tas.
-Let τ := otau (length D) Tas Tas' σ.
+Local Abbreviation Tas' := (map (subst σ) Tas).
+Local Abbreviation τ := (otau (length D) Tas Tas' σ).
 
 (** An argument whose group keeps its size: its placed types map to the
     placed substituted types. *)
@@ -452,9 +452,9 @@ Proof.
   intros Hi Hg.
   assert (Hn : nth i Tas (TVar 0) = T) by (apply nth_error_nth; auto).
   assert (Hn' : nth i Tas' (TVar 0) = subst σ T)
-    by (apply nth_error_nth; unfold Tas'; rewrite nth_error_map, Hi; reflexivity).
-  assert (Hlen : length Tas = length Tas') by (unfold Tas'; rewrite length_map; auto).
-  unfold τ; rewrite subst_ren, ren_subst; apply subst_ext; intros x.
+    by (apply nth_error_nth; rewrite nth_error_map, Hi; reflexivity).
+  assert (Hlen : length Tas = length Tas') by (rewrite length_map; auto).
+  rewrite subst_ren, ren_subst; apply subst_ext; intros x.
   unfold place_arg; cbv zeta; rewrite Hn, Hn', Hg.
   destruct (lt_dec x (glen T)).
   - rewrite up_lt by auto; cbn [ren]; ltb_split; try lia.
@@ -473,7 +473,7 @@ Proof. intros; destruct b; simpl; f_equal; apply subst_place_arg; auto. Qed.
 Lemma otau_place_rcv z :
   subst τ (TVar (place_rcv D Tas z)) = ren (place_rcv D' Tas') (up (length D) σ z).
 Proof.
-  unfold τ; cbn [subst]; rewrite place_rcv_shift, otau_rcv.
+  cbn [subst]; rewrite place_rcv_shift, otau_rcv.
   apply ren_ext; intros; rewrite place_rcv_shift; reflexivity.
 Qed.
 
@@ -497,16 +497,16 @@ Lemma arg_sub G' i T :
      (Some (subst τ (ren (place_arg D Tas i) (body T)))).
 Proof.
   intros Hi.
-  assert (Hlen : length Tas = length Tas') by (unfold Tas'; rewrite length_map; auto).
+  assert (Hlen : length Tas = length Tas') by (rewrite length_map; auto).
   assert (Hi' : nth_error Tas' i = Some (subst σ T))
-    by (unfold Tas'; rewrite nth_error_map, Hi; reflexivity).
+    by (rewrite nth_error_map, Hi; reflexivity).
   assert (Hn' : nth i Tas' (TVar 0) = subst σ T) by (apply nth_error_nth; auto).
   destruct T as [y|Di C Vs].
   - assert (E : subst τ (ren (place_arg D Tas i) (body (TVar y))) =
                 ren (shift (osize D' Tas')) (σ y)).
     { cbn [body ren subst]; unfold place_arg; rewrite (nth_error_nth Tas i (TVar 0) Hi); cbv zeta.
       unfold glen; cbn [grp length]; destruct (Nat.ltb_spec y 0); [lia|].
-      unfold τ, osize; rewrite Nat.sub_0_r, otau_G, HD; reflexivity. }
+      unfold osize; rewrite Nat.sub_0_r, otau_G, HD; reflexivity. }
     rewrite E; cbn [subst] in Hi', Hn' |- *.
     destruct (σ y) as [z|Δ C Ws] eqn:Hσ.
     + cbn [body ren]; unfold place_arg; rewrite Hn'; cbv zeta; unfold glen; cbn [grp length].

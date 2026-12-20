@@ -31,8 +31,12 @@ jobs:
       - name: Let the container user write to the checkout
         run: chmod -R a+w .
 
+      # The build should produce no warnings, so fail on any.
       - name: Build and check assumptions
-        run: docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} make check
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} make check 2>&1 | tee build.log
+          if grep -q Warning build.log; then echo "::error::The build printed warnings"; exit 1; fi
 
       # The /walkthrough skill reads proof states from this script; make sure
       # it still prints them.

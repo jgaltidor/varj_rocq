@@ -203,9 +203,11 @@ of `value_new_cons`, on a copy), or proving a small lemma of their own
 * `docs/rules.md` lists where the encoding deviates from the paper's rules,
   and `docs/references.md` the gaps found in the paper proofs; cite them
   rather than the paper when a rule looks different.
-* The VarJ paper (Altidor, Reichenbach and Smaragdakis, ECOOP 2012) and
-  TameFJ (Cameron, Drossopoulou and Ernst, ECOOP 2008) aren't in this
-  repository (`scripts/fetch-references.sh` downloads them into the
-  gitignored `references/`). Don't quote their rules or lemmas from memory;
+* The papers aren't in this repository: VarJ (Altidor, Reichenbach and
+  Smaragdakis, ECOOP 2012), whose rules and proofs are in the author's
+  dissertation, TameFJ (Cameron, Drossopoulou and Ernst, ECOOP 2008) and
+  FJ. `scripts/fetch-references.sh` downloads the dissertation, TameFJ's
+  full version and FJ into the gitignored `references/`. Don't quote their
+  rules or lemmas from memory;
   the comments, `docs/rules.md` and `docs/references.md` are the source
   here.

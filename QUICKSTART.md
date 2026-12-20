@@ -84,4 +84,4 @@ Conventions to follow:
 
 ## 7. Before you push
 
-CI runs `make check` on Rocq 9.2 for every push to `main` and every pull request. The build should produce no warnings, so treat any new warning as something to fix.
+CI runs `make check` on Rocq 9.2 for every push to `main` and every pull request. The build should produce no warnings, and CI fails if it prints any.
