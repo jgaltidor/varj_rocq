@@ -56,7 +56,7 @@ Each rule is shown in the dissertation's notation, with the change **boxed**. Th
 
 ### The transform table (deviation 8, gap 6)
 
-v ⊗ w is the variance of X in C⟨E⟩ when C's parameter has variance v and E has variance w in X. One entry changes, the bottom-right one in the table below (`transform` in `theories/Variance.v`):
+v ⊗ w is the variance of X in `C<E>` when C's parameter has variance v and E has variance w in X. One entry changes, the bottom-right one in the table below (`transform` in `theories/Variance.v`):
 
 ```math
 \begin{array}{c|cccc}
@@ -86,13 +86,13 @@ The Rocq version keeps it when each such Y is *pinned*: a type argument of U's c
 
 ```math
 \frac{\overline{Y} \cap \mathit{fv}(U) = \overline{X}
-      \qquad \boxed{\forall X \in \overline{X}.\ \exists k.\ U = \exists\Delta.C\langle\overline{T}\rangle,\ T_k = X,\ \mathit{VT}(C)_k = o}
+      \qquad \boxed{\forall X \in \overline{X}.\ \exists k.\ U = \exists\Delta.C\texttt{<}\overline{T}\texttt{>},\ T_k = X,\ \mathit{VT}(C)_k = o}
       \qquad \mathit{sift}(\overline{R}; \overline{U}; \overline{Y}) = (\overline{R'}; \overline{U'})}
      {\mathit{sift}((R, \overline{R}); (U, \overline{U}); \overline{Y}) = ((R, \overline{R'}); (U, \overline{U'}))}
 \;\textsf{(Sift-Add, Rocq)}
 ```
 
-Sift-Skip changes the same way: it drops the pair when some X in it is not pinned. The difference shows with a class C⟨+X₁, −X₂⟩: var(Y; C⟨Y, Y⟩) = + ⊓ − = o, so the paper keeps the pair, but Y is not pinned, so Rocq drops it.
+Sift-Skip changes the same way: it drops the pair when some X in it is not pinned. The difference shows with `class C<+X1, -X2>`: var(Y; `C<Y, Y>`) = + ⊓ − = o, so the paper keeps the pair, but Y is not pinned, so Rocq drops it.
 
 ### R-Invk (deviation 10, gap 8)
 
@@ -100,16 +100,16 @@ R-Invk calls a method on a value. It gains one premise: the type arguments T̄ i
 
 ```math
 \frac{\begin{array}{c}
-        v = \mathsf{new}\ N(\overline{v'}) \qquad
-        \overline{v = \mathsf{new}\ N(\overline{v''})} \qquad
+        v = \texttt{new}\ N(\overline{v'}) \qquad
+        \overline{v = \texttt{new}\ N(\overline{v''})} \qquad
         \mathit{mbody}(m; N) = (\overline{x}).\, e_0 \\
-        \mathit{mtype}(m; N) = \langle \overline{Y \to [B_L\text{-}B_U]} \rangle\, \overline{U} \to U \\
+        \mathit{mtype}(m; N) = \texttt{<}\overline{Y \to [B_L\text{-}B_U]}\texttt{>}\, \overline{U} \to U \\
         \mathit{sift}(\overline{N}; \overline{U}; \overline{Y}) = (\overline{N'}; \overline{U'}) \qquad
         \mathit{match}(\overline{N'}; \overline{U'}; \overline{P}; \overline{Y}; \overline{T}) \qquad
         \boxed{\emptyset \vdash \overline{T}\ \mathsf{OK}}
       \end{array}}
-     {v.\langle \overline{P} \rangle m(\overline{v}) \longrightarrow
-      [\overline{v/x}, v/\mathsf{this}, \overline{T/Y}]\, e_0}
+     {v.\texttt{<}\overline{P}\texttt{>}m(\overline{v}) \longrightarrow
+      [\overline{v/x}, v/\texttt{this}, \overline{T/Y}]\, e_0}
 \;\textsf{(R-Invk)}
 ```
 
