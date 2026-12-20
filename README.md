@@ -20,9 +20,9 @@ VarJ is a core calculus for Java-like generics that combines the two ways mainst
 
 Java has only use-site variance and C# only definition-site variance. Scala and Kotlin have both: Scala's wildcard types (`List[_ <: Number]`) and Kotlin's type projections (`MutableList<out Number>`) are use-site variance. VarJ adds definition-site variance to Java's wildcards, and the soundness proof covers the two together. VarJ defines the combination precisely, with every rule written out, and this repository proves it sound in Rocq with definition-site variance, wildcards and wildcard capture all at once. VarJ was introduced in:
 
-> John Altidor, Christoph Reichenbach, and Yannis Smaragdakis. [*Java Wildcards Meet Definition-Site Variance.*](https://doi.org/10.1007/978-3-642-31057-7_23) ECOOP 2012, LNCS 7313, pp. 509–534.
+> [John Altidor](https://jgaltidor.github.io/), [Christoph Reichenbach](https://creichen.net/), and [Yannis Smaragdakis](https://yanniss.github.io/). [*Java Wildcards Meet Definition-Site Variance.*](https://doi.org/10.1007/978-3-642-31057-7_23) ECOOP 2012, LNCS 7313, pp. 509–534.
 
-VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, [*A Model for Java with Wildcards*](https://doi.org/10.1007/978-3-540-70592-5_2), ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
+VarJ builds on TameFJ ([Cameron](https://ncameron.org/), [Drossopoulou](https://wp.doc.ic.ac.uk/sd/), and [Ernst](https://scholar.google.com/citations?user=L-i5BHcAAAAJ&hl=en), [*A Model for Java with Wildcards*](https://doi.org/10.1007/978-3-540-70592-5_2), ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
 
 To see what VarJ supports, read [What VarJ covers](docs/example.md): a short Java program that uses definition-site variance, wildcards and wildcard capture.
 
@@ -56,7 +56,7 @@ verify: VarJ's soundness proof checks out: progress_holds and
         subject_reduction_holds are proved, assuming only the class table CT.
 ```
 
-The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's dissertation. Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
+The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's [dissertation](https://jgaltidor.github.io/dissertation.pdf). Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
 
 ## Documentation
 
@@ -118,7 +118,7 @@ A first encoding, with the locally nameless representation (Aydemir et al., *Eng
 
 ## Credits
 
-The VarJ encoding is by John Altidor. The first encoding's early versions used `Atom.v` (Arthur Charguéraud and Brian Aydemir) and `Metatheory.v` (Bruno De Fraine's Cast-Free Featherweight Java development) for names and environments.
+The VarJ encoding is by [John Altidor](https://jgaltidor.github.io/). The first encoding's early versions used `Atom.v` (Arthur Charguéraud and Brian Aydemir) and `Metatheory.v` (Bruno De Fraine's Cast-Free Featherweight Java development) for names and environments.
 
 ## License
 
