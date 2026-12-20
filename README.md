@@ -28,7 +28,17 @@ The development defines the full language (syntax, variance, subtyping, well-for
 
 Both assume only the class table `CT`, which `CT_ok` says is well formed; nothing is `Admitted`. `make check` verifies this for every lemma.
 
-The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's dissertation ([references](docs/references.md)). Mechanizing them found gaps in the paper proofs, two of which make the theorems false as stated, and the encoding changes VarJ's rules slightly to close them. [How the paper rules are encoded](docs/rules.md) lists every deviation; [the roadmap](docs/roadmap.md) says how each part was proved.
+The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's dissertation. Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
+
+## Documentation
+
+- [Quick start](QUICKSTART.md): set up, build, and take a tour of the files.
+- [What mechanizing VarJ found](docs/findings.md): what was wrong in the paper proofs, how the encoding differs from the papers, and lessons learned. Start here if you know the papers.
+- [Stepping through the proofs](docs/stepping-through-proofs.md): how to read a tactic proof in an editor.
+- Reference pages:
+  - [VarJ's rules in Rocq](docs/rules.md): each paper rule next to its Rocq definition, and every deviation.
+  - [References for the soundness proof](docs/references.md): the papers, each paper lemma's Rocq counterpart, and the gaps in detail.
+  - [Roadmap](docs/roadmap.md): how each part was proved, and practical notes on working on the proofs.
 
 ## Building
 

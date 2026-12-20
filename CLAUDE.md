@@ -50,7 +50,7 @@ All files are in `theories/`, in the order of `_CoqProject`:
 
 - Judgments over lists put each element's judgment in its own premise indexed by position (`forall i x, nth_error xs i = Some x -> ...`), so Rocq's induction principle gives an induction hypothesis for it. A premise like `exists U, ... /\ typing ...` gets none.
 - Lemmas that need facts about the class table take them as section hypotheses (`Hct : CT_ok`, or narrower ones such as `Hsc : super_closed`); `ClassTableFacts.v` derives the narrow ones (`CT_super_closed Hct`, ...). Outside the section, a lemma takes only the hypotheses its proof used, first; check with `About`.
-- Rule changes go through `docs/rules.md`, which records how each paper rule is encoded and every deviation from the paper (with the gap in `docs/references.md` that motivates it).
+- Rule changes go through `docs/rules.md`, which records how each paper rule is encoded and every deviation from the paper (with the gap in `docs/references.md` that motivates it). `docs/findings.md` is the readable overview of the gaps, the deviations and lessons learned, linked from the README's Documentation section; when a gap or deviation is added or changed, update it too.
 
 ## Soundness proof references
 

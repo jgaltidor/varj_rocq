@@ -1,0 +1,67 @@
+# What mechanizing VarJ found
+
+This page gives an overview of what turned up while proving VarJ sound in Rocq. It covers what was wrong or missing in the published proofs, how the Rocq rules differ from the paper's, and what we learned about mechanizing a calculus like this one. It's meant to be read straight through. The details are on other pages:
+
+- [`rules.md`](rules.md) pairs each paper rule with its Rocq definition and lists every **deviation** (numbered 1–10).
+- [`references.md`](references.md) maps each paper lemma to its Rocq proof and describes every **gap** in the paper proofs (numbered 1–8), with counterexamples.
+- [`roadmap.md`](roadmap.md) says how each part of the proof was done and lists Rocq pitfalls.
+
+## In short
+
+- **Progress and subject reduction hold** for VarJ as encoded here. Nothing is admitted, and the only assumption is the class table.
+- **Subject reduction is false for VarJ as published.** There are two independent counterexamples (gaps 7 and 8). Each is fixed by a small change to the rules: deviations 9 and 10.
+- **Two lemmas in the hand proofs are false as stated**: TameFJ's Lemma 21 (substitution preserves typing; gap 5) and the dissertation's Lemma 26 (gap 7). A third, TameFJ's Lemma 3, fails because of one entry in the variance transform table (gap 6, deviation 8).
+- The rest are small: assumptions the papers leave implicit, a typo, and a cited lemma that was never proved.
+
+## Where the published proofs go wrong
+
+### Subject reduction fails, twice
+
+Both failures involve method calls whose type arguments are inferred (Java's wildcard capture, `Match` in the rules). Typing infers type arguments when it checks the call, and R-Invk infers them again when the call runs. Subject reduction needs the two choices to agree. In TameFJ they do, because its `match` relates a class to its superclasses, which never changes type arguments. VarJ adds variance, so `match` can relate `C<A>` to `C<T>` for many different `T`. Then the two choices can differ.
+
+- **Gap 7: invariance that isn't.** Sift is meant to infer a type variable only where it is fixed, which the paper checks as var(Y; U) = o. But variance combines positions with ⊓, and + ⊓ − = o, so a variable that occurs once covariantly and once contravariantly passes the check although nothing fixes it. With `class C<+X1, -X2>`, typing can infer Y = A for a `C<Y,Y>` parameter while R-Invk infers Y = B, and the reduct's type is not a subtype of the original. The dissertation's Lemma 26, which claims invariance fixes the instantiation, is false.
+  - *Fix (deviation 9):* sift infers Y only if Y is a direct type argument at an invariant parameter of the argument's class (it is "pinned"). This is close to Java, which captures only top-level wildcards.
+- **Gap 8: ill-formed inferred types.** Since `match` fixes an inferred type only up to equivalence, R-Invk can pick a type that is equivalent to the intended one but not well formed (for example, an existential type whose hidden witness breaks a class's bound). The reduct mentioning that type has no type at all.
+  - *Fix (deviation 10):* R-Invk requires its type arguments to be well formed. Progress must then show that a well-formed choice exists, and pinning provides one.
+
+In neither case does execution get stuck: values carry their runtime types. The theorem fails, not the language.
+
+### Lemmas that are false as stated
+
+- **Gap 5: substitution preserves typing (TameFJ Lemma 21).** Substituting a type for a type variable X can turn an argument's type ∃∅.X into an existential ∃Δ.N, and typing the call then opens Δ too. The substituted expression's output context grows, so the lemma's conclusion, which fixes the output context, doesn't hold. Renaming has no such problem, since it maps variables to variables. *Fix:* the Rocq lemma (`typing_subst`) lets the output context change, related to the old one by a substitution. Subject reduction only uses the case with an empty output context, which is unaffected.
+- **Gap 6: the variance transform table.** The dissertation's table gives o ⊗ * = o, so a variable has variance o in `List<String>` even though it doesn't occur there. This makes substitution change other variables' variances, so substitution doesn't preserve sift (TameFJ's Lemma 3). It also makes W-Cls reject `class F<+X> { List<String> f; }`. *Fix (deviation 8):* o ⊗ * = *, so a variable that doesn't occur in a type has variance *.
+
+### Smaller gaps
+
+- **Assumptions left implicit (gaps 1 and 4, deviations 3–5).** The well-formed class table (`CT_ok`) states what the papers assume: Object is not declared, the class hierarchy is acyclic, and no class redeclares a field. Type argument counts match class arities. The rule SD-X (X ≺: X) doesn't survive substitution, so ≺: relates only class types, and `match` handles a type variable on its own.
+- **A cited lemma (gap 2).** Transitivity of ≺: (Diss Lemma 22) is cited but not proved. It is proved here (`sd_trans`).
+- **A typo (gap 3).** It is now fixed in the dissertation.
+- **`match` as a function (TameFJ).** TameFJ's subject reduction proof treats `match` as a function without proving it. In VarJ, `match` is a function only up to equivalence, and with pinning that is proved (`matches_equiv`).
+
+## How the encoding differs from the papers
+
+Most differences come from representation and change nothing in substance. [`rules.md`](rules.md) has the complete list.
+
+- **Type variables are de Bruijn indices**, with parallel substitution. An existential type binds a whole group of variables at once, and a context is a list of such groups. The papers' freshness side conditions disappear.
+- **A range is checked as one group.** The paper adds a range's variables one at a time. Rocq checks each entry with the later variables masked, which amounts to the same check (deviation 1).
+- **ub(⊥) = ⊥**, which W-Rng needs but the paper doesn't define (deviation 2).
+- **Lookup functions are relations**, so "undefined" means "no derivation".
+- **Match chooses its instantiation per argument** (deviation 6) and **R-Invk's arguments are values with their runtime types** (deviation 7). Both are restatements.
+
+Only deviations 8–10 change which programs type check or run. Each closes one of the gaps above.
+
+## Lessons learned
+
+**Paper proofs hide their weakest steps in phrases.** "Similar to", "by Lemma 22" with Lemma 22 never proved, a rewrite that holds for every type except a bare variable: each was where a proof broke. Both counterexamples to subject reduction came from trying to prove the failing case and asking what the missing premise would have to be.
+
+**Choose the binder representation to match the binders.** A first encoding, written in the locally nameless style between 2013 and 2015, stopped before the soundness proof. VarJ's existential types bind a *group* of variables at once, and de Bruijn indices with parallel substitution fit that directly. A small trial (`trial/debruijn/`) settled the choice before the rewrite. Parallel substitution also simplified proofs: subtype lifting, which the dissertation proves one variable at a time and then composes (Lemmas 16–17), is a single induction over all variables. The price is index arithmetic, and rules that add variables one at a time, such as W-Rng, have to be restated for a whole group.
+
+**Prefer lists to length-indexed vectors.** An earlier experiment with vectors was abandoned. A single judgment form over lists of different lengths fits the rules better.
+
+**Write premises so the induction principle sees them.** A judgment over a list puts each element's judgment in its own premise indexed by position (`forall i x, nth_error xs i = Some x -> ...`). A premise like `exists U, ... /\ typing ...` gets no induction hypothesis.
+
+**State the class table's assumptions as a hypothesis.** Papers say "assume a well-formed class table" and use more than that. Making `CT_ok` explicit, and having each lemma take only the class-table facts its proof uses, showed exactly what the proofs need (field shadowing, for example, must be ruled out).
+
+**Check what was really proved.** `make check` runs `Print Assumptions` on every lemma and fails on anything other than the class table, so an `Admitted` or a stray axiom can't hide in a dependency.
+
+**Rocq has its own pitfalls.** The ones met here (an implicit type argument that prints the same but doesn't match, section hypotheses that become lemma arguments, `cbn` unfolding too much) are in [`roadmap.md`](roadmap.md#working-on-the-proofs).

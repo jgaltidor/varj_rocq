@@ -69,7 +69,7 @@ The files are in `theories/`. Read them in dependency order (the order of `_CoqP
 4. `SubtypingFacts.v` to `MethodBody.v`: the metatheory, roughly in the order of TameFJ's soundness appendix ([docs/references.md](docs/references.md) maps each paper lemma to its Rocq name).
 5. `InvkFacts.v`, `Soundness.v`: the method-call cases, and progress and subject reduction.
 
-[docs/rules.md](docs/rules.md) says how each paper rule is encoded and where the encoding deviates from the paper, and [docs/roadmap.md](docs/roadmap.md) says how the main proofs go.
+[docs/findings.md](docs/findings.md) summarizes what the mechanization found in the paper proofs and how the encoding differs from the papers. [docs/rules.md](docs/rules.md) says how each paper rule is encoded and where the encoding deviates from the paper, and [docs/roadmap.md](docs/roadmap.md) says how the main proofs go.
 
 ## 6. Add a lemma
 
