@@ -47,7 +47,7 @@ Print Assumptions inv_field.
 
 ## 4. Let Claude walk you through a proof (optional)
 
-<a id="walkthrough"></a>If you use [Claude Code](https://claude.com/claude-code), this repository includes a skill, [`/walkthrough`](.claude/skills/walkthrough/SKILL.md), in which Claude guides you through a proof one step at a time: the tactic, the proof state before and after it, and why the step is there. It's easiest in the devcontainer, which installs Claude Code:
+<a id="walkthrough"></a>If you use [Claude Code](https://claude.com/claude-code), this repository includes a skill, [`/walkthrough`](.claude/skills/walkthrough/SKILL.md), in which Claude guides you through a proof one step at a time: the tactic, the proof state before and after it, and why the step is there. For a lemma from TameFJ or the dissertation, it also gives the paper's statement in that paper's notation and says how the Rocq version encodes it. It's easiest in the devcontainer, which installs Claude Code:
 
 1. Open Claude in the container: click the Claude button in VS Code, which opens the Claude Code panel, or run `claude` in VS Code's terminal (<kbd>Ctrl</kbd>+<kbd>&#96;</kbd>). The first time, it asks you to log in; the login is kept in a Docker volume, so you won't be asked again when the container is rebuilt.
 2. Type `/walkthrough` and Claude asks which proof you'd like and what you already know, or name a proof: `/walkthrough value_new_cons`, `/walkthrough inv_field`. You can also just ask, say, "walk me through the proof of vsub_trans".
@@ -69,7 +69,7 @@ The files are in `theories/`. Read them in dependency order (the order of `_CoqP
 4. `SubtypingFacts.v` to `MethodBody.v`: the metatheory, roughly in the order of TameFJ's soundness appendix ([docs/references.md](docs/references.md) maps each paper lemma to its Rocq name).
 5. `InvkFacts.v`, `Soundness.v`: the method-call cases, and progress and subject reduction.
 
-[docs/findings.md](docs/findings.md) summarizes what the mechanization found in the paper proofs and how the encoding differs from the papers. [docs/rules.md](docs/rules.md) says how each paper rule is encoded and where the encoding deviates from the paper, and [docs/roadmap.md](docs/roadmap.md) says how the main proofs go.
+[docs/findings.md](docs/findings.md) summarizes what the mechanization found in the paper proofs and how the encoding differs from the papers. [docs/rules.md](docs/rules.md) says how each paper rule is encoded and where the encoding deviates from the paper, the notation table in [docs/references.md](docs/references.md#notation-paper-to-rocq) maps TameFJ's and the dissertation's symbols and rule names to the Rocq ones, and [docs/roadmap.md](docs/roadmap.md) says how the main proofs go.
 
 ## 6. Add a lemma
 

@@ -37,25 +37,38 @@ The paper that defines VarJ is Altidor, Reichenbach and Smaragdakis, *Java Wildc
 
 ## Notation: paper to Rocq
 
-[`rules.md`](rules.md) pairs each paper rule with its definition in `theories/` and lists every deviation. The main correspondences:
+[`rules.md`](rules.md) pairs each of VarJ's rules with its definition in `theories/` and lists every deviation. The main correspondences, with TameFJ's notation where it differs from VarJ's (TameFJ's appendix uses its own names, so its lemmas mention ⊏⊏: and XS-Env where the dissertation would write ≺: and SE-Pack):
 
-| Paper | Meaning | Rocq (`theories/`) |
-|---|---|---|
-| X, ∃Δ.N | type variable, existential type | `TVar x` (a de Bruijn index), `TEx D C Ts` (binds the group `D` at once) (`Syntax.v`) |
-| Δ | type-variable context, with bounds | `ctx`, a list of groups (ranges `rng`), innermost first (`Subtyping.v`) |
-| Γ | expression-variable context | `list typ`; variables are positions |
-| Δ; Γ ⊢ e : T \| Δ' | typing, which also outputs the opened existential variables Δ' | `typing G Γ e T Ds` (`Typing.v`) |
-| Δ ⊢ R ≺: R' | definition-site subtyping: subclassing plus variance | `sd` (`SD_Super`, `SD_Var`), and `sdr` for R ::= N \| X |
-| Δ ⊢ v(T, T') | T and T' related as variance v allows | `vsub G v T T'` |
-| Δ ⊢ B ⊏: B' | existential (use-site) subtyping | `se` (`SE_SD`, `SE_Pack`, ...) |
-| Δ ⊢ T <: T' | full subtyping | `st` (on bounds `option typ`) |
-| var(X; B), v ≤ w, v ⊗ w, ¬v | variance of X in B, and the operators | `var_t`, `vle`, `transform`, `neg` (`Variance.v`) |
-| uBound_Δ(T) | upper bound | `ubound` (`Wellform.v`) |
-| Δ ⊢ T ok, ⊢ Δ ok | well-formedness | `ok_t`, `ok_n`, `ok_rng`, `ok_b`, `ok_ctx`, `ok_env` |
-| fType, mType, mBody, fields | lookup | `ftype`, `mtype`, `mbody`, `fields` (`Lookup.v`) |
-| sift, match | wildcard capture | `sift`, `keep`, `matches` (`Typing.v`) |
-| [T/X] | substitution | `subst σ`, with `inst`, `pack`, `cons_n` building σ (`Syntax.v`) |
-| e ↦ e' | reduction | `step` (`Reduction.v`) |
+| TameFJ | VarJ (dissertation) | Meaning | Rocq (`theories/`) |
+|---|---|---|---|
+| X, ∃Δ.N | same | type variable, existential type | `TVar x` (a de Bruijn index), `TEx D C Ts` (binds the group `D` at once) (`Syntax.v`) |
+| ⊥, ⋆ | same | the bottom bound; the marker for an inferred type argument | `None` (bounds are `option typ`, so a type T used as a bound is `Some T`), `PInfer` |
+| X→[B_l B_u] | X→[B_L-B_U] | a range entry; TameFJ's class and method parameters have lower bound ⊥, VarJ's may have any | `(l, u)`, an entry of a range `rng` |
+| Δ | same | type-variable context, with bounds | `ctx`, a list of groups (ranges `rng`), innermost first (`Subtyping.v`) |
+| Γ | same | expression-variable context | `list typ`; variables are positions, and in a method body `this` is last |
+| Δ; Γ ⊢ e : T \| Δ' | same | typing, which also outputs the opened existential variables Δ' | `typing G Γ e T Ds` (`Typing.v`); T lives in the scope `Ds ++ G` |
+| ⊢ R ⊏⊏: R' (subclassing; SC-Sub-Class, SC-Reflex, SC-Trans), no context | Δ ⊢ R ≺: R' (definition-site subtyping; SD-Super, SD-Var, SD-X); transitivity is a lemma (Diss Lemma 22), not a rule | subclassing, plus variance in VarJ | `sd` (`SD_Super`, `SD_Var`), and `sdr` for R ::= N \| X (deviation 3) |
+| — | Δ ⊢ v(T, T') | T and T' related as variance v allows | `vsub G v T T'` |
+| Δ ⊢ B ⊏: B' (extended subclassing; XS-Sub-Class, XS-Bottom, XS-Reflex, XS-Trans, XS-Env) | Δ ⊢ B ⊏: B' (existential subtyping; SE-SD, SE-Bot, SE-Refl, SE-Tran, SE-Pack) | XS-Env and SE-Pack pack witnesses into an existential type | `se` (`SE_SD`, `SE_Bot`, `SE_Refl`, `SE_Tran`, `SE_Pack`) |
+| Δ ⊢ B <: B' (S-SC, S-Trans, S-Bound) | Δ ⊢ B <: B' (ST-SE, ST-Tran, ST-Lbound, ST-Ubound: S-Bound split in two) | full subtyping | `st` (on bounds `option typ`) |
+| — | +, −, *, o | covariant, contravariant, bivariant, invariant | `Co`, `Contra`, `Bi`, `Inv` (`Variance.v`) |
+| — | var(X; B), v ≤ w, v ⊗ w, v ⊓ w, ¬v, mono(v̄X̄; φ) | variance of X in B, and the operators | `var_t`, `var_b`, `var_rng`, `vle`, `transform` (deviation 8), `meet`, `neg`, `mono_t`, `mono_n`, `mono_rng` |
+| uBound_Δ(B) | ubound_Δ(B) | non-variable upper bound | `ubound` (`Wellform.v`; deviation 2) |
+| F-Var, F-Bottom, F-Object, F-Star, F-Class, F-Exist | W-X, W-B, W-Obj, W-I, W-N, W-T | Δ ⊢ T ok | `ok_t`, `ok_n`, `ok_b`, `ok_p` (`Wellform.v`) |
+| F-Env-Empty, F-Env (for Δ) | W-Rng-empty, W-Rng | Δ ⊢ Δ' ok | `ok_rng` (deviation 1), `ok_ctx` for an output context |
+| — | W-Env-Empty, W-Env (for Γ; TameFJ's F-Env is for Δ) | Δ ⊢ Γ ok | `ok_env` |
+| fType, mType, mBody, fields | same | lookup | `ftype`, `mtype`, `mbody`, `fields` (`Lookup.v`): relations, so "undefined" means "no derivation" |
+| T-Method, T-Override, T-OverrideUndef, T-Class | W-Meth, Over-Def, Over-Undef, W-Cls | method and class typing | `method_ok`, `override`, `class_ok`; `CT_ok` for the whole table (deviation 4) |
+| sift drops a pair whose U is ∃∅.X with X ∈ Ȳ | sift keeps a pair whose Ȳ in U are invariant | which arguments match infers from | `sift`, `keep`, `pinned` (deviation 9) |
+| match | same, with ≺: in place of ⊏⊏: | wildcard capture | `matches` (`Typing.v`; deviation 6) |
+| [T/X] | same | substitution | `subst σ`, with `inst`, `pack`, `cons_n` building σ, and `up n σ` lifting it under a group of `n` variables (`Syntax.v`) |
+| e ↦ e' | same | reduction | `step` (`Reduction.v`; deviations 7 and 10) |
+
+Some things look different only because of the encoding:
+
+- **Indices shift under binders.** Under an existential's group `D`, the variable that is index `x` outside is index `x + length D`. T-Subs's `ren (shift (size Ds)) T` moves a type from the scope `G` into `Ds ++ G`.
+- **Judgments over lists are indexed by position.** A premise "Δ ⊢ T̄ ok" is written `forall i T, nth_error Ts i = Some T -> ok_t G T`, and the lengths of related lists are stated separately (deviation 5).
+- **Freshness conditions** such as X ∉ dom(Δ) don't appear: they hold automatically with de Bruijn indices.
 
 The tables below are older than `theories/`: their "Rocq" column names the definitions of the first, locally nameless encoding (the `VarJ_*.v` files, deleted after commit `594931d`). The last column gives the lemma's name in `theories/`.
 

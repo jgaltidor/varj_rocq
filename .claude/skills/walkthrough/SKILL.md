@@ -77,6 +77,14 @@ file.
    and explain the statement in words: what it claims, what each
    hypothesis is, and the proof's plan (for example, "induction on the
    typing derivation; only T-Field and T-Subs can type `EField e f`").
+   If the lemma comes from a paper (its comment or `docs/references.md`
+   says which), also give the paper's form of the statement next to the
+   Rocq one, in that paper's notation: TameFJ's for a TameFJ lemma (⊏⊏:,
+   XS-Env, uBound), the dissertation's for a dissertation lemma (≺:,
+   SE-Pack, ubound). Take the symbols and rule names from the "Notation:
+   paper to Rocq" table in `docs/references.md`, which maps both papers'
+   names to the Rocq ones, and say where the Rocq statement differs (a
+   restated lemma, a deviation), citing `docs/rules.md` or the gap.
 3. Before the first tactic (once per session, and shorter if they already
    know it), explain the strategy that every step builds on: a tactic proof
    works **backward**, from the goal toward what may be assumed
@@ -201,8 +209,30 @@ of `value_new_cons`, on a copy), or proving a small lemma of their own
   well formed) or facts derived from it, as section hypotheses that become
   their first arguments. `Print Assumptions` lists what a result depends on.
 * `docs/rules.md` lists where the encoding deviates from the paper's rules,
-  and `docs/references.md` the gaps found in the paper proofs; cite them
-  rather than the paper when a rule looks different.
+  by number, and `docs/references.md` the gaps found in the paper proofs;
+  cite them rather than the paper when a rule looks different.
+* The papers use different names for the same things. TameFJ's subclassing
+  ⊏⊏: (SC-*) is the dissertation's ≺: (SD-*, with variance), its extended
+  subclassing ⊏: (XS-*, XS-Env) is the dissertation's existential
+  subtyping ⊏: (SE-*, SE-Pack), and its F-* well-formedness rules are the
+  dissertation's W-* (TameFJ's F-Env is for Δ, VarJ's W-Env for Γ). The
+  notation table in `docs/references.md` has them all; use it when a
+  learner reads a proof in either paper.
+* When one of these first appears in a proof state, explain how it encodes
+  the paper's notation (the notes under the notation table cover them):
+  - the variances +, −, *, o are `Co`, `Contra`, `Bi`, `Inv`;
+  - a bound is an `option typ`: `None` is ⊥, and a type T used as a bound
+    is `Some T`, which is why `st` and `se` relate `Some _`;
+  - under an existential's group `D` the same variable is index
+    `x + length D`, and `ren (shift (size Ds)) T` moves a type into the
+    scope of an output context `Ds`;
+  - a premise over a list, such as Δ ⊢ T̄ ok, is
+    `forall i T, nth_error Ts i = Some T -> ...`, and list lengths are
+    separate premises;
+  - expression variables are positions in Γ, with `this` last in a method
+    body;
+  - lookups (`fields`, `ftype`, `mtype`, `mbody`) are relations, so
+    "undefined" means there is no derivation.
 * The papers aren't in this repository: VarJ (Altidor, Reichenbach and
   Smaragdakis, ECOOP 2012), whose rules and proofs are in the author's
   dissertation, TameFJ (Cameron, Drossopoulou and Ernst, ECOOP 2008) and
