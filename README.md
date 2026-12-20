@@ -65,7 +65,7 @@ verify: VarJ's soundness proof checks out: progress_holds and
         table; the class table CT is the only axiom.
 ```
 
-The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's [dissertation](https://jgaltidor.github.io/dissertation.pdf). Along the way, the mechanization found problems in those proofs, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
+The proofs follow the hand proofs in TameFJ's soundness appendix and Appendix B of the author's [dissertation](https://jgaltidor.github.io/dissertation.pdf). Along the way, the mechanization found problems in those proofs, which shows the value of mechanizing a calculus even when detailed hand proofs exist, and a few of VarJ's rules are adjusted here. [What mechanizing VarJ found](docs/findings.md) describes them.
 
 ## Documentation
 

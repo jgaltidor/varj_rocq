@@ -13,6 +13,7 @@ This page gives an overview of what turned up while proving VarJ sound in Rocq. 
 - **Two lemmas in the hand proofs are false as stated**: TameFJ's Lemma 21 (substitution preserves typing; gap 5) and the dissertation's Lemma 26 (gap 7). A third, TameFJ's Lemma 3, fails because of one entry in the variance transform table (gap 6, deviation 8).
 - The rest are small: assumptions the papers leave implicit, a typo, and a cited lemma that was never proved.
 - **TameFJ's soundness result is unaffected.** Two of the problems are in TameFJ's proof, and neither breaks its theorems. The rest come from what VarJ adds; see [which paper each gap is in](#which-paper-each-gap-is-in).
+- **Mechanizing paid off.** Even detailed hand proofs left these gaps; Rocq checks every step and lets a reader step through each proof. See [lessons learned](#lessons-learned).
 
 ## Where the published proofs go wrong
 
@@ -131,6 +132,8 @@ R-Invk calls a method on a value. It gains one premise: the type arguments T̄ i
 Without the boxed premise, this is the paper's rule.
 
 ## Lessons learned
+
+**The main lesson is that mechanizing a calculus like VarJ pays off.** TameFJ's soundness appendix is a detailed hand proof, 55 pages long (pp. 25–79 of the full version), and the dissertation's Appendix B adds 33 more (pp. 178–210) for VarJ. Mechanizing them still found eight gaps that the hand proofs missed, two of which are counterexamples to subject reduction for VarJ as published ([above](#where-the-published-proofs-go-wrong)). A proof assistant keeps track of every detail, such as each side condition, each case and each assumption about the class table, which on paper are easy to pass over once they seem obvious. It also lets a reader step through a proof interactively and see what is known and what remains to be shown at each point ([Stepping through the proofs](stepping-through-proofs.md)), which a written proof leaves the reader to reconstruct.
 
 There were two attempts. The first, in Coq between 2013 and 2015, used the locally nameless style and stopped before the soundness proof. Its notes and commit messages record what got in the way. The second, in 2026, is the development in `theories/`. It was written from scratch, with those lessons in mind.
 
