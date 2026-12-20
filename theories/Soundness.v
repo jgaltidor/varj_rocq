@@ -49,7 +49,17 @@ Qed.
 
 (** Subject reduction for any output context, in the shape of
     [typing_subst]: the reduct's type, in its output context, is a
-    subtype of the old type with the old output context instantiated. *)
+    subtype of the old type with the old output context instantiated.
+
+    Why the theorem needs this more general form: an expression's typing
+    can have a non-empty output context, the groups that typing it opened
+    (wildcard capture).  T-Field, for example, types [e.f] with output
+    [[D]], where ∃D.C<Ts> is [e]'s type.  When [e.f] reduces, the reduct
+    may open different groups, or none.  [sr_res e' T Ds] says: [e'] has
+    some type [T'] with some output [Ds'], and a substitution [τ] that
+    keeps variables within their bounds ([smorph]) maps the old output's
+    variables into the new one, with [T'] <: τ(T).  For an empty output
+    context it is plain subject reduction ([sr_res_nil]). *)
 Definition sr_res (e' : exp) (T : typ) (Ds : list rng) : Prop :=
   exists T' Ds' τ, typing [] [] e' T' Ds' /\ (ok_ctx [] Ds -> ok_ctx [] Ds') /\
     smorph (Ds ++ []) (Ds' ++ []) τ /\ st (Ds' ++ []) (Some T') (Some (subst τ T)).
@@ -58,12 +68,17 @@ Section SR.
 
 Hypothesis Hct : CT_ok.
 
+(** The reduct has exactly the old type and output: take τ the identity. *)
 Lemma sr_res_refl e' T Ds : typing [] [] e' T Ds -> sr_res e' T Ds.
 Proof.
   intros H; exists T, Ds, TVar; split; [exact H|split; [auto|split; [apply smorph_id|]]].
   rewrite subst_var; apply ST_SE, SE_Refl.
 Qed.
 
+(** [sr_res] survives the uses of T-Subs that end the old derivation,
+    as the inversion lemmas ([inv_field], ...) report them with
+    [subsumes]: subsumption empties the output context, and the reduct's
+    type is a subtype of the subsumed type by transitivity. *)
 Lemma sr_res_subs e' T0 Ds0 Ds T : sr_res e' T0 Ds0 -> subsumes [] Ds0 T0 Ds T -> sr_res e' T Ds.
 Proof.
   intros Hr [[-> ->]|[-> [Hst [Hc0 HokT]]]]; [exact Hr|].
@@ -77,6 +92,8 @@ Proof.
   eapply ST_Tran; [exact Hs|exact H].
 Qed.
 
+(** With an empty output context, [sr_res] gives the reduct the old type,
+    by one use of T-Subs. *)
 Lemma sr_res_nil e e' T : typing [] [] e T [] -> sr_res e' T [] -> typing [] [] e' T [].
 Proof.
   intros H0 [T' [Ds' [τ [Hty [Hc [_ Hs]]]]]].
@@ -85,6 +102,19 @@ Proof.
   rewrite (closed0_ren T) by exact HokT; rewrite (closed0 T) in Hs by exact HokT; exact Hs.
 Qed.
 
+(** Subject reduction in the general form, by induction on the reduction
+    step.  Each case inverts the typing of the redex with an inversion
+    lemma ([inv_field], [inv_new], [inv_invk] in [Inversion.v]), which
+    returns the premises of the syntax-directed rule that typed it and,
+    as [subsumes], the uses of T-Subs that followed; [sr_res_subs] then
+    carries the result past those.
+    - The two computation rules, R-Field and R-Invk, are the real work,
+      done by [field_reduct] ([MethodBody.v]) and [invk_sr]
+      ([InvkFacts.v]).
+    - The four congruence rules reduce a subexpression: the induction
+      hypothesis gives the subexpression's reduct its old type
+      ([sr_res_nil]), and the same typing rule types the whole
+      expression again. *)
 Theorem sr_gen e e' : step e e' -> forall T Ds, typing [] [] e T Ds -> sr_res e' T Ds.
 Proof.
   pose proof (CT_super_closed Hct) as Hsc.
@@ -94,24 +124,41 @@ Proof.
                  | C Ts es1 e e' es2 Hs IH
                  | e e' m Ps es Hs IH
                  | e m Ps es1 ei ei' es2 Hs IH]; intros T Ds Hty.
-  - (* R_Field *)
+  - (* R-Field: new C<Ts>(vs).f ↦ vs_i.  The receiver is a value, so the
+       field's value v has a subtype of the field's type, with the
+       receiver's opened group D instantiated by witnesses τ
+       ([field_reduct]).  The reduct's output context is empty. *)
     destruct (inv_field Hsc _ _ _ _ _ _ Hty) as [D [C0 [Ts0 [T0 [Hr [Hf Hsub]]]]]].
     eapply sr_res_subs; [|exact Hsub].
     destruct (field_reduct Hct [] C Ts vs f D C0 Ts0 T0 fs i v Hr Hf Hfs Hfi Hvi)
       as [U [τ [HtyU [Hm Hst]]]].
     exists U, [], τ; split; [exact HtyU|split; [intros _; exact I|split; [exact Hm|exact Hst]]].
-  - (* R_Invk *)
+  - (* R-Invk: a call on values reduces to the method body, with the
+       arguments, [this] and the type arguments Tms' that R-Invk inferred
+       substituted in.  [invk_sr] shows the body has R-Invk's result type,
+       a subtype of T-Invk's result type with the opened groups closed by
+       ρ.  This is where the gaps in the paper proofs are handled: the two
+       inferences agree up to equivalence (gaps 1 and 7, sift's pinning),
+       and R-Invk's type arguments are well formed (gap 8). *)
     destruct (inv_invk Hsc _ _ _ _ _ _ _ _ Hty) as [D [C0 [Ts0 [Dm [Us [U [Tas [Tms [Hp Hsub]]]]]]]]].
     eapply sr_res_subs; [|exact Hsub].
     destruct (invk_sr Hct _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hp Hvs Hb Hmt' HlT Hok' Hm')
       as [ρ [Hm [Hty' Hst]]].
     exists (subst (cons_n Tms' TVar) U'), [], ρ.
     split; [exact Hty'|split; [intros _; exact I|split; [exact Hm|exact Hst]]].
-  - (* RC_Field *)
+  - (* RC-Field: e.f ↦ e'.f because e ↦ e'.  T-Field typed e with an
+       empty output; by the induction hypothesis the reduct e' has e's type,
+       and T-Field
+       types e'.f with the same type and output [D]. *)
     destruct (inv_field Hsc _ _ _ _ _ _ Hty) as [D [C0 [Ts0 [T0 [Hr [Hf Hsub]]]]]].
     eapply sr_res_subs; [|exact Hsub]; apply sr_res_refl.
     eapply T_Field; [exact (sr_res_nil _ _ _ Hr (IH _ _ Hr))|exact Hf].
-  - (* RC_New_Arg *)
+  - (* RC-New-Arg: one argument of new C<Ts>(...) reduces.  T-New typed
+       each argument with an empty output; the reduced one keeps its type
+       (induction hypothesis), the others are unchanged ([nth_error_mid]
+       tells them apart), and T-New types the new expression with the same
+       type ∃∅.C<Ts>.  [inv_new] gives that type's subtyping to T directly
+       (Hst), so no [sr_res_subs] is needed. *)
     destruct (inv_new Hsc _ _ _ _ _ _ _ Hty) as [fs [Us [Hok [Hfs [HlU [Hles [Hft [Htys [-> Hst]]]]]]]]].
     exists (TEx [] C Ts), [], TVar.
     split; [|split; [auto|split; [apply smorph_id|rewrite subst_var; exact Hst]]].
@@ -120,13 +167,17 @@ Proof.
     + intros i x U0 Hx HU0; destruct (nth_error_mid es1 es2 e e' i x Hx) as [[-> [-> Ho]]|Ho].
       * exact (sr_res_nil _ _ _ (Htys _ _ _ Ho HU0) (IH _ _ (Htys _ _ _ Ho HU0))).
       * exact (Htys _ _ _ Ho HU0).
-  - (* RC_Inv_Recv *)
+  - (* RC-Inv-Recv: the receiver of a call reduces.  It keeps its type
+       (induction hypothesis), and T-Invk's other premises are unchanged,
+       so T-Invk types the call as before. *)
     destruct (inv_invk Hsc _ _ _ _ _ _ _ _ Hty) as [D [C0 [Ts0 [Dm [Us [U [Tas [Tms [Hp Hsub]]]]]]]]].
     eapply sr_res_subs; [|exact Hsub]; apply sr_res_refl.
     destruct Hp as [He [Hm [HPs [HlP [HlT [HTas [HUs [Hargs [Hmatch [Hargst Hbnd]]]]]]]]]].
     eapply T_Invk; [exact (sr_res_nil _ _ _ He (IH _ _ He))|exact Hm|exact HPs|exact HlP|exact HlT
                    |exact HTas|exact HUs|exact Hargs|exact Hmatch|exact Hargst|exact Hbnd].
-  - (* RC_Inv_Arg *)
+  - (* RC-Inv-Arg: one argument of a call reduces.  As for RC-New-Arg:
+       it keeps its type, the others are unchanged, and T-Invk types the
+       call as before; only the lengths need recomputing. *)
     destruct (inv_invk Hsc _ _ _ _ _ _ _ _ Hty) as [D [C0 [Ts0 [Dm [Us [U [Tas [Tms [Hp Hsub]]]]]]]]].
     eapply sr_res_subs; [|exact Hsub]; apply sr_res_refl.
     destruct Hp as [He [Hm [HPs [HlP [HlT [HTas [HUs [Hargs [Hmatch [Hargst Hbnd]]]]]]]]]].
@@ -141,6 +192,8 @@ Qed.
 
 End SR.
 
+(** Theorem 5 of the dissertation; in TameFJ, Theorem 2 (Theorem 41 in its
+    appendix).  Subject reduction, the empty-output case of [sr_gen]. *)
 Theorem subject_reduction_holds : subject_reduction.
 Proof.
   intros Hct e e' T Hty Hs.
@@ -249,6 +302,22 @@ Proof.
   exists v; exact (R_Field C Ts vs fs i f v Hvs Hfs Hi Hv).
 Qed.
 
+(** Progress, by induction on the typing derivation.  The contexts are
+    generalized to [G] and [Γ] with equations [G = []] and [Γ = []], for
+    the reason [inv_field] uses [remember]: induction on
+    [typing [] [] e T Ds] would forget that the contexts are empty.  One
+    case per typing rule:
+    - T-Var: impossible, since Γ is empty.
+    - T-New: the arguments are all values, so new C<Ts>(...) is a value,
+      or the first that isn't steps (RC-New-Arg); [all_or_step] splits
+      the two.
+    - T-Field: the receiver is a value, and R-Field applies
+      ([field_progress]), or it steps (RC-Field).
+    - T-Subs: the induction hypothesis, since T-Subs doesn't change [e].
+    - T-Invk: the receiver steps (RC-Inv-Recv), or it is a value and an
+      argument steps (RC-Inv-Arg), or all are values and R-Invk applies
+      ([invk_progress] in [InvkFacts.v], which must also choose
+      well-formed type arguments, gap 8). *)
 Lemma progress_gen G Γ e T Ds : typing G Γ e T Ds -> G = [] -> Γ = [] ->
   value e \/ exists e', step e e'.
 Proof.
@@ -259,30 +328,48 @@ Proof.
                  | G Γ e D C Ts m Dm Us U Ps es Tas Tms He IHe Hm HPs HlenP HlenTms HTas HUs
                      Hes IHes Hmatch Hargs Hb];
     intros EG EΓ; subst G Γ.
-  - destruct n; discriminate Hn.
-  - destruct (all_or_step es) as [Hall|[es1 [x [x' [es2 [-> Hs]]]]]].
+  - (* T-Var: Hn : nth_error [] n = Some T is impossible. *)
+    destruct n; discriminate Hn.
+  - (* T-New.  [all_or_step]'s premise (each argument is a value or
+       steps) comes from the induction hypothesis on the arguments'
+       typings. *)
+    destruct (all_or_step es) as [Hall|[es1 [x [x' [es2 [-> Hs]]]]]].
     + intros i x Hx; destruct (nth_error_lt_some es Us i x ltac:(lia) Hx) as [U HU].
       exact (IHty _ _ _ Hx HU eq_refl eq_refl).
-    + left; constructor; exact Hall.
-    + right; eexists; apply RC_New_Arg; exact Hs.
-  - right; destruct (IHe eq_refl eq_refl) as [Hv|[e' Hs]].
-    + destruct (value_inv _ Hv) as [C' [Ts' [vs [-> Hvs]]]].
+    + (* All arguments are values: so is the expression. *)
+      left; constructor; exact Hall.
+    + (* Argument x steps: RC-New-Arg. *)
+      right; eexists; apply RC_New_Arg; exact Hs.
+  - (* T-Field: the receiver e is a value or steps. *)
+    right; destruct (IHe eq_refl eq_refl) as [Hv|[e' Hs]].
+    + (* e = new C'<Ts'>(vs): R-Field. *)
+      destruct (value_inv _ Hv) as [C' [Ts' [vs [-> Hvs]]]].
       exact (field_progress _ _ _ _ _ _ _ _ He Hf Hvs).
-    + eexists; apply RC_Field; exact Hs.
-  - exact (IHe eq_refl eq_refl).
-  - right; destruct (IHe eq_refl eq_refl) as [Hv|[e' Hs]].
-    + destruct (value_inv _ Hv) as [C' [Ts' [vs' [-> Hvs']]]].
+    + (* e steps: RC-Field. *)
+      eexists; apply RC_Field; exact Hs.
+  - (* T-Subs: the induction hypothesis. *)
+    exact (IHe eq_refl eq_refl).
+  - (* T-Invk: the receiver e is a value or steps. *)
+    right; destruct (IHe eq_refl eq_refl) as [Hv|[e' Hs]].
+    + (* e = new C'<Ts'>(vs'): look at the arguments. *)
+      destruct (value_inv _ Hv) as [C' [Ts' [vs' [-> Hvs']]]].
       destruct (all_or_step es) as [Hall|[es1 [x [x' [es2 [-> Hs]]]]]].
       * intros i x Hx; destruct (nth_error_lt_some es Tas i x ltac:(lia) Hx) as [Ti HTi].
         exact (IHes _ _ _ Hx HTi eq_refl eq_refl).
-      * apply (invk_progress Hct C' Ts' vs' m Ps es D C Ts Dm Us U Tas Tms); [|exact Hvs'|exact Hall].
+      * (* All arguments are values: R-Invk applies.  [invk_progress]
+           takes T-Invk's premises bundled as [invk_prem]. *)
+        apply (invk_progress Hct C' Ts' vs' m Ps es D C Ts Dm Us U Tas Tms); [|exact Hvs'|exact Hall].
         exact (conj He (conj Hm (conj HPs (conj HlenP (conj HlenTms (conj HTas (conj HUs
                  (conj Hes (conj Hmatch (conj Hargs Hb)))))))))).
-      * eexists; apply RC_Inv_Arg; exact Hs.
-    + eexists; apply RC_Inv_Recv; exact Hs.
+      * (* Argument x steps: RC-Inv-Arg. *)
+        eexists; apply RC_Inv_Arg; exact Hs.
+    + (* e steps: RC-Inv-Recv. *)
+      eexists; apply RC_Inv_Recv; exact Hs.
 Qed.
 
 End Progress.
 
+(** Theorem 4 of the dissertation; in TameFJ, Theorem 1 (Theorem 42 in its
+    appendix).  Progress, the case of [progress_gen] with empty contexts. *)
 Theorem progress_holds : progress.
 Proof. intros Hct e T Ds Hty; exact (progress_gen Hct _ _ _ _ _ Hty eq_refl eq_refl). Qed.
