@@ -55,7 +55,29 @@ file.
 
 ## 2. Start
 
-1. If the argument names a lemma or file, use it. Otherwise ask, briefly,
+1. If the argument names a lemma or file, use it. If it names a result in
+   words, map it to the lemma:
+   - "soundness", "type safety": both theorems, `progress_holds` and
+     `subject_reduction_holds` in `theories/Soundness.v` (`progress` and
+     `subject_reduction` there state them); offer to start with either;
+   - "progress": `progress_holds`, with `progress_gen` and
+     `invk_progress` (`theories/InvkFacts.v`) doing the work;
+   - "preservation", "subject reduction", "type preservation":
+     `subject_reduction_holds`, with `sr_gen` and `invk_sr`;
+   - "substitution lemma": `typing_subst` in `theories/TypingSubst.v` (for
+     types; very long, so offer its structure), or `typing_ren` in
+     `theories/TypingFacts.v` for renaming;
+   - "inversion": `inv_var`, `inv_new`, `inv_field`, `inv_invk` in
+     `theories/Inversion.v`; start with `inv_field`;
+   - "transitivity" of ≺: or of variance: `sd_trans`, `vsub_trans` in
+     `theories/MatchFacts.v`;
+   - "method body", "method typing": `mbody_typing` in
+     `theories/MethodBody.v`.
+   For anything else, including a paper lemma by name or number ("TameFJ
+   Lemma 21", "uBound refines subtyping"), look it up in the lemma tables
+   of `docs/references.md`, whose last column gives the Rocq name, or grep
+   `theories/` for it; if several lemmas fit, list them and let the learner
+   choose. Otherwise ask, briefly,
    what they want to see and what they already know (Rocq? Featherweight
    Java? the VarJ paper?), and suggest a route through the proofs:
    - a first proof: `value_new_cons` in `theories/Syntax.v`, whose
