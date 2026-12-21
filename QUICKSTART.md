@@ -57,6 +57,8 @@ Print Assumptions inv_field.
 2. Type `/walkthrough` and Claude asks which proof you'd like and what you already know, or name a result in words or a proof by its lemma name: `/walkthrough variance transitivity` (a short first proof), `/walkthrough inv_field`. You can also just ask, say, "walk me through the proof of vsub_trans".
 3. Say "next" to go on, or ask about anything along the way. At each step, Claude moves your editor's cursor to the end of the step (when it runs in VS Code) and tells you which button to press, usually → (**Interpret to point**) at the top right of the editor, so the **Rocq Goals** tab shows the state it's explaining.
 
+![A walkthrough of vsub_trans in the devcontainer: the editor's cursor is after inversion H1. on line 31 of theories/MatchFacts.v, the Claude Code panel explains that step with the proof state before and after it, and the Rocq Goals tab shows the same state](docs/images/walkthrough.png)
+
 **What's clickable.** Locations that Claude writes, such as `theories/Inversion.v:114`, are links: click one in the Claude Code panel, or <kbd>Ctrl</kbd>+click it (<kbd>Cmd</kbd>+click on a Mac) in the terminal, to open the file at that line, for example to go back to an earlier step. Claude moves your cursor without asking; tell it if you'd rather it didn't. Buttons it names, such as →, are at the top right of the editor, not in Claude's output.
 
 Outside the devcontainer, you need Claude Code and either Docker or Rocq; run `claude` in the repository's folder.
