@@ -97,8 +97,8 @@ The tables below are older than `theories/`: their "Rocq" column names the defin
 
 `theories/` proves the soundness theorems, and on the way these paper lemmas (or their replacements), all assuming only the class table. The tables below give each lemma's name in `theories/` where it has one; lemmas the de Bruijn encoding doesn't need have none.
 - **Progress and subject reduction** (TameFJ Theorems 41–42, Diss Theorems 4–5: `progress_holds`, `subject_reduction_holds` in `Soundness.v`).
-- Renaming preserves the three subtyping relations (`sub_ren`, `SubtypingFacts.v`), which gives weakening (TameFJ Lemma 9) as `st_weaken`.
-- Substitution preserves them (`sub_subst`, Diss Lemma 25, including SE-Pack).
+- Renaming preserves the three subtyping relations (`sub_ren`, `SubtypingFacts.v`; `sd_ren` ... `st_ren` state its parts), which gives weakening (TameFJ Lemma 9) as `st_weaken`.
+- Substitution preserves them (`sub_subst`, Diss Lemma 25, including SE-Pack; `sd_subst` ... `st_subst` state its parts).
 - Renaming preserves well-formedness (`ok_ren`, `ok_ctx_ren`, `WellformFacts.v`).
 - Renaming preserves typing (`typing_ren`, TameFJ Lemma 11, `TypingFacts.v`), for all five typing rules, including sift and match.
 - ub refines subtyping (`ubound_st`, TameFJ Lemma 17, `UBound.v`), stated backward: given ub(T'), it finds ub(T) with ub(T) ⊏: ub(T').
@@ -233,8 +233,8 @@ Chapter 7 (pp. 85–94) doesn't add lemmas. It explains which parts of the sound
 
 | Case | Uses | Argument |
 |---|---|---|
-| SD-Var (`SD_Var`) with FT-Class (`FT_Class`), the only base case | **Field types are in covariant positions**: W-Cls's premise mono(v̄X̄; T̄) (`class_ok`'s `mono_t` on the fields) gives v ≤ var(X; Sᵢ) | subtype lifting (`lift_inst`) applied to that and to SD-Var's premise v̄(T̄, Ū) gives [T̄/X̄]Sᵢ <: [Ū/X̄]Sᵢ, which are the two field types |
-| SD-Var with FT-Super (`FT_Super`) | **The parent type is in a covariant position**: W-Cls's premise mono(v̄X̄; N) (`class_ok`'s `mono_n`) gives v ≤ var(X; N) | subtype lifting (`lift_ninst`) relates the two instantiations of the parent type N by SD-Var; then the induction hypothesis on the field lookup in the parent class |
+| SD-Var (`SD_Var`) with FT-Class (`FT_Class`), the only base case | **Field types are in covariant positions**: W-Cls's premise mono(v̄X̄; T̄) (field `class_fields_mono` of `class_ok`) gives v ≤ var(X; Sᵢ) | subtype lifting (`lift_inst`) applied to that and to SD-Var's premise v̄(T̄, Ū) gives [T̄/X̄]Sᵢ <: [Ū/X̄]Sᵢ, which are the two field types |
+| SD-Var with FT-Super (`FT_Super`) | **The parent type is in a covariant position**: W-Cls's premise mono(v̄X̄; N) (field `class_super_mono` of `class_ok`) gives v ≤ var(X; N) | subtype lifting (`lift_ninst`) relates the two instantiations of the parent type N by SD-Var; then the induction hypothesis on the field lookup in the parent class |
 | SD-Super (`SD_Super`) | **No field shadowing**: since C ≠ D, f isn't declared in C (`CT_ok` requires each class's fields to have distinct names, including inherited ones) | induction hypothesis on SD-Super's premise, then FT-Super; no variance reasoning |
 
 The first encoding (deleted after commit `594931d`) had two gaps that this skeleton exposed: it didn't rule out field shadowing, which `CT_ok` now does, and its W-Cls checked variances for one choice of fresh names only, a problem de Bruijn indices don't have.

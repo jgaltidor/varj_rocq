@@ -86,6 +86,7 @@ Conventions to follow:
 
 - Judgments over lists put each element's judgment in its own premise indexed by position, `forall i x, nth_error xs i = Some x -> ...`, so that Rocq's induction principle gives an induction hypothesis for it.
 - Lemmas that need facts about the class table take them as section hypotheses (`Hypothesis Hct : CT_ok.`); `ClassTableFacts.v` derives the narrower facts (`CT_super_closed Hct` and so on).
+- Use the named parts of definitions and lemmas rather than positions: the record fields of `class_ok` and `method_ok` (`class_super_ok`, `meth_override`, ...), the `CT_*` lemmas of `ClassTableFacts.v`, and the per-part corollaries of mutual lemmas (`st_subst` rather than `proj2 (proj2 (proj2 (sub_subst Hsc)))`).
 - See "Working on the proofs" in [docs/roadmap.md](docs/roadmap.md) for pitfalls, such as a hidden implicit-type mismatch on `length D`.
 
 ## 7. Before you push
