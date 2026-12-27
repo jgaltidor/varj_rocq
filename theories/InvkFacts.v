@@ -18,7 +18,7 @@ From VarJ Require Import Syntax ClassTable Variance Subtyping SubtypingFacts Loo
 
 Lemma closed0 T : ok_t [] T -> forall σ, subst σ T = T.
 Proof.
-  intros H σ; rewrite <- (subst_var T) at 2; apply (proj1 ok_closed _ _ H).
+  intros H σ; rewrite <- (subst_var T) at 2; apply (ok_t_closed _ _ H).
   intros i Hi; cbn in Hi; lia.
 Qed.
 
@@ -103,7 +103,7 @@ Lemma sd_st G C Ts C' Ts' :
   sd G (C, Ts) (C', Ts') -> st G (Some (TEx [] C Ts)) (Some (TEx [] C' Ts')).
 Proof.
   intros H; apply ST_SE, SE_SD.
-  exact (proj1 sub_refine _ _ _ H _ (refines_nil_group' G)).
+  exact (sd_refine _ _ _ H _ (refines_nil_group' G)).
 Qed.
 
 End Lift.
@@ -125,10 +125,10 @@ Proof.
   rewrite Nat.add_comm; apply is_var_occurs; exact Hx.
 Qed.
 
-Lemma pinned_body j U : pinned j U = true -> occurs (glen U + j) (body U) = true.
+Lemma pinned_body j U : pinned j U = true -> occurs (grp_len U + j) (body U) = true.
 Proof.
   destruct U as [x|D C Ts]; intros H; [cbn in H; discriminate H|].
-  change (glen (TEx D C Ts)) with (length D); cbn [body occurs existsb orb length].
+  change (grp_len (TEx D C Ts)) with (length D); cbn [body occurs existsb orb length].
   cbn [pinned] in H; apply existsb_exists in H as [[v X] [Hin Hp]]; cbn [fst snd] in Hp.
   apply andb_true_iff in Hp as [_ Hx]; apply existsb_exists; exists X.
   split; [exact (in_combine_r _ _ _ _ Hin)|].
@@ -228,13 +228,13 @@ Hypothesis HTas : length Tas = length vs.
 Hypothesis HUs : length Us = length vs.
 Hypothesis Hargs : forall i ei Ti, nth_error vs i = Some ei -> nth_error Tas i = Some Ti ->
   typing [] [] ei Ti [].
-Hypothesis Hmatch : matches Ps Tms (ren (shift (osize D Tas))) (minst D Tas Tms)
+Hypothesis Hmatch : matches Ps Tms (ren (shift (out_size D Tas))) (minst D Tas Tms)
   (sift (length Dm) (combine (arg_bodies D Tas) Us)).
 Hypothesis Hargst : forall i R Ui, nth_error (arg_bodies D Tas) i = Some R ->
-  nth_error Us i = Some Ui -> st (out D Tas ++ []) (Some R) (Some (subst (minst D Tas Tms) Ui)).
+  nth_error Us i = Some Ui -> st (out_ctx D Tas ++ []) (Some R) (Some (subst (minst D Tas Tms) Ui)).
 Hypothesis Hbnd : forall i l u T, nth_error Dm i = Some (l, u) -> nth_error Tms i = Some T ->
-  st (out D Tas ++ []) (bsubst (minst D Tas Tms) l) (Some T) /\
-  st (out D Tas ++ []) (Some T) (bsubst (minst D Tas Tms) u).
+  st (out_ctx D Tas ++ []) (bsubst (minst D Tas Tms) l) (Some T) /\
+  st (out_ctx D Tas ++ []) (Some T) (bsubst (minst D Tas Tms) u).
 Hypothesis HWs : cwits D Ws.
 Hypothesis Hsdr : sd [] (C, Ts) (C0, map (subst (pack Ws 0)) Ts0).
 Hypothesis HWss : length Wss = length Tas.
@@ -249,8 +249,8 @@ Local Abbreviation Dms := (map (esubst (up (length Dm) (pack Ws 0))) Dm).
 Local Abbreviation Uss := (map (subst (up (length Dm) (pack Ws 0))) Us).
 Local Abbreviation Us_ := (subst (up (length Dm) (pack Ws 0)) U).
 
-Lemma static_glen i T Wsi : nth_error Tas i = Some T -> nth_error Wss i = Some Wsi ->
-  length Wsi = glen T.
+Lemma static_grp_len i T Wsi : nth_error Tas i = Some T -> nth_error Wss i = Some Wsi ->
+  length Wsi = grp_len T.
 Proof.
   intros Hi HW; destruct (Hargw _ _ _ Hi HW) as [Di [Ci [Tsi [? [? [? [-> [_ [[Hl _] _]]]]]]]]].
   exact Hl.
@@ -262,9 +262,9 @@ Proof.
   destruct (Hargw _ _ _ Hi HW) as [Di [Ci [Tsi [_ [_ [_ [-> _]]]]]]]; eauto.
 Qed.
 
-Lemma smorph_rho : smorph (out D Tas ++ []) [] ρ.
+Lemma smorph_rho : smorph (out_ctx D Tas ++ []) [] ρ.
 Proof.
-  apply (smorph_close D Ws Tas Wss (proj1 HWs) HWss static_glen HWs).
+  apply (smorph_close D Ws Tas Wss (proj1 HWs) HWss static_grp_len HWs).
   intros i T Wsi Hi HW.
   destruct (Hargw _ _ _ Hi HW) as [Di [Ci [Tsi [? [? [? [-> [_ [Hc _]]]]]]]]]; exact Hc.
 Qed.
@@ -283,8 +283,8 @@ Proof.
   apply nth_error_map_inv in HT as [T0 [HT ->]].
   unfold esubst, emap in E; cbn [fst snd] in E; injection E as -> ->.
   destruct (Hbnd _ _ _ _ Hi HT) as [A B].
-  pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ A _ _ smorph_rho) as A'.
-  pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ B _ _ smorph_rho) as B'.
+  pose proof (st_subst (CT_super_closed Hct) _ _ _ A _ _ smorph_rho) as A'.
+  pose proof (st_subst (CT_super_closed Hct) _ _ _ B _ _ smorph_rho) as B'.
   rewrite (bclose_minst D Ws Tas Wss (proj1 HWs) HWss), HlenTms in A', B'.
   split; assumption.
 Qed.
@@ -308,10 +308,10 @@ Proof.
   destruct (nth_error_lt_some Tas Wss i T (eq_sym HWss) HT) as [Wsi HW].
   destruct (Hargw _ _ _ HT HW) as [Di [Ci [Tsi [Ci2 [Tsi2 [vsi2 [-> [Hv2 [_ Hsd]]]]]]]]].
   rewrite Hv in Hv2; injection Hv2 as <- <- <-.
-  pose proof (close_arg_body D Ws Tas Wss (proj1 HWs) HWss static_glen _ _ _ _ _ HT HW) as Hb.
+  pose proof (close_arg_body D Ws Tas Wss (proj1 HWs) HWss static_grp_len _ _ _ _ _ HT HW) as Hb.
   apply nth_error_map_inv in Hb as [R [HR ER]].
   pose proof (Hargst _ _ _ HR HU) as Hs.
-  pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ Hs _ _ smorph_rho) as Hs'.
+  pose proof (st_subst (CT_super_closed Hct) _ _ _ Hs _ _ smorph_rho) as Hs'.
   cbn [bsubst bmap option_map] in Hs'; rewrite <- ER in Hs'.
   rewrite (close_minst D Ws Tas Wss (proj1 HWs) HWss), HlenTms in Hs'.
   eapply ST_Tran; [apply sd_st; exact Hsd|exact Hs'].
@@ -321,7 +321,7 @@ Lemma static_result : subst ρ (subst (minst D Tas Tms) U) = subst σ1 Us_.
 Proof. rewrite (close_minst D Ws Tas Wss (proj1 HWs) HWss), HlenTms; reflexivity. Qed.
 
 Lemma static_matches :
-  matches Ps Tms1 (fun P => subst ρ (ren (shift (osize D Tas)) P)) σ1
+  matches Ps Tms1 (fun P => subst ρ (ren (shift (out_size D Tas)) P)) σ1
           (sift (length Dm) (combine (map (subst ρ) (arg_bodies D Tas)) Uss)).
 Proof.
   pose proof (close_matches D Ws Tas Wss (proj1 HWs) HWss (CT_super_closed Hct) Ps Tms Us) as H.
@@ -375,7 +375,7 @@ Proof.
       destruct (nth_error Tas i) as [T|] eqn:HT; [|discriminate].
       destruct (nth_error_lt_some Tas Wss i T (eq_sym HWss) HT) as [Wsi HW].
       destruct (Hargw _ _ _ HT HW) as [Di [Ci [Tsi [Ci' [Tsi' [vsi [-> [Hv [_ Hsd]]]]]]]]].
-      rewrite (close_arg_body D Ws Tas Wss (proj1 HWs) HWss static_glen _ _ _ _ _ HT HW) in HR.
+      rewrite (close_arg_body D Ws Tas Wss (proj1 HWs) HWss static_grp_len _ _ _ _ _ HT HW) in HR.
       injection HR as <-.
       destruct (nth_error_lt_some Uss Us' i U1 ltac:(rewrite length_map; lia) HU) as [U2 HU2].
       destruct (HS _ _ _ HU HU2) as [S [σa [σb [E1 E2]]]].
@@ -408,7 +408,7 @@ Proof.
   destruct (nth_error_lt_some Us' Uss i V ltac:(rewrite length_map; lia) HV) as [U1 HU1].
   destruct dyn_sig as [_ [_ [_ [Hargs' _]]]].
   pose proof (Hargs' _ _ _ HU1 HV) as Hs.
-  pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ Hs _ _ smorph_s1) as Hs'.
+  pose proof (st_subst (CT_super_closed Hct) _ _ _ Hs _ _ smorph_s1) as Hs'.
   destruct dyn_ok as [_ [_ HUs']].
   eapply ST_Tran; [exact (static_arg _ _ _ _ _ Hv HU1)|].
   eapply ST_Tran; [exact Hs'|exact (equiv_lift Hct _ _ _ _ (HUs' _ _ HV) s1_equiv)].
@@ -429,8 +429,8 @@ Proof.
     rewrite cons_n_lt by lia; rewrite (nth_error_nth _ _ _ HT2).
     destruct (static_bnd _ _ _ _ Hs HT1) as [Bl Bu]; destruct (Heq _ _ _ HT1 HT2) as [E12 E21].
     destruct dyn_ok as [HD' _]; inversion HD' as [G0 D0 Hokl Hoku _ _]; subst.
-    pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ Hl _ _ smorph_s1) as Hl'.
-    pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ Hu _ _ smorph_s1) as Hu'.
+    pose proof (st_subst (CT_super_closed Hct) _ _ _ Hl _ _ smorph_s1) as Hl'.
+    pose proof (st_subst (CT_super_closed Hct) _ _ _ Hu _ _ smorph_s1) as Hu'.
     split.
     + eapply ST_Tran; [exact (equiv_lift_b Hct _ _ _ _ (Hokl _ _ _ Hx) (equiv_s_sym _ _ s1_equiv))|].
       eapply ST_Tran; [exact Hl'|]; eapply ST_Tran; [exact Bl|exact E12].
@@ -442,7 +442,7 @@ Qed.
 Lemma dyn_result : st [] (Some (subst σ' U')) (Some (subst σ1 Us_)).
 Proof.
   destruct dyn_sig as [_ [_ [Hr _]]]; destruct dyn_ok as [_ [HU' _]].
-  pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ Hr _ _ smorph_s1) as Hr'.
+  pose proof (st_subst (CT_super_closed Hct) _ _ _ Hr _ _ smorph_s1) as Hr'.
   eapply ST_Tran; [exact (equiv_lift Hct _ _ _ _ HU' (equiv_s_sym _ _ s1_equiv))|exact Hr'].
 Qed.
 
@@ -489,7 +489,7 @@ Proof.
       destruct (nth_error_lt_some vs Tas n _ (eq_sym HTas) Ev) as [Ta HTa].
       exists (TEx [] Ci' Tsi'); split; [exact (value_rtype Hct _ _ _ _ _ _ (Hargs _ _ _ Ev HTa))|].
       split; [exact (dyn_arg _ _ _ _ _ Ev E)|].
-      exact (proj1 (ok_subst Hsc Hpc) _ _ (HUs' _ _ E) _ _ Hw).
+      exact (ok_t_subst Hsc Hpc _ _ (HUs' _ _ E) _ _ Hw).
     + rewrite nth_error_app2 in E by auto.
       destruct (n - length Us') as [|k] eqn:Ek; cbn in E; [|destruct k; discriminate].
       injection E as <-.
@@ -585,7 +585,7 @@ Qed.
     the runtime signature, is still kept and still pins the variable. *)
 Lemma dyn_match1 j : nth_error Ps j = Some PInfer ->
   exists R U0, In (R, U0) (sift (length Dm') (combine (map rtype vs) Us')) /\
-    occurs (glen U0 + j) (body U0) = true.
+    occurs (grp_len U0 + j) (body U0) = true.
 Proof.
   intros Hj; destruct dyn_sig as [HlD [HlU [_ [_ [_ [_ HS]]]]]].
   rewrite length_map in HlD, HlU.
@@ -608,7 +608,7 @@ Qed.
 (** Match clause 3 for R-Invk's call, from [dyn_arg]. *)
 Lemma dyn_match3 : (forall i v, nth_error vs i = Some v -> value v) ->
   forall R U0, In (R, U0) (sift (length Dm') (combine (map rtype vs) Us')) ->
-  exists Ts', length Ts' = glen U0 /\ sdr [] R (subst (cons_n Ts' σ') (body U0)).
+  exists Ts', length Ts' = grp_len U0 /\ sdr [] R (subst (cons_n Ts' σ') (body U0)).
 Proof.
   intros Hvals R U0 Hin; apply In_sift in Hin as [i [HR [HU Hk]]].
   apply nth_error_map_inv in HR as [v [Hv ->]].
@@ -709,7 +709,7 @@ Lemma invk_sr (Hct : CT_ok) C Ts vs' m Ps vs e0 Dm' Us' U' Tms' D C0 Ts0 Dm Us U
   length Tms' = length Dm' ->
   (forall j T, nth_error Tms' j = Some T -> ok_t [] T) ->
   matches Ps Tms' (fun P => P) (cons_n Tms' TVar) (sift (length Dm') (combine (map rtype vs) Us')) ->
-  exists ρ, smorph (out D Tas ++ []) [] ρ /\
+  exists ρ, smorph (out_ctx D Tas ++ []) [] ρ /\
     typing [] [] (evsubst (vs ++ [ENew C Ts vs']) (etsubst (cons_n Tms' TVar) e0))
       (subst (cons_n Tms' TVar) U') [] /\
     st [] (Some (subst (cons_n Tms' TVar) U')) (Some (subst ρ (subst (minst D Tas Tms) U))).

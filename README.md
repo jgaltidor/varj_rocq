@@ -57,7 +57,7 @@ From the repository's folder, run
 It builds every file from scratch in a temporary copy, checks that no lemma relies on an assumption other than `CT` (`make check`; [why `CT`](#what-the-theorems-assume)), checks the theorems for the example class table (`make example`), and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker, which must report `CT` as the only axiom. It needs either Rocq 9.2, as in the [devcontainer](QUICKSTART.md#1-get-rocq) or a native install (see the [quick start guide](QUICKSTART.md)), or just Docker, in which case it runs in the official `rocq/rocq-prover:9.2` image. Natively it takes under a minute; with Docker on Apple Silicon, where the image runs under emulation, it can take several. It ends with:
 
 ```
-Checked 394 lemmas; assumptions used: CT
+Checked 419 lemmas; assumptions used: CT
 Example examples/box: CT_ok holds, and 2 soundness results use no assumptions
 rocqchk re-checked 22 files; only axiom: CT
 

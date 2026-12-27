@@ -60,7 +60,7 @@ Proof.
   apply (ubound_refine _ _ _ HU _) in R as HU'.
   rewrite (ubound_fun _ _ _ HU' _ Hu) in Hse.
   exists L; split; [eapply ubound_refine; eauto|].
-  exact (proj1 (proj2 (proj2 sub_refine)) _ _ _ Hse _ R).
+  exact (se_refine _ _ _ Hse _ R).
 Qed.
 
 Lemma ubex_cons D G : ubex G -> rngfacts G D -> ubex (D :: G).
@@ -133,6 +133,10 @@ Proof.
   intros j Hj; simpl; rewrite up_lt by auto; reflexivity.
 Qed.
 
+(** TameFJ Lemma 19: substitution preserves well-formedness, for a
+    substitution [σ] that meets [wfs].  By mutual induction on the
+    well-formedness judgments; [ok_t_subst], [ok_n_subst] and
+    [ok_rng_subst] below state the parts the other files use. *)
 Lemma ok_subst :
   (forall G T, ok_t G T -> forall G' σ, wfs G G' σ -> ok_t G' (subst σ T)) /\
   (forall G C Ts, ok_n G C Ts ->
@@ -156,8 +160,8 @@ Proof.
     + intros i l u T Hi HT; apply nth_error_map_inv in HT as [T0 [HT ->]].
       destruct (Hb _ _ _ _ Hi HT) as [Hl Hu]; destruct (Hpc _ _ _ _ _ HC Hi) as [Cl Cu].
       rewrite <- !bsubst_inst_closed with (n := length (cparams cd)) by auto.
-      split; [apply (proj2 (proj2 (proj2 (sub_subst Hsc)))) with (B := bsubst (inst Ts) l) (B' := Some T0) (G := G); auto
-             |apply (proj2 (proj2 (proj2 (sub_subst Hsc)))) with (B := Some T0) (B' := bsubst (inst Ts) u) (G := G); auto].
+      split; [apply (st_subst Hsc) with (B := bsubst (inst Ts) l) (B' := Some T0) (G := G); auto
+             |apply (st_subst Hsc) with (B := Some T0) (B' := bsubst (inst Ts) u) (G := G); auto].
   - (* W_Rng *)
     intros G D _ IHl _ IHu Hub Hst G' σ Hw.
     destruct Hw as [Hm [Hok [HubG' HexG']]].
@@ -170,7 +174,7 @@ Proof.
     (* W-Rng's subtyping premise, substituted *)
     assert (Hst' : forall i l u, nth_error D' i = Some (l, u) -> st (mask i D' :: G') l u).
     { intros i l u Hi; destruct (Hinv _ _ _ Hi) as [l0 [u0 [Hi0 [-> ->]]]].
-      exact (proj2 (proj2 (proj2 (sub_subst Hsc))) _ _ _ (Hst _ _ _ Hi0) _ _ (smorph_mask i D G G' σ Hm)). }
+      exact (st_subst Hsc _ _ _ (Hst _ _ _ Hi0) _ _ (smorph_mask i D G G' σ Hm)). }
     (* ub exists for the substituted upper bounds *)
     assert (Hex' : forall i l0 u0 U, nth_error D i = Some (l0, u0) ->
               ubound (mask i D :: G) u0 U ->
@@ -208,7 +212,7 @@ Proof.
           apply (ubound_refine _ _ _ HUx _) in R as HUx'.
           rewrite (ubound_fun _ _ _ HUx' _ Hu) in Hsex.
           exists Lx; split; [eapply ubound_refine; eauto|].
-          exact (proj1 (proj2 (proj2 sub_refine)) _ _ _ Hsex _ R).
+          exact (se_refine _ _ _ Hsex _ R).
         - assert (x < length D') by
             (rewrite <- length_mask with (i := i); apply nth_error_Some; intros E;
              unfold rng, entry, bnd in *; congruence).
@@ -223,5 +227,17 @@ Proof.
   - intros G G' σ Hw; apply W_B.
   - intros G T _ IH G' σ Hw; apply W_Some; auto.
 Qed.
+
+(** [ok_subst] for types, class types and ranges separately. *)
+Lemma ok_t_subst G T : ok_t G T -> forall G' σ, wfs G G' σ -> ok_t G' (subst σ T).
+Proof. exact (proj1 ok_subst G T). Qed.
+
+Lemma ok_n_subst G C Ts : ok_n G C Ts ->
+  forall G' σ, wfs G G' σ -> ok_n G' C (map (subst σ) Ts).
+Proof. exact (proj1 (proj2 ok_subst) G C Ts). Qed.
+
+Lemma ok_rng_subst G D : ok_rng G D ->
+  forall G' σ, wfs G G' σ -> ok_rng G' (map (esubst (up (length D) σ)) D).
+Proof. exact (proj1 (proj2 (proj2 ok_subst)) G D). Qed.
 
 End Facts.

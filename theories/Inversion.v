@@ -46,7 +46,7 @@ Proof.
   intros [[-> ->]|[-> [Hs [Hc _]]]] Hs' Hc' Hok'; right; split; auto; split; auto.
   eapply ST_Tran; [exact Hs|].
   cbn [app size] in Hs'; rewrite ren_shift0 in Hs'.
-  exact (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hs' _ _ (rmorph_app Ds0 G)).
+  exact (st_ren Hsc _ _ _ Hs' _ _ (rmorph_app Ds0 G)).
 Qed.
 
 Lemma inv_var G Γ n T Ds :
@@ -181,19 +181,19 @@ Definition invk_prem G Γ e m Ps es D C Ts Dm Us U Tas Tms : Prop :=
   length Tas = length es /\ length Us = length es /\
   (forall i ei Ti, nth_error es i = Some ei -> nth_error Tas i = Some Ti ->
      typing G Γ ei Ti []) /\
-  matches Ps Tms (ren (shift (osize D Tas))) (minst D Tas Tms)
+  matches Ps Tms (ren (shift (out_size D Tas))) (minst D Tas Tms)
           (sift (length Dm) (combine (arg_bodies D Tas) Us)) /\
   (forall i R Ui, nth_error (arg_bodies D Tas) i = Some R -> nth_error Us i = Some Ui ->
-     st (out D Tas ++ G) (Some R) (Some (subst (minst D Tas Tms) Ui))) /\
+     st (out_ctx D Tas ++ G) (Some R) (Some (subst (minst D Tas Tms) Ui))) /\
   (forall i l u T, nth_error Dm i = Some (l, u) -> nth_error Tms i = Some T ->
-     st (out D Tas ++ G) (bsubst (minst D Tas Tms) l) (Some T) /\
-     st (out D Tas ++ G) (Some T) (bsubst (minst D Tas Tms) u)).
+     st (out_ctx D Tas ++ G) (bsubst (minst D Tas Tms) l) (Some T) /\
+     st (out_ctx D Tas ++ G) (Some T) (bsubst (minst D Tas Tms) u)).
 
 Lemma inv_invk G Γ e m Ps es T Ds :
   typing G Γ (EInvk e m Ps es) T Ds ->
   exists D C Ts Dm Us U Tas Tms,
     invk_prem G Γ e m Ps es D C Ts Dm Us U Tas Tms /\
-    subsumes G (out D Tas) (subst (minst D Tas Tms) U) Ds T.
+    subsumes G (out_ctx D Tas) (subst (minst D Tas Tms) U) Ds T.
 Proof.
   intros H; remember (EInvk e m Ps es) as e0; induction H; try discriminate.
   - destruct (IHtyping Heqe0) as [D [C [Ts [Dm [Us [U' [Tas [Tms [Hp Hs]]]]]]]]].
@@ -321,8 +321,8 @@ Proof.
   destruct H1 as [Hl1 _]; split; [rewrite length_map; auto|].
   intros i l u W Hi HW; apply nth_error_map_inv in HW as [W2 [HW2 ->]].
   destruct (Hb2 _ _ _ _ Hi HW2) as [A B].
-  pose proof (proj2 (proj2 (proj2 (sub_subst Hsc))) _ _ _ A _ _ Hm) as A'.
-  pose proof (proj2 (proj2 (proj2 (sub_subst Hsc))) _ _ _ B _ _ Hm) as B'.
+  pose proof (st_subst Hsc _ _ _ A _ _ Hm) as A'.
+  pose proof (st_subst Hsc _ _ _ B _ _ Hm) as B'.
   rewrite <- Hl1, bpack_pack in A', B'; split; assumption.
 Qed.
 
@@ -360,7 +360,7 @@ Proof.
     + injection Eq2 as -> ->; rewrite map_map in Hq1.
       rewrite map_pack_pack in Hq1 by (unfold rng, entry, bnd in *; lia).
       exact Hq1.
-    + pose proof (proj1 (sub_subst Hsc) _ _ _ Hsd2 _ _ Hm) as Hsd2'.
+    + pose proof (sd_subst Hsc _ _ _ Hsd2 _ _ Hm) as Hsd2'.
       unfold nsubst in Hsd2'; cbn [fst snd] in Hsd2'; rewrite map_map in Hsd2'.
       rewrite map_pack_pack in Hsd2' by (unfold rng, entry, bnd in *; lia).
       right; destruct Hq1 as [Eq1|Hsd1]; [rewrite Eq1; exact Hsd2'|].
@@ -384,9 +384,9 @@ Proof.
   assert (R : refines ([] :: G) G) by (intros x; left; apply lookup_nil_group).
   exists Ws; split; [auto|split].
   - intros i l u W Hi HW; destruct (Hb _ _ _ _ Hi HW) as [A B].
-    split; eapply (proj2 (proj2 (proj2 sub_refine))); eauto.
+    split; eapply (st_refine); eauto.
   - destruct Hq as [Eq|Hsd]; [left; exact Eq|right].
-    exact (proj1 sub_refine _ _ _ Hsd _ R).
+    exact (sd_refine _ _ _ Hsd _ R).
 Qed.
 
 End Wits.

@@ -214,7 +214,7 @@ lines of `value_new_cons` (`apply (Hall i).` and `exact Hi.`, just before
 its `Qed.`). Running `make` then fails:
 
 ```
-File "./theories/Syntax.v", line 430, characters 0-4:
+File "./theories/Syntax.v", line 434, characters 0-4:
 Error:  (in proof value_new_cons): Attempt to save an incomplete proof
 (there are remaining open goals).
 ```

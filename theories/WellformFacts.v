@@ -88,8 +88,8 @@ Proof.
     + intros i l u T Hi HT; apply nth_error_map_inv in HT as [T0 [HT ->]].
       destruct (Hb _ _ _ _ Hi HT) as [Hl Hu]; destruct (Hpc _ _ _ _ _ HC Hi) as [Cl Cu].
       rewrite <- !bmap_ren_inst_closed with (n := length (cparams cd)) by auto.
-      split; [apply (proj2 (proj2 (proj2 (sub_ren Hsc)))) with (B := bsubst (inst Ts) l) (B' := Some T0) (G := G); auto
-             |apply (proj2 (proj2 (proj2 (sub_ren Hsc)))) with (B := Some T0) (B' := bsubst (inst Ts) u) (G := G); auto].
+      split; [apply (st_ren Hsc) with (B := bsubst (inst Ts) l) (B' := Some T0) (G := G); auto
+             |apply (st_ren Hsc) with (B := Some T0) (B' := bsubst (inst Ts) u) (G := G); auto].
   - (* W_Rng *)
     intros G D _ IHl _ IHu Hub Hst G' ξ Hr.
     pose proof (rmorph_up D G G' ξ Hr) as Hr'; set (D' := map (emap (ren (upren (length D) ξ))) D) in *.
@@ -109,12 +109,22 @@ Proof.
       destruct (Hub _ _ _ Hi0) as [L [U [HL [HU Hse]]]].
       exists (bmap (ren (upren (length D) ξ)) L), (bmap (ren (upren (length D) ξ)) U).
       repeat split; try (eapply ubound_ren; eauto).
-      exact (proj1 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hse _ _ (Hri i)).
+      exact (se_ren Hsc _ _ _ Hse _ _ (Hri i)).
     + intros i l u Hi; destruct (Hinv _ _ _ Hi) as [l0 [u0 [Hi0 [-> ->]]]].
-      exact (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ (Hst _ _ _ Hi0) _ _ (Hri i)).
+      exact (st_ren Hsc _ _ _ (Hst _ _ _ Hi0) _ _ (Hri i)).
   - intros G G' ξ Hr; apply W_B.
   - intros G T _ IH G' ξ Hr; apply W_Some; auto.
 Qed.
+
+(** Parts of [ok_ren]; [ok_t_ren] below states the first one with its
+    hypotheses together. *)
+Lemma ok_n_ren G C Ts : ok_n G C Ts ->
+  forall G' ξ, rmorph G G' ξ -> ok_n G' C (map (ren ξ) Ts).
+Proof. exact (proj1 (proj2 ok_ren) G C Ts). Qed.
+
+Lemma ok_rng_ren G D : ok_rng G D ->
+  forall G' ξ, rmorph G G' ξ -> ok_rng G' (map (emap (ren (upren (length D) ξ))) D).
+Proof. exact (proj1 (proj2 (proj2 ok_ren)) G D). Qed.
 
 Lemma ok_t_ren G T G' ξ : ok_t G T -> rmorph G G' ξ -> ok_t G' (ren ξ T).
 Proof. intros H Hr; exact (proj1 ok_ren _ _ H _ _ Hr). Qed.
@@ -126,7 +136,7 @@ Lemma ok_ctx_ren G Ds G' ξ : ok_ctx G Ds -> rmorph G G' ξ -> ok_ctx G' (gren �
 Proof.
   intros H Hr; induction Ds as [|D Ds IH]; simpl in *; auto.
   destruct H as [HDs HD]; split; auto.
-  pose proof (proj1 (proj2 (proj2 ok_ren)) _ _ HD _ _ (rmorph_groups Ds G G' ξ Hr)) as H.
+  pose proof (ok_rng_ren _ _ HD _ _ (rmorph_groups Ds G G' ξ Hr)) as H.
   erewrite map_emap_ext; [exact H|]; intros; apply ren_ext; intros; apply upren_add.
 Qed.
 

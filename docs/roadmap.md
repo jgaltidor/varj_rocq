@@ -52,7 +52,7 @@ For reference when a later proof meets T-Invk's output context. The substitution
 
 - `subst_place_arg`, `minst_subst`: τ commutes with placing an argument's types and with T-Invk's `minst`, so the new result type is exactly τ of the old one.
 - `arg_sub`: an argument's new body is τ of its old body, except when the argument had type ∃∅.y and `σ y` is ∃Δ.N; then SE-Pack packs Δ's opened variables back.
-- `smorph_otau`: τ keeps variables within their bounds, through `lookup_out_arg` and `lookup_out_ge` (lookup in `out D Tas ++ G`).
+- `smorph_otau`: τ keeps variables within their bounds, through `lookup_out_arg` and `lookup_out_ge` (lookup in `out_ctx D Tas ++ G`).
 - `ok_pg_subst`: the new output context is well formed, one argument group at a time.
 - `matches_subst`: sift keeps the same pairs (`keep_subst`), and match's ≺: premise moves across, by SD-X or SD-Var's reflexivity for an argument of type ∃∅.y.
 
@@ -81,7 +81,7 @@ For reference when a later proof meets T-Invk's output context. The substitution
   - state the index through a lemma's own terms, for example `replace x with (length D + (x - length D)) in H by lia` followed by `rewrite lookup_there in H`, rather than `lookup_ge` with a side condition.
 - Lemmas inside a `Section` with hypotheses (`Hsc` and the other class-table facts) take those hypotheses as their first arguments afterwards, but only the ones the proof actually used. If an application fails with "expected type super_closed", add or drop that argument.
   - a `destruct` or `match` can miss the hypothesis's copy of a term, for the same reason; capture the implicit argument too, as in `match type of H with context [@nth_error ?A ?L j] => destruct (@nth_error A L j) ... end`.
-- `cbn` with no list of constants unfolds `x <? n` into a `match`, which `ltb_split` no longer sees; give `cbn` the constants to unfold, such as `cbn [option_map]`. `cbn [glen grp]` doesn't reduce `glen (TEx D C Ts)`; use `change (glen (TEx D C Ts)) with (length D)`. `cbn [skipn] in *` also rewrites induction hypotheses, and reduces `skipn` further than wanted; use `change (skipn (S (S i)) (T :: Ts)) with (skipn (S i) Ts)`.
+- `cbn` with no list of constants unfolds `x <? n` into a `match`, which `ltb_split` no longer sees; give `cbn` the constants to unfold, such as `cbn [option_map]`. `cbn [grp_len grp]` doesn't reduce `grp_len (TEx D C Ts)`; use `change (grp_len (TEx D C Ts)) with (length D)`. `cbn [skipn] in *` also rewrites induction hypotheses, and reduces `skipn` further than wanted; use `change (skipn (S (S i)) (T :: Ts)) with (skipn (S i) Ts)`.
 - A section's `Let` is a constant that lemmas from outside the section don't match until it's unfolded. For shorthand that must match other lemmas syntactically, use `Local Abbreviation` (as in `Section Invk` of `InvkFacts.v`, and in `Closing.v` and `Section Tau` of `TypingSubst.v`). An abbreviation is already expanded, so don't `unfold` it: `unfold τ` would unfold the head of its expansion instead (`otau`, or `map` for `Tas'`).
 - `rewrite !(lemma _ f)` fixes the lemma's remaining arguments at the first rewrite; to rewrite two instances, give each one explicitly.
 - Write nested premises so Rocq's induction principle sees them: a premise like `exists U, ftype ... /\ typing ...` gets no induction hypothesis, so name the list instead (as T-New does) and put each judgment in its own `forall ... ->` premise.

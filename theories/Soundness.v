@@ -85,7 +85,7 @@ Proof.
   destruct Hr as [T' [Ds' [τ [Hty [Hc [Hm Hs]]]]]].
   apply sr_res_refl.
   apply T_Subs with (U := T') (Ds := Ds'); [exact Hty| |apply Hc, Hc0|exact HokT].
-  pose proof (proj2 (proj2 (proj2 (sub_subst (CT_super_closed Hct)))) _ _ _ Hst _ _ Hm) as H.
+  pose proof (st_subst (CT_super_closed Hct) _ _ _ Hst _ _ Hm) as H.
   cbn [bsubst bmap option_map] in H.
   rewrite (closed0_ren T), (closed0 T) in H by exact HokT.
   rewrite (closed0_ren T) by exact HokT.

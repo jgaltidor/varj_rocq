@@ -59,6 +59,11 @@ Proof.
     replace (length D - i) with 0 by lia; simpl; rewrite app_nil_r; reflexivity.
 Qed.
 
+(** ≺:, v(T, U), ⊏: and <: carry over to a context that [refines] the
+    original one: giving variables real bounds in place of [⊥-X] keeps
+    every derivation.  This moves a judgment out of a masked context
+    ([mask]).  [sd_refine], [vsub_refine], [se_refine] and [st_refine]
+    below state each part. *)
 Lemma sub_refine :
   (forall G N N', sd G N N' -> forall G2, refines G G2 -> sd G2 N N') /\
   (forall G v T U, vsub G v T U -> forall G2, refines G G2 -> vsub G2 v T U) /\
@@ -86,6 +91,19 @@ Proof.
     + eapply ST_UBound; eauto.
     + injection E as -> ->; apply ST_SE, SE_Refl.
 Qed.
+
+(** [sub_refine] for each relation separately. *)
+Lemma sd_refine G N N' : sd G N N' -> forall G2, refines G G2 -> sd G2 N N'.
+Proof. exact (proj1 sub_refine G N N'). Qed.
+
+Lemma vsub_refine G v T U : vsub G v T U -> forall G2, refines G G2 -> vsub G2 v T U.
+Proof. exact (proj1 (proj2 sub_refine) G v T U). Qed.
+
+Lemma se_refine G B B' : se G B B' -> forall G2, refines G G2 -> se G2 B B'.
+Proof. exact (proj1 (proj2 (proj2 sub_refine)) G B B'). Qed.
+
+Lemma st_refine G B B' : st G B B' -> forall G2, refines G G2 -> st G2 B B'.
+Proof. exact (proj2 (proj2 (proj2 sub_refine)) G B B'). Qed.
 
 Lemma ubound_refine G1 B L : ubound G1 B L -> forall G2, refines G1 G2 -> ubound G2 B L.
 Proof.
@@ -144,7 +162,7 @@ Proof.
     destruct (HG _ _ _ _ Hy HL0) as [L1 [HL1 Hse]].
     exists (bmap (ren (shift (length D))) L1); split.
     + eapply ubound_ren; eauto using rmorph_shift.
-    + exact (proj1 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hse _ _ (rmorph_shift D G)).
+    + exact (se_ren Hsc _ _ _ Hse _ _ (rmorph_shift D G)).
 Qed.
 
 (** A range's W-Rng facts, moved from the masked contexts to the full one. *)
@@ -158,7 +176,7 @@ Proof.
   apply (ubound_refine _ _ _ HU _) in R as HU'.
   rewrite (ubound_fun _ _ _ HU' _ Hu) in Hse.
   exists L; split; [eapply ubound_refine; eauto|].
-  exact (proj1 (proj2 (proj2 sub_refine)) _ _ _ Hse _ R).
+  exact (se_refine _ _ _ Hse _ R).
 Qed.
 
 Lemma ok_G_ubok G : ok_G G -> ubok G.

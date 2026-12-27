@@ -25,13 +25,13 @@ Definition cwits (D : rng) (Ws : list typ) : Prop :=
 Fixpoint awit (Tas : list typ) (Wss : list (list typ)) (x : nat) : typ :=
   match Tas, Wss with
   | _ :: Tas', Ws :: Wss' =>
-      if x <? argsz Tas' then awit Tas' Wss' x else pack Ws 0 (x - argsz Tas')
+      if x <? args_size Tas' then awit Tas' Wss' x else pack Ws 0 (x - args_size Tas')
   | _, _ => TVar 0
   end.
 
 (** The receiver's witnesses [Ws], then nothing: the context is empty. *)
 Definition close_out (Ws : list typ) (Tas : list typ) (Wss : list (list typ)) (x : nat) : typ :=
-  if x <? argsz Tas then awit Tas Wss x else pack Ws 0 (x - argsz Tas).
+  if x <? args_size Tas then awit Tas Wss x else pack Ws 0 (x - args_size Tas).
 
 Lemma cons_n_lt Ts σ i : i < length Ts -> cons_n Ts σ i = nth i Ts (TVar 0).
 Proof. intros H; unfold cons_n; destruct (Nat.ltb_spec i (length Ts)); [reflexivity|lia]. Qed.
@@ -47,21 +47,21 @@ Proof.
 Qed.
 
 Lemma awit_arg Tas : forall Wss i T Wsi j, length Wss = length Tas ->
-  nth_error Tas i = Some T -> nth_error Wss i = Some Wsi -> j < glen T ->
-  awit Tas Wss (argsz (skipn (S i) Tas) + j) = pack Wsi 0 j.
+  nth_error Tas i = Some T -> nth_error Wss i = Some Wsi -> j < grp_len T ->
+  awit Tas Wss (args_size (skipn (S i) Tas) + j) = pack Wsi 0 j.
 Proof.
   induction Tas as [|T0 Tas IH]; intros [|Ws0 Wss] i T Wsi j Hlen Hi HW Hj; try discriminate.
   - destruct i; discriminate.
   - injection Hlen as Hlen; cbn [awit]; destruct i as [|i]; simpl in Hi, HW.
     + change (skipn 1 (T0 :: Tas)) with Tas.
       injection Hi as ->; injection HW as ->.
-      destruct (Nat.ltb_spec (argsz Tas + j) (argsz Tas)); [lia|].
+      destruct (Nat.ltb_spec (args_size Tas + j) (args_size Tas)); [lia|].
       f_equal; lia.
     + change (skipn (S (S i)) (T0 :: Tas)) with (skipn (S i) Tas).
       assert (Hl : i < length Tas) by (apply nth_error_Some; congruence).
-      pose proof (argsz_skipn i Tas Hl) as Hs.
+      pose proof (args_size_skipn i Tas Hl) as Hs.
       rewrite (nth_error_nth Tas i (TVar 0) Hi) in Hs.
-      destruct (Nat.ltb_spec (argsz (skipn (S i) Tas) + j) (argsz Tas)); [|lia].
+      destruct (Nat.ltb_spec (args_size (skipn (S i) Tas) + j) (args_size Tas)); [|lia].
       eapply IH; eauto.
 Qed.
 
@@ -77,14 +77,14 @@ Variables (D : rng) (Ws : list typ) (Tas : list typ) (Wss : list (list typ)).
 Hypothesis HWs : length Ws = length D.
 Hypothesis HWss : length Wss = length Tas.
 Hypothesis Hgl : forall i T Wsi, nth_error Tas i = Some T -> nth_error Wss i = Some Wsi ->
-  length Wsi = glen T.
+  length Wsi = grp_len T.
 
 Local Abbreviation ρ := (close_out Ws Tas Wss).
 
 Lemma close_rcv x : ρ (place_rcv D Tas x) = pack Ws 0 x.
 Proof.
   rewrite place_rcv_shift; unfold close_out.
-  destruct (Nat.ltb_spec (argsz Tas + x) (argsz Tas)); [lia|]; f_equal; lia.
+  destruct (Nat.ltb_spec (args_size Tas + x) (args_size Tas)); [lia|]; f_equal; lia.
 Qed.
 
 Lemma close_arg i T Wsi x : nth_error Tas i = Some T -> nth_error Wss i = Some Wsi ->
@@ -92,15 +92,15 @@ Lemma close_arg i T Wsi x : nth_error Tas i = Some T -> nth_error Wss i = Some W
 Proof.
   intros Hi HW; pose proof (Hgl _ _ _ Hi HW) as Hg.
   unfold place_arg; rewrite (nth_error_nth Tas i (TVar 0) Hi); cbv zeta.
-  destruct (Nat.ltb_spec x (glen T)).
+  destruct (Nat.ltb_spec x (grp_len T)).
   - assert (Hl : i < length Tas) by (apply nth_error_Some; congruence).
-    pose proof (argsz_skipn i Tas Hl) as Hs; rewrite (nth_error_nth Tas i (TVar 0) Hi) in Hs.
-    unfold close_out; destruct (Nat.ltb_spec (argsz (skipn (S i) Tas) + x) (argsz Tas)); [|lia].
+    pose proof (args_size_skipn i Tas Hl) as Hs; rewrite (nth_error_nth Tas i (TVar 0) Hi) in Hs.
+    unfold close_out; destruct (Nat.ltb_spec (args_size (skipn (S i) Tas) + x) (args_size Tas)); [|lia].
     eapply awit_arg; eauto.
-  - unfold close_out, osize.
-    destruct (Nat.ltb_spec (argsz Tas + length D + (x - glen T)) (argsz Tas)); [lia|].
+  - unfold close_out, out_size.
+    destruct (Nat.ltb_spec (args_size Tas + length D + (x - grp_len T)) (args_size Tas)); [lia|].
     unfold pack; unfold rng, entry, bnd in *.
-    destruct (Nat.ltb_spec (argsz Tas + length D + (x - glen T) - argsz Tas) (length Ws)); [lia|].
+    destruct (Nat.ltb_spec (args_size Tas + length D + (x - grp_len T) - args_size Tas) (length Ws)); [lia|].
     destruct (Nat.ltb_spec x (length Wsi)); [lia|]; f_equal; lia.
 Qed.
 
@@ -159,28 +159,28 @@ Proof. destruct b; simpl; [rewrite close_minst|]; reflexivity. Qed.
 Lemma smorph_close :
   cwits D Ws ->
   (forall i T Wsi, nth_error Tas i = Some T -> nth_error Wss i = Some Wsi -> cwits (grp T) Wsi) ->
-  smorph (out D Tas ++ []) [] ρ.
+  smorph (out_ctx D Tas ++ []) [] ρ.
 Proof.
   intros [_ Hb] Hbs x l u Hx.
-  destruct (Nat.lt_ge_cases x (argsz Tas)) as [Hlt|Hge].
-  - destruct (argsz_locate Tas x Hlt) as [i [T [j [Hi [Hj ->]]]]].
+  destruct (Nat.lt_ge_cases x (args_size Tas)) as [Hlt|Hge].
+  - destruct (args_size_locate Tas x Hlt) as [i [T [j [Hi [Hj ->]]]]].
     assert (Hil : i < length Wss) by (rewrite HWss; apply nth_error_Some; congruence).
     destruct (nth_error Wss i) as [Wsi|] eqn:HW; [|apply nth_error_None in HW; lia].
     rewrite lookup_out_arg with (T := T) in Hx by auto.
     destruct (nth_error (grp T) j) as [[l0 u0]|] eqn:E; [|discriminate].
     injection Hx as <- <-.
-    assert (Ex : argsz (skipn (S i) Tas) + j = place_arg D Tas i j).
+    assert (Ex : args_size (skipn (S i) Tas) + j = place_arg D Tas i j).
     { unfold place_arg; rewrite (nth_error_nth Tas i (TVar 0) Hi); cbv zeta.
-      destruct (Nat.ltb_spec j (glen T)); [reflexivity|lia]. }
+      destruct (Nat.ltb_spec j (grp_len T)); [reflexivity|lia]. }
     pose proof (Hgl _ _ _ Hi HW) as Hg.
     destruct (nth_error Wsi j) as [W|] eqn:EW;
-      [|apply nth_error_None in EW; unfold glen in *; lia].
+      [|apply nth_error_None in EW; unfold grp_len in *; lia].
     rewrite Ex, (close_arg i T Wsi j Hi HW), (pack_nth _ _ _ _ EW).
     cbn [fst snd emap]; rewrite !(bsubst_close_arg i T Wsi) by auto.
     exact (proj2 (Hbs _ _ _ Hi HW) _ _ _ _ E EW).
-  - replace x with (argsz Tas + (x - argsz Tas)) in Hx |- * by lia.
+  - replace x with (args_size Tas + (x - args_size Tas)) in Hx |- * by lia.
     rewrite lookup_out_ge in Hx.
-    set (z := x - argsz Tas) in *.
+    set (z := x - args_size Tas) in *.
     destruct (Nat.lt_ge_cases z (length D)) as [Hz|Hz].
     + rewrite lookup_here in Hx by auto.
       destruct (nth_error D z) as [[l0 u0]|] eqn:E; [|discriminate].
@@ -189,7 +189,7 @@ Proof.
         [|apply nth_error_None in EW; unfold rng, entry, bnd in *; lia].
       rewrite <- place_rcv_shift with (D := D), close_rcv, (pack_nth _ _ _ _ EW).
       cbn [fst snd emap]; rewrite !bsubst_bmap_ren.
-      rewrite !(bsubst_ext (fun i => ρ (shift (argsz Tas) i)) (pack Ws 0))
+      rewrite !(bsubst_ext (fun i => ρ (shift (args_size Tas) i)) (pack Ws 0))
         by (intros i; unfold shift; rewrite <- place_rcv_shift with (D := D); apply close_rcv).
       exact (Hb _ _ _ _ E EW).
     + rewrite lookup_ge in Hx by auto; discriminate.
@@ -205,7 +205,7 @@ Lemma sdr_subst_ex σ C Ts R :
 Proof.
   intros H; apply sdr_ex_inv in H as [C' [Xs [-> Hsd]]].
   rewrite !subst_ex_nil; apply SDR_N.
-  exact (proj1 (sub_subst Hsc) _ _ _ Hsd _ _ (smorph_nil σ)).
+  exact (sd_subst Hsc _ _ _ Hsd _ _ (smorph_nil σ)).
 Qed.
 
 (** The static match, closed.  Every argument has an existential type, as
@@ -213,9 +213,9 @@ Qed.
 Lemma close_matches Ps Tms Us :
   length Ps = length Tms ->
   (forall i T, nth_error Tas i = Some T -> exists Di Ci Tsi, T = TEx Di Ci Tsi) ->
-  matches Ps Tms (ren (shift (osize D Tas))) (minst D Tas Tms)
+  matches Ps Tms (ren (shift (out_size D Tas))) (minst D Tas Tms)
           (sift (length Tms) (combine (arg_bodies D Tas) Us)) ->
-  matches Ps (map (subst ρ) Tms) (fun P => subst ρ (ren (shift (osize D Tas)) P))
+  matches Ps (map (subst ρ) Tms) (fun P => subst ρ (ren (shift (out_size D Tas)) P))
           (cons_n (map (subst ρ) Tms) TVar)
           (sift (length Tms) (combine (map (subst ρ) (arg_bodies D Tas))
                                       (map (subst (up (length Tms) (pack Ws 0))) Us))).
@@ -228,10 +228,10 @@ Proof.
       rewrite keep_subst; auto.
     + assert (Hjn : j < length Tms) by (rewrite <- HlP; apply nth_error_Some; congruence).
       destruct U as [k|Du C Xs].
-      * exfalso; cbn [glen grp length body occurs] in Hocc; apply Nat.eqb_eq in Hocc.
+      * exfalso; cbn [grp_len grp length body occurs] in Hocc; apply Nat.eqb_eq in Hocc.
         rewrite keep_var_lt in Hk by lia; discriminate.
-      * rewrite body_subst_ex, glen_subst_ex.
-        change (glen (TEx Du C Xs)) with (length Du) in *.
+      * rewrite body_subst_ex, grp_len_subst_ex.
+        change (grp_len (TEx Du C Xs)) with (length Du) in *.
         rewrite (proj2 (var_occurs_subst _ _ _ (fixes_up _ _ _ (fixes_up_lt _ _ _ Hjn)))).
         exact Hocc.
   - intros i P T HP HT'; apply nth_error_map_inv in HT' as [T0 [HT0 ->]].
@@ -245,13 +245,13 @@ Proof.
     destruct (HT _ _ HTi) as [Di [Ci [Tsi ->]]]; injection HR as <-.
     cbn [body] in Hsd.
     destruct U as [k|Du C Xs].
-    + exfalso; cbn [glen grp length body subst] in Hsd, Hl.
+    + exfalso; cbn [grp_len grp length body subst] in Hsd, Hl.
       destruct Ts'; [|discriminate]; rewrite cons_n_ge in Hsd by (cbn; lia).
       destruct (Nat.lt_ge_cases k (length Tms)); [rewrite keep_var_lt in Hk by auto; discriminate|].
       unfold minst in Hsd; rewrite cons_n_ge in Hsd by (cbn; lia).
       apply sdr_ex_inv in Hsd as [? [? [E _]]]; discriminate.
-    + change (glen (TEx Du C Xs)) with (length Du) in Hl.
-      exists (map (subst ρ) Ts'); split; [rewrite glen_subst_ex, length_map; exact Hl|].
+    + change (grp_len (TEx Du C Xs)) with (length Du) in Hl.
+      exists (map (subst ρ) Ts'); split; [rewrite grp_len_subst_ex, length_map; exact Hl|].
       rewrite body_subst_ex.
       assert (E : forall b,
         subst (cons_n (map (subst ρ) Ts') (cons_n (map (subst ρ) Tms) TVar))

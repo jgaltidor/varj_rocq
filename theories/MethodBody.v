@@ -152,13 +152,13 @@ Proof.
       eapply (ok_t_ren (CT_super_closed Hct) (CT_params_closed Hct));
         [eapply Hok; eauto|apply rmorph_nil_group].
     + intros i l u T Hi HT; destruct (Hb _ _ _ _ Hi HT) as [A B].
-      split; eapply (proj2 (proj2 (proj2 sub_refine))); eauto; apply refines_nil_group.
+      split; eapply (st_refine); eauto; apply refines_nil_group.
 Qed.
 
 Lemma ok_ex_nil G C Ts : ok_n G C Ts -> ok_t G (TEx [] C Ts).
 Proof.
   intros H; apply W_T; [apply ok_rng_nil|].
-  pose proof (proj1 (proj2 (ok_ren (CT_super_closed Hct) (CT_params_closed Hct)))
+  pose proof (ok_n_ren (CT_super_closed Hct) (CT_params_closed Hct)
                 _ _ _ H _ _ (rmorph_shift [] G)) as H'.
   rewrite (map_ext _ (fun t => t)) in H' by apply ren_shift0; rewrite map_id in H'; exact H'.
 Qed.
@@ -190,8 +190,8 @@ Lemma ok_super G C Ts cd :
   ok_t G (TEx [] (fst (csuper cd)) (map (subst (inst Ts)) (snd (csuper cd)))).
 Proof.
   intros H HC HG; apply ok_ex_nil.
-  destruct (CT_class_ok Hct _ _ HC) as [_ [_ [_ [HN _]]]].
-  exact (proj1 (proj2 (ok_subst (CT_super_closed Hct) (CT_params_closed Hct)))
+  pose proof (class_super_ok (CT_class_ok Hct _ _ HC)) as HN.
+  exact (ok_n_subst (CT_super_closed Hct) (CT_params_closed Hct)
            _ _ _ HN _ _ (wfs_inst _ _ _ _ H HC HG)).
 Qed.
 
@@ -237,8 +237,8 @@ Proof.
   intros H HC HG; destruct (ok_nil_ex _ _ _ _ H HC) as [Hlen _].
   destruct (csuper cd) as [D Vs] eqn:ES; unfold nsubst; cbn [fst snd].
   apply SD_Super with cd; auto.
-  - intros E; subst D; destruct Hct as [_ [_ [Hacc _]]].
-    apply (acc_irrefl superclass C (Hacc C)); exists cd; rewrite ES; auto.
+  - intros E; subst D.
+    apply (acc_irrefl superclass C (CT_acyclic Hct C)); exists cd; rewrite ES; auto.
   - rewrite ES; cbn [nsubst fst snd]; apply sd_refl.
     pose proof (ok_super _ _ _ _ H HC HG) as Hs; rewrite ES in Hs.
     exact (ok_ex_arity (CT_Object Hct) _ _ _ _ Hs).
@@ -258,12 +258,12 @@ Proof.
   - (* MB_Class *)
     pose proof (mtype_det _ _ _ Hmt _ (MT_Class m C Ts cd md HC Hfind Hlen)) as E.
     unfold sig_subst, sig_of in E; injection E as -> -> ->.
-    destruct (CT_class_ok Hct _ _ HC) as [_ [_ [_ [_ [_ HM]]]]].
-    destruct (HM _ _ (find_In _ _ _ Hfind)) as [HDm [_ [HUsok [_ [_ [_ [_ Hty]]]]]]].
-    cbv zeta in Hty.
+    pose proof (CT_method_ok Hct _ _ _ _ HC (find_In _ _ _ Hfind)) as Hmd.
+    pose proof (meth_tparams_ok Hmd) as HDm; pose proof (meth_args_ok Hmd) as HUsok;
+      pose proof (meth_body_typing Hmd) as Hty.
     set (Dm0 := mtparams md) in *.
     pose proof (wfs_inst _ _ _ _ Hok HC HG) as Hw.
-    pose proof (proj1 (proj2 (proj2 (ok_subst Hsc Hpc))) _ _ HDm _ _ Hw) as HDm'.
+    pose proof (ok_rng_subst Hsc Hpc _ _ HDm _ _ Hw) as HDm'.
     destruct (typing_subst_ok Hct _ _ _ _ _ Hty
                 (map (esubst (up (length Dm0) (inst Ts))) Dm0 :: G) (up (length Dm0) (inst Ts)))
       as [T' [Ds' [τ [Hty' [_ [_ [_ [_ Hnil]]]]]]]].
@@ -304,7 +304,7 @@ Proof.
       * apply (st_weaken Hsc Dm _ (Some (TEx [] C Ts))
                  (Some (TEx [] (fst (csuper cd)) (map (subst (inst Ts)) (snd (csuper cd)))))).
         apply ST_SE, SE_SD.
-        apply (proj1 sub_refine _ _ _ (sd_super_inst _ _ _ _ Hok HC HG)), refines_nil_group'.
+        apply (sd_refine _ _ _ (sd_super_inst _ _ _ _ Hok HC HG)), refines_nil_group'.
       * exact (ok_t_ren Hsc Hpc _ _ _ _ Hok' (rmorph_shift Dm G)).
 Qed.
 
@@ -319,16 +319,16 @@ Proof.
   pose proof (CT_super_closed Hct) as Hsc; pose proof (CT_params_closed Hct) as Hpc.
   induction 1 as [m C Ts cd md HC Hfind Hlen | m C Ts cd s HC Hfind Hlen _ IH];
     intros G HG Hok; cbn [fst snd] in *.
-  - destruct (CT_class_ok Hct _ _ HC) as [_ [_ [_ [_ [_ HM]]]]].
-    destruct (HM _ _ (find_In _ _ _ Hfind)) as [HDm [HU [HUs _]]].
-    cbv zeta in HU, HUs.
+  - pose proof (CT_method_ok Hct _ _ _ _ HC (find_In _ _ _ Hfind)) as Hmd.
+    pose proof (meth_tparams_ok Hmd) as HDm; pose proof (meth_ret_ok Hmd) as HU;
+      pose proof (meth_args_ok Hmd) as HUs.
     pose proof (wfs_inst _ _ _ _ Hok HC HG) as Hw.
-    pose proof (proj1 (proj2 (proj2 (ok_subst Hsc Hpc))) _ _ HDm _ _ Hw) as HDm'.
+    pose proof (ok_rng_subst Hsc Hpc _ _ HDm _ _ Hw) as HDm'.
     pose proof (wfs_up Hsc Hpc _ _ _ _ Hw (ok_rng_facts _ _ HDm')) as Hw'.
     cbn [sig_subst sig_of]; split; [exact HDm'|split].
-    + exact (proj1 (ok_subst Hsc Hpc) _ _ HU _ _ Hw').
+    + exact (ok_t_subst Hsc Hpc _ _ HU _ _ Hw').
     + intros i T Hi; apply nth_error_map_inv in Hi as [T0 [Hi ->]].
-      exact (proj1 (ok_subst Hsc Hpc) _ _ (HUs _ _ Hi) _ _ Hw').
+      exact (ok_t_subst Hsc Hpc _ _ (HUs _ _ Hi) _ _ Hw').
   - apply IH; auto; unfold nsubst; cbn [fst snd]; exact (ok_super _ _ _ _ Hok HC HG).
 Qed.
 
@@ -348,7 +348,7 @@ Qed.
 Lemma typing_nil_ok G Γ e T : typing G Γ e T [] -> ok_env G Γ -> ok_t G T.
 Proof.
   intros H HΓ; remember (@nil rng) as Ds; destruct H; subst; try discriminate; eauto.
-  unfold out in HeqDs; apply app_eq_nil in HeqDs as [_ E]; discriminate.
+  unfold out_ctx in HeqDs; apply app_eq_nil in HeqDs as [_ E]; discriminate.
 Qed.
 
 (** A substitution to the empty context from a group with witnesses. *)
@@ -361,9 +361,9 @@ Proof.
   intros Hlen Hb x l u Hx.
   assert (Hw : wits [] [] D Ws).
   { split; auto; intros i l0 u0 W Hi HW; destruct (Hb _ _ _ _ Hi HW) as [A B].
-    split; eapply (proj2 (proj2 (proj2 sub_refine))); eauto; apply refines_nil_group'. }
+    split; eapply (st_refine); eauto; apply refines_nil_group'. }
   destruct (smorph_pack _ _ _ _ Hw _ _ _ Hx) as [A B].
-  split; eapply (proj2 (proj2 (proj2 sub_refine))); eauto; apply refines_nil_group.
+  split; eapply (st_refine); eauto; apply refines_nil_group.
 Qed.
 
 (** Subject reduction, case R-Field: the field's value has a subtype of

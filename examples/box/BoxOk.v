@@ -44,35 +44,41 @@ Proof. intros H; inversion H; discriminate. Qed.
 Lemma box_method_ok : method_ok 1 box 0
   {| mtparams := []; mret := TVar 0; margs := []; mexp := EField (EVar 0) 0 |}.
 Proof.
-  unfold method_ok; cbn.
-  split; [apply W_Rng; intros i l u H; destruct i; discriminate|].
-  split; [apply W_X; discriminate|].
-  split; [intros [|i] T H; discriminate|].
-  split; [intros s H; exfalso; exact (no_mtype_obj _ _ H)|].
-  split; [intros [|i] T H; discriminate|].
-  split; [intros [|i] v H; cbn in H; [inversion H; reflexivity|destruct i; discriminate]|].
-  split; [intros [|i] v H; cbn in H; [inversion H; reflexivity|destruct i; discriminate]|].
-  (* this.f : X.  T-Field opens the empty group of this's type ∃∅.Box<X>,
-     and T-Subs closes it again. *)
-  apply T_Subs with (U := TVar 0) (Ds := [[]]).
-  - eapply T_Field with (D := []) (C := 1) (Ts := [TVar 0]).
-    + apply T_Var; reflexivity.
-    + exact (FT_Class 0 1 [TVar 0] box (TVar 0) eq_refl eq_refl eq_refl).
-  - apply ST_SE, SE_Refl.
-  - split; [exact I|apply W_Rng; intros i l u H; destruct i; discriminate].
-  - apply W_X; discriminate.
+  constructor; cbn.
+  - (* the method has no type parameters *)
+    apply W_Rng; intros i l u H; destruct i; discriminate.
+  - (* its result type X is well formed *)
+    apply W_X; discriminate.
+  - (* it has no arguments *)
+    intros [|i] T H; discriminate.
+  - (* Object has no methods, so get overrides nothing *)
+    intros s H; exfalso; exact (no_mtype_obj _ _ H).
+  - intros [|i] T H; discriminate.
+  - intros [|i] v H; cbn in H; [inversion H; reflexivity|destruct i; discriminate].
+  - intros [|i] v H; cbn in H; [inversion H; reflexivity|destruct i; discriminate].
+  - (* this.f : X.  T-Field opens the empty group of this's type ∃∅.Box<X>,
+       and T-Subs closes it again. *)
+    apply T_Subs with (U := TVar 0) (Ds := [[]]).
+    + eapply T_Field with (D := []) (C := 1) (Ts := [TVar 0]).
+      * apply T_Var; reflexivity.
+      * exact (FT_Class 0 1 [TVar 0] box (TVar 0) eq_refl eq_refl eq_refl).
+    + apply ST_SE, SE_Refl.
+    + split; [exact I|apply W_Rng; intros i l u H; destruct i; discriminate].
+    + apply W_X; discriminate.
 Qed.
 
 Lemma box_ok : class_ok 1 box.
 Proof.
-  unfold class_ok; cbn.
-  split; [intros [|i] v H; cbn in H; [inversion H; reflexivity|destruct i; discriminate]|].
-  split; [intros f T [H|[]]; injection H as <- <-; intros [|i] v H;
-          cbn in H; [inversion H; reflexivity|destruct i; discriminate]|].
-  split; [exact box_rng_ok|].
-  split; [apply W_Obj|].
-  split; [intros f T [H|[]]; injection H as <- <-; apply W_X; discriminate|].
-  intros m md [H|[]]; injection H as <- <-; exact box_method_ok.
+  constructor; cbn.
+  - (* the parent type Object is in a covariant position *)
+    intros [|i] v H; cbn in H; [inversion H; reflexivity|destruct i; discriminate].
+  - (* so is the field type X *)
+    intros f T [H|[]]; injection H as <- <-; intros [|i] v H;
+      cbn in H; [inversion H; reflexivity|destruct i; discriminate].
+  - exact box_rng_ok.
+  - apply W_Obj.
+  - intros f T [H|[]]; injection H as <- <-; apply W_X; discriminate.
+  - intros m md [H|[]]; injection H as <- <-; exact box_method_ok.
 Qed.
 
 Lemma superclass_inv D C : superclass D C -> C = 1 /\ D = 0.

@@ -9,7 +9,7 @@
 
 From Stdlib Require Import List Arith Lia.
 Import ListNotations.
-From VarJ Require Import Syntax ClassTable Subtyping SubtypingFacts Wellform WellformFacts
+From VarJ Require Import Syntax ClassTable Subtyping SubtypingFacts Lookup Wellform WellformFacts
   Typing TypingFacts.
 
 Lemma lookup_size G x : lookup G x <> None -> x < size G.
@@ -50,6 +50,18 @@ Proof.
   - intros G T _ IH; exact IH.
 Qed.
 
+(** [ok_closed] for types, class types and ranges separately. *)
+Lemma ok_t_closed G T : ok_t G T -> closed_at (size G) T.
+Proof. exact (proj1 ok_closed G T). Qed.
+
+Lemma ok_n_closed G C Ts : ok_n G C Ts ->
+  forall i T, nth_error Ts i = Some T -> closed_at (size G) T.
+Proof. exact (proj1 (proj2 ok_closed) G C Ts). Qed.
+
+Lemma ok_rng_closed G D : ok_rng G D -> forall i l u, nth_error D i = Some (l, u) ->
+  closed_b (length D + size G) l /\ closed_b (length D + size G) u.
+Proof. exact (proj1 (proj2 (proj2 ok_closed)) G D). Qed.
+
 Lemma size_crng cd : size [crng cd] = length (cparams cd).
 Proof. cbn [size]; unfold crng; rewrite length_map; lia. Qed.
 
@@ -66,38 +78,51 @@ Proof. exact (proj1 Hct). Qed.
 Lemma CT_class_ok C cd : CT C = Some cd -> class_ok C cd.
 Proof. intros HC; exact (proj1 (proj2 Hct) C cd HC). Qed.
 
+Lemma CT_method_ok C cd m md :
+  CT C = Some cd -> In (m, md) (cmethods cd) -> method_ok C cd m md.
+Proof. intros HC Hin; exact (class_methods_ok (CT_class_ok C cd HC) m md Hin). Qed.
+
+(** The class hierarchy has no cycles. *)
+Lemma CT_acyclic C : Acc superclass C.
+Proof. exact (proj1 (proj2 (proj2 Hct)) C). Qed.
+
+(** No class has two fields with the same name, declared or inherited. *)
+Lemma CT_fields_nodup C fs : fields C fs -> NoDup fs.
+Proof. exact (proj1 (proj2 (proj2 (proj2 Hct))) C fs). Qed.
+
 Lemma CT_super_closed : super_closed.
 Proof.
-  intros C cd t HC Hin; destruct (CT_class_ok C cd HC) as [_ [_ [_ [HN _]]]].
+  intros C cd t HC Hin; pose proof (class_super_ok (CT_class_ok C cd HC)) as HN.
   apply In_nth_error in Hin as [i Hi].
-  rewrite <- size_crng; exact (proj1 (proj2 ok_closed) _ _ _ HN _ _ Hi).
+  rewrite <- size_crng; exact (ok_n_closed _ _ _ HN _ _ Hi).
 Qed.
 
 Lemma CT_params_closed : params_closed.
 Proof.
-  intros C cd i l u HC Hi; destruct (CT_class_ok C cd HC) as [_ [_ [HD _]]].
-  pose proof (proj1 (proj2 (proj2 ok_closed)) _ _ HD _ _ _ Hi) as H.
+  intros C cd i l u HC Hi; pose proof (class_params_ok (CT_class_ok C cd HC)) as HD.
+  pose proof (ok_rng_closed _ _ HD _ _ _ Hi) as H.
   cbn [size] in H; unfold crng in H; rewrite length_map, Nat.add_0_r in H; exact H.
 Qed.
 
 Lemma CT_fields_closed : fields_closed.
 Proof.
-  intros C cd f S HC Hin; destruct (CT_class_ok C cd HC) as [_ [_ [_ [_ [HF _]]]]].
-  rewrite <- size_crng; exact (proj1 ok_closed _ _ (HF _ _ Hin)).
+  intros C cd f S HC Hin; pose proof (class_fields_ok (CT_class_ok C cd HC)) as HF.
+  rewrite <- size_crng; exact (ok_t_closed _ _ (HF _ _ Hin)).
 Qed.
 
 Lemma CT_methods_closed : methods_closed.
 Proof.
-  intros C cd m md HC Hin; destruct (CT_class_ok C cd HC) as [_ [_ [_ [_ [_ HM]]]]].
-  destruct (HM _ _ Hin) as [HD [HU [HUs _]]]; cbv zeta; rewrite <- size_method.
+  intros C cd m md HC Hin; pose proof (CT_method_ok C cd m md HC Hin) as Hmd.
+  pose proof (meth_tparams_ok Hmd) as HD; pose proof (meth_ret_ok Hmd) as HU;
+    pose proof (meth_args_ok Hmd) as HUs; cbv zeta; rewrite <- size_method.
   split; [|split].
   - apply Forall_forall; intros [l u] He; apply In_nth_error in He as [i Hi].
-    pose proof (proj1 (proj2 (proj2 ok_closed)) _ _ HD _ _ _ Hi) as H.
+    pose proof (ok_rng_closed _ _ HD _ _ _ Hi) as H.
     rewrite size_method; cbn [size] in H; unfold crng in H; rewrite length_map, Nat.add_0_r in H.
     exact H.
   - apply Forall_forall; intros T HT; apply In_nth_error in HT as [i Hi].
-    exact (proj1 ok_closed _ _ (HUs _ _ Hi)).
-  - exact (proj1 ok_closed _ _ HU).
+    exact (ok_t_closed _ _ (HUs _ _ Hi)).
+  - exact (ok_t_closed _ _ HU).
 Qed.
 
 End CTOk.

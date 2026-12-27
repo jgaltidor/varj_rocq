@@ -87,7 +87,8 @@ Proof.
     intros Ts [HlT [HlU Hv1]]; simpl in *.
   - unfold VT in HlT, HlU, Hv1; rewrite HC, length_map in HlT, HlU; rewrite HC in Hv1.
     apply SD_Super with cd; auto; try lia.
-    destruct (CT_class_ok Hct C cd HC) as [Hmono [_ [_ [Hsup _]]]].
+    pose proof (CT_class_ok Hct C cd HC) as Hcls.
+    pose proof (class_super_mono Hcls) as Hmono; pose proof (class_super_ok Hcls) as Hsup.
     apply (IH (map (subst (inst Ts)) (snd (csuper cd)))).
     destruct (csuper cd) as [D Ws]; cbn [fst snd] in *.
     apply (lift_ninst Hsc Hobj) with [crng cd] (map fst (cparams cd)); auto;
@@ -109,7 +110,7 @@ Proof.
   - specialize (IH _ H23).
     destruct (Nat.eq_dec C E) as [<-|HCE]; [|apply SD_Super with cd; auto].
     exfalso; apply (acc_irrefl (clos_trans cname superclass) C).
-    + apply Acc_clos_trans, (proj1 (proj2 (proj2 Hct))).
+    + apply Acc_clos_trans, (CT_acyclic Hct).
     + apply sd_super_rt in IH; simpl in IH.
       eapply clos_rt_t; [exact IH | apply t_step; exists cd; auto].
   - apply (sd_vargs_trans G (C, Us) (E, Vs) H23 Ts); split; auto.
@@ -150,7 +151,7 @@ Qed.
 Lemma pin_equiv G n S σ1 σ2 j R Ts1 Ts2 θ1 θ2 :
   j < n ->
   occurs j (subst (up n σ1) S) = true -> keep n (subst (up n σ1) S) = true ->
-  length Ts1 = glen (subst (up n σ1) S) -> length Ts2 = glen (subst (up n σ2) S) ->
+  length Ts1 = grp_len (subst (up n σ1) S) -> length Ts2 = grp_len (subst (up n σ2) S) ->
   sdr G R (subst (cons_n Ts1 θ1) (body (subst (up n σ1) S))) ->
   sdr G R (subst (cons_n Ts2 θ2) (body (subst (up n σ2) S))) ->
   st G (Some (θ1 j)) (Some (θ2 j)) /\ st G (Some (θ2 j)) (Some (θ1 j)).
@@ -166,8 +167,8 @@ Proof.
     + cbn [subst] in Hpin; unfold up in Hpin.
       destruct (Nat.ltb_spec x n); [discriminate | lia].
     + rewrite occurs_ren_miss in Hocc; [discriminate|]; intros i; unfold shift; lia.
-  - rewrite subst_TEx in Hpin, H1, H2, HT1, HT2; cbn [pinned body glen grp] in *.
-    change (glen (TEx ?Dx C ?Tx)) with (length Dx) in HT1, HT2.
+  - rewrite subst_TEx in Hpin, H1, H2, HT1, HT2; cbn [pinned body grp_len grp] in *.
+    change (grp_len (TEx ?Dx C ?Tx)) with (length Dx) in HT1, HT2.
     rewrite length_map in HT1, HT2.
     apply existsb_exists in Hpin as [[v T] [Hin Hvt]]; cbn [fst snd] in Hvt.
     apply andb_true_iff in Hvt as [Hv HT].
@@ -209,10 +210,10 @@ Proof.
       assert (k < length (VT C)) by (apply nth_error_Some; congruence); lia.
 Qed.
 
-Lemma occurs_body j U : occurs (glen U + j) (body U) = true -> occurs j U = true.
+Lemma occurs_body j U : occurs (grp_len U + j) (body U) = true -> occurs j U = true.
 Proof.
   destruct U as [x|D C Ts]; [auto|]; cbn [body occurs existsb orb]; intros H.
-  change (glen (TEx D C Ts)) with (length D) in H; cbn [length] in H.
+  change (grp_len (TEx D C Ts)) with (length D) in H; cbn [length] in H.
   apply orb_true_iff; right.
   unfold rng, entry, bnd in *; replace (j + length D) with (length D + j + 0) by lia.
   exact H.

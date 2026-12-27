@@ -28,7 +28,7 @@ make check    # compile, then verify which assumptions the lemmas rely on
 A successful `make check` ends with a line like:
 
 ```
-Checked 394 lemmas; assumptions used: CT
+Checked 419 lemmas; assumptions used: CT
 ```
 
 `CT`, the class table, is the development's only axiom: every lemma, including the soundness theorems `progress_holds` and `subject_reduction_holds` in `theories/Soundness.v`, is proved for any class table that `CT_ok` says is well formed. Nothing is `Admitted`. `make example` checks that a class table with real classes can be well formed, so the theorems aren't vacuous; see [`examples/`](examples/README.md).

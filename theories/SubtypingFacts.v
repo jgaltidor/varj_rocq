@@ -129,6 +129,10 @@ Lemma closed_super C cd t :
   closed_at (length (cparams cd)) t.
 Proof. intros; eapply Hsc; eauto. Qed.
 
+(** Renaming preserves ≺:, v(T, U), ⊏: and <:, for a renaming [ξ] that
+    respects bounds ([rmorph]).  By mutual induction on the four relations;
+    [sd_ren], [vsub_ren], [se_ren] and [st_ren] below state each part.
+    Weakening (TameFJ Lemma 9) is the case [ξ = shift n]: [st_weaken]. *)
 Lemma sub_ren :
   (forall G N N', sd G N N' ->
      forall G' ξ, rmorph G G' ξ -> sd G' (nren ξ N) (nren ξ N')) /\
@@ -196,6 +200,23 @@ Proof.
     eapply ST_UBound with (l := bmap (ren ξ) l); rewrite (Hr _ _ Hx); reflexivity.
 Qed.
 
+(** [sub_ren] for each relation separately. *)
+Lemma sd_ren G N N' : sd G N N' ->
+  forall G' ξ, rmorph G G' ξ -> sd G' (nren ξ N) (nren ξ N').
+Proof. exact (proj1 sub_ren G N N'). Qed.
+
+Lemma vsub_ren G v T U : vsub G v T U ->
+  forall G' ξ, rmorph G G' ξ -> vsub G' v (ren ξ T) (ren ξ U).
+Proof. exact (proj1 (proj2 sub_ren) G v T U). Qed.
+
+Lemma se_ren G B B' : se G B B' ->
+  forall G' ξ, rmorph G G' ξ -> se G' (bmap (ren ξ) B) (bmap (ren ξ) B').
+Proof. exact (proj1 (proj2 (proj2 sub_ren)) G B B'). Qed.
+
+Lemma st_ren G B B' : st G B B' ->
+  forall G' ξ, rmorph G G' ξ -> st G' (bmap (ren ξ) B) (bmap (ren ξ) B').
+Proof. exact (proj2 (proj2 (proj2 sub_ren)) G B B'). Qed.
+
 (** Weakening (TameFJ Lemma 9) is the renaming lemma for [shift]. *)
 Corollary st_weaken D G B B' :
   st G B B' ->
@@ -239,6 +260,10 @@ Proof.
     simpl; rewrite !Hb; split; assumption.
 Qed.
 
+(** Dissertation Lemma 25: substitution preserves ≺:, v(T, U), ⊏: and <:,
+    for a substitution [σ] that keeps each variable within its bounds
+    ([smorph]).  By mutual induction on the four relations; [sd_subst],
+    [vsub_subst], [se_subst] and [st_subst] below state each part. *)
 Lemma sub_subst :
   (forall G N N', sd G N N' ->
      forall G' σ, smorph G G' σ -> sd G' (nsubst σ N) (nsubst σ N')) /\
@@ -303,6 +328,23 @@ Proof.
   - intros G x l u Hx G' σ Hm; apply (Hm _ _ _ Hx).
 Qed.
 
+(** [sub_subst] for each relation separately. *)
+Lemma sd_subst G N N' : sd G N N' ->
+  forall G' σ, smorph G G' σ -> sd G' (nsubst σ N) (nsubst σ N').
+Proof. exact (proj1 sub_subst G N N'). Qed.
+
+Lemma vsub_subst G v T U : vsub G v T U ->
+  forall G' σ, smorph G G' σ -> vsub G' v (subst σ T) (subst σ U).
+Proof. exact (proj1 (proj2 sub_subst) G v T U). Qed.
+
+Lemma se_subst G B B' : se G B B' ->
+  forall G' σ, smorph G G' σ -> se G' (bsubst σ B) (bsubst σ B').
+Proof. exact (proj1 (proj2 (proj2 sub_subst)) G B B'). Qed.
+
+Lemma st_subst G B B' : st G B B' ->
+  forall G' σ, smorph G G' σ -> st G' (bsubst σ B) (bsubst σ B').
+Proof. exact (proj2 (proj2 (proj2 sub_subst)) G B B'). Qed.
+
 (** ≺: on non-existential types is preserved by renaming.  It isn't by
     substitution: SD-X would turn into a statement about existential types
     (gap 4 in [docs/references.md]). *)
@@ -317,7 +359,7 @@ Proof.
     replace (map (ren (upren 0 ξ)) Us) with (snd (nren ξ (D, Us)))
       by (simpl; apply map_ext; intros; apply ren_ext; intros i;
           unfold upren; destruct (Nat.ltb_spec i 0); [lia|]; rewrite Nat.sub_0_r; reflexivity).
-    exact (proj1 sub_ren _ _ _ Hsd _ _ Hr).
+    exact (sd_ren _ _ _ Hsd _ _ Hr).
   - simpl; constructor.
 Qed.
 

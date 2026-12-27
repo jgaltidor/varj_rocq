@@ -36,31 +36,33 @@ Definition ntyp : Type := (cname * list typ)%type.
     Rocq's generated principle gives no hypotheses for the types inside
     the lists, so we write our own. *)
 
-Definition oP (P : typ -> Prop) (b : bnd) : Prop :=
+(** A property of types, lifted to bounds ([bnd_prop]: ⊥ has it) and to range
+    entries ([entry_prop]: both bounds have it). *)
+Definition bnd_prop (P : typ -> Prop) (b : bnd) : Prop :=
   match b with None => True | Some t => P t end.
 
-Definition eP (P : typ -> Prop) (e : entry) : Prop :=
-  oP P (fst e) /\ oP P (snd e).
+Definition entry_prop (P : typ -> Prop) (e : entry) : Prop :=
+  bnd_prop P (fst e) /\ bnd_prop P (snd e).
 
 Section TypInd.
   Variable P : typ -> Prop.
   Hypothesis HVar : forall x, P (TVar x).
   Hypothesis HEx : forall D C Ts,
-    Forall (eP P) D -> Forall P Ts -> P (TEx D C Ts).
+    Forall (entry_prop P) D -> Forall P Ts -> P (TEx D C Ts).
 
   Fixpoint typ_ind' (t : typ) : P t :=
     match t with
     | TVar x => HVar x
     | TEx D C Ts =>
         HEx D C Ts
-          ((fix goD (D : list entry) : Forall (eP P) D :=
+          ((fix goD (D : list entry) : Forall (entry_prop P) D :=
               match D with
               | [] => Forall_nil _
               | (l, u) :: D' =>
                   Forall_cons (l, u)
-                    (conj (match l as o return oP P o with
+                    (conj (match l as o return bnd_prop P o with
                            | None => I | Some t => typ_ind' t end)
-                          (match u as o return oP P o with
+                          (match u as o return bnd_prop P o with
                            | None => I | Some t => typ_ind' t end))
                     (goD D')
               end) D)
@@ -86,7 +88,7 @@ Lemma emap_emap f g e : emap f (emap g e) = emap (fun t => f (g t)) e.
 Proof. destruct e as [l u]; unfold emap; simpl; rewrite !bmap_bmap; reflexivity. Qed.
 
 Lemma bmap_ext_P (P : typ -> Prop) (f g : typ -> typ) b :
-  oP P b -> (forall t, P t -> f t = g t) -> bmap f b = bmap g b.
+  bnd_prop P b -> (forall t, P t -> f t = g t) -> bmap f b = bmap g b.
 Proof. destruct b; simpl; intros; f_equal; auto. Qed.
 
 Lemma map_ext_P (P : typ -> Prop) (f g : typ -> typ) ts :
@@ -96,7 +98,7 @@ Proof.
 Qed.
 
 Lemma map_emap_ext_P (P : typ -> Prop) (f g : typ -> typ) D :
-  Forall (eP P) D -> (forall t, P t -> f t = g t) ->
+  Forall (entry_prop P) D -> (forall t, P t -> f t = g t) ->
   map (emap f) D = map (emap g) D.
 Proof.
   intros H Hfg; induction H as [|[l u] D [Hl Hu] _ IH]; simpl; f_equal; auto.
@@ -349,18 +351,20 @@ Qed.
 Definition cons_n (Ts : list typ) (σ : nat -> typ) (i : nat) : typ :=
   if i <? length Ts then nth i Ts (TVar 0) else σ (i - length Ts).
 
-(** [occurs x t]: variable [x] is free in [t]. *)
-Definition ob (f : typ -> bool) (b : bnd) : bool :=
+(** An occurrence test on types, lifted to bounds ([bnd_occurs]: false for ⊥) and
+    to range entries ([entry_occurs]: true if it holds for either bound). *)
+Definition bnd_occurs (f : typ -> bool) (b : bnd) : bool :=
   match b with Some t => f t | None => false end.
 
-Definition eocc (f : typ -> bool) (e : entry) : bool := orb (ob f (fst e)) (ob f (snd e)).
+Definition entry_occurs (f : typ -> bool) (e : entry) : bool := orb (bnd_occurs f (fst e)) (bnd_occurs f (snd e)).
 
+(** [occurs x t]: variable [x] is free in [t]. *)
 Fixpoint occurs (x : nat) (t : typ) {struct t} : bool :=
   match t with
   | TVar y => Nat.eqb x y
   | TEx D C Ts =>
       let x' := x + length D in
-      orb (existsb (eocc (occurs x')) D) (existsb (occurs x') Ts)
+      orb (existsb (entry_occurs (occurs x')) D) (existsb (occurs x') Ts)
   end.
 
 (** ** Method type arguments

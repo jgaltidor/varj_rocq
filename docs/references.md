@@ -85,7 +85,7 @@ Both papers write a sequence with a bar: T̄ is T₁, …, Tₙ, and a judgment 
 | [T̄/X̄] (substituting a sequence for a group of variables) | `inst Ts` or `cons_n Ts σ`: the i-th variable of the group goes to the i-th element of `Ts`, all at once (parallel substitution) |
 | [T̄/X̄]Ū (an operation on each element) | `map (subst σ) Us` |
 | pairs (R̄, Ū), as in sift | `combine Rs Us`, a list of pairs |
-| a sequence of sequences, such as T-Invk's argument groups Δ̄ or their witnesses | `list rng`, `list (list typ)`: for example `out D Tas` (the receiver's group and the arguments' groups) and `Wss` |
+| a sequence of sequences, such as T-Invk's argument groups Δ̄ or their witnesses | `list rng`, `list (list typ)`: for example `out_ctx D Tas` (the receiver's group and the arguments' groups) and `Wss` |
 | var(X̄; φ) = v̄ (Var-Seq), mono(v̄X̄; φ) | `mono_t k vs t`: for each position i, the condition on element i of `vs` and the variable at index `k + i` |
 | ⊓ᵢ (vᵢ ⊗ var(X; Tᵢ)) (Var-N's meet over i) | `zipvar` and `meets`, folds over the lists |
 

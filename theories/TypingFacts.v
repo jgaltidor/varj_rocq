@@ -83,14 +83,14 @@ Proof.
     split; f_equal.
     + f_equal; rewrite map_map; eapply map_ext_Forall'; [exact HD|].
       intros [l u] [Hl Hu]; unfold evar, emap, vb; cbn [fst snd].
-      destruct l as [l|], u as [u|]; cbn [bmap option_map oP fst snd] in *;
+      destruct l as [l|], u as [u|]; cbn [bmap option_map bnd_prop fst snd] in *;
         try reflexivity; f_equal; f_equal;
         first [apply (proj1 (Hl _ _ Hy')) | apply (proj1 (Hu _ _ Hy'))].
     + f_equal; rewrite map_map; eapply map_ext_Forall'; [exact HTs|].
       intros t Ht; apply (proj1 (Ht _ _ Hy')).
     + rewrite existsb_map'; eapply existsb_ext_Forall; [exact HD|].
-      intros [l u] [Hl Hu]; unfold eocc, emap, ob; cbn [fst snd].
-      destruct l as [l|], u as [u|]; cbn [bmap option_map oP fst snd] in *;
+      intros [l u] [Hl Hu]; unfold entry_occurs, emap, bnd_occurs; cbn [fst snd].
+      destruct l as [l|], u as [u|]; cbn [bmap option_map bnd_prop fst snd] in *;
         try reflexivity; f_equal;
         first [apply (proj2 (Hl _ _ Hy')) | apply (proj2 (Hu _ _ Hy'))].
     + rewrite existsb_map'; eapply existsb_ext_Forall; [exact HTs|].
@@ -239,52 +239,52 @@ End Facts.
 
 (** ** Renaming doesn't change the shape of T-Invk's output *)
 
-Ltac arith' := unfold glen in *; arith.
+Ltac arith' := unfold grp_len in *; arith.
 
-Lemma grp_ren ξ T : grp (ren ξ T) = map (emap (ren (upren (glen T) ξ))) (grp T).
+Lemma grp_ren ξ T : grp (ren ξ T) = map (emap (ren (upren (grp_len T) ξ))) (grp T).
 Proof. destruct T; reflexivity. Qed.
 
-Lemma glen_ren ξ T : glen (ren ξ T) = glen T.
-Proof. unfold glen; rewrite grp_ren, length_map; reflexivity. Qed.
+Lemma grp_len_ren ξ T : grp_len (ren ξ T) = grp_len T.
+Proof. unfold grp_len; rewrite grp_ren, length_map; reflexivity. Qed.
 
-Lemma argsz_ren ξ Tas : argsz (map (ren ξ) Tas) = argsz Tas.
-Proof. induction Tas; simpl; rewrite ?glen_ren; lia. Qed.
+Lemma args_size_ren ξ Tas : args_size (map (ren ξ) Tas) = args_size Tas.
+Proof. induction Tas; simpl; rewrite ?grp_len_ren; lia. Qed.
 
-Lemma osize_ren f ξ D Tas : osize (map (emap f) D) (map (ren ξ) Tas) = osize D Tas.
-Proof. unfold osize; rewrite argsz_ren, length_map; reflexivity. Qed.
+Lemma out_size_ren f ξ D Tas : out_size (map (emap f) D) (map (ren ξ) Tas) = out_size D Tas.
+Proof. unfold out_size; rewrite args_size_ren, length_map; reflexivity. Qed.
 
 Lemma place_rcv_ren f ξ D Tas x :
   place_rcv (map (emap f) D) (map (ren ξ) Tas) x = place_rcv D Tas x.
-Proof. unfold place_rcv; rewrite osize_ren, argsz_ren, length_map; reflexivity. Qed.
+Proof. unfold place_rcv; rewrite out_size_ren, args_size_ren, length_map; reflexivity. Qed.
 
-Lemma nth_glen ξ Tas i : glen (nth i (map (ren ξ) Tas) (TVar 0)) = glen (nth i Tas (TVar 0)).
+Lemma nth_grp_len ξ Tas i : grp_len (nth i (map (ren ξ) Tas) (TVar 0)) = grp_len (nth i Tas (TVar 0)).
 Proof.
   destruct (lt_dec i (length Tas)).
   - rewrite (nth_indep _ _ (ren ξ (TVar 0))) by (rewrite length_map; lia).
-    rewrite map_nth; apply glen_ren.
+    rewrite map_nth; apply grp_len_ren.
   - rewrite !nth_overflow by (rewrite ?length_map; lia); reflexivity.
 Qed.
 
 Lemma place_arg_ren f ξ D Tas i x :
   place_arg (map (emap f) D) (map (ren ξ) Tas) i x = place_arg D Tas i x.
 Proof.
-  unfold place_arg; rewrite nth_glen, osize_ren, skipn_map, argsz_ren; reflexivity.
+  unfold place_arg; rewrite nth_grp_len, out_size_ren, skipn_map, args_size_ren; reflexivity.
 Qed.
 
-Lemma size_place_groups base Tas : size (place_groups base Tas) = argsz Tas.
+Lemma size_place_groups base Tas : size (place_groups base Tas) = args_size Tas.
 Proof.
   revert base; induction Tas as [|T Tas IH]; intros base; simpl; auto.
-  rewrite size_app, IH; simpl; rewrite length_map; unfold glen; lia.
+  rewrite size_app, IH; simpl; rewrite length_map; unfold grp_len; lia.
 Qed.
 
-Lemma size_out D Tas : size (out D Tas) = osize D Tas.
-Proof. unfold out, osize; rewrite size_app, size_place_groups; simpl; lia. Qed.
+Lemma size_out D Tas : size (out_ctx D Tas) = out_size D Tas.
+Proof. unfold out_ctx, out_size; rewrite size_app, size_place_groups; simpl; lia. Qed.
 
 Lemma gren_place_groups ξ base Tas :
   gren (upren base ξ) (place_groups base Tas) = place_groups base (map (ren ξ) Tas).
 Proof.
   revert base; induction Tas as [|T Tas IH]; intros base; simpl; auto.
-  rewrite gren_app, glen_ren; simpl; f_equal.
+  rewrite gren_app, grp_len_ren; simpl; f_equal.
   - rewrite <- IH; apply gren_ext; intros i; rewrite length_map, Nat.add_0_r.
     rewrite <- upren_add, Nat.add_comm; reflexivity.
   - f_equal; rewrite grp_ren, !map_map, length_map, Nat.add_0_r.
@@ -293,9 +293,9 @@ Proof.
 Qed.
 
 Lemma gren_out ξ D Tas :
-  gren ξ (out D Tas) = out (map (emap (ren (upren (length D) ξ))) D) (map (ren ξ) Tas).
+  gren ξ (out_ctx D Tas) = out_ctx (map (emap (ren (upren (length D) ξ))) D) (map (ren ξ) Tas).
 Proof.
-  unfold out; rewrite gren_app; simpl; rewrite !Nat.add_0_r, length_map.
+  unfold out_ctx; rewrite gren_app; simpl; rewrite !Nat.add_0_r, length_map.
   rewrite gren_place_groups; reflexivity.
 Qed.
 
@@ -313,8 +313,8 @@ Proof.
     unfold upren; destruct (Nat.ltb_spec (k + (x - n)) k); [lia|]; arith'.
 Qed.
 
-Lemma argsz_skipn i Tas :
-  i < length Tas -> argsz (skipn (S i) Tas) + glen (nth i Tas (TVar 0)) <= argsz Tas.
+Lemma args_size_skipn i Tas :
+  i < length Tas -> args_size (skipn (S i) Tas) + grp_len (nth i Tas (TVar 0)) <= args_size Tas.
 Proof.
   revert i; induction Tas as [|T Tas IH]; intros i Hi; simpl in *; [lia|].
   destruct i as [|i]; simpl; [lia|].
@@ -323,23 +323,23 @@ Qed.
 
 Lemma ren_place_arg D Tas i T ξ t :
   nth_error Tas i = Some T ->
-  ren (upren (osize D Tas) ξ) (ren (place_arg D Tas i) t) =
-  ren (place_arg D Tas i) (ren (upren (glen T) ξ) t).
+  ren (upren (out_size D Tas) ξ) (ren (place_arg D Tas i) t) =
+  ren (place_arg D Tas i) (ren (upren (grp_len T) ξ) t).
 Proof.
   intros HT.
   assert (Hi : i < length Tas) by (apply nth_error_Some; congruence).
   assert (Hn : nth i Tas (TVar 0) = T) by (apply nth_error_nth; auto).
-  apply ren_place with (o := argsz (skipn (S i) Tas)).
-  - intros x Hx; unfold place_arg; rewrite Hn; destruct (Nat.ltb_spec x (glen T)); lia.
-  - intros x Hx; unfold place_arg; rewrite Hn; destruct (Nat.ltb_spec x (glen T)); lia.
-  - pose proof (argsz_skipn i Tas Hi); rewrite Hn in *; unfold osize; lia.
+  apply ren_place with (o := args_size (skipn (S i) Tas)).
+  - intros x Hx; unfold place_arg; rewrite Hn; destruct (Nat.ltb_spec x (grp_len T)); lia.
+  - intros x Hx; unfold place_arg; rewrite Hn; destruct (Nat.ltb_spec x (grp_len T)); lia.
+  - pose proof (args_size_skipn i Tas Hi); rewrite Hn in *; unfold out_size; lia.
 Qed.
 
-Lemma body_ren ξ T : body (ren ξ T) = ren (upren (glen T) ξ) (body T).
+Lemma body_ren ξ T : body (ren ξ T) = ren (upren (grp_len T) ξ) (body T).
 Proof.
   destruct T as [x|D C Ts].
   - simpl; rewrite upren_0; reflexivity.
-  - rewrite ren_TEx; cbn [body glen grp]; rewrite ren_TEx; cbn [map length].
+  - rewrite ren_TEx; cbn [body grp_len grp]; rewrite ren_TEx; cbn [map length].
     f_equal; apply map_ext; intros t.
     apply ren_ext; intros; rewrite upren_0; reflexivity.
 Qed.
@@ -349,7 +349,7 @@ Proof. rewrite !ren_ren; apply ren_ext; intros j; unfold upren, shift; ltb_split
 
 Lemma arg_bodies_ren fD ξ D Tas :
   arg_bodies (map (emap fD) D) (map (ren ξ) Tas) =
-  map (ren (upren (osize D Tas) ξ)) (arg_bodies D Tas).
+  map (ren (upren (out_size D Tas) ξ)) (arg_bodies D Tas).
 Proof.
   unfold arg_bodies; rewrite length_map, map_map; apply map_ext_in; intros i Hi.
   apply in_seq in Hi.
@@ -360,23 +360,23 @@ Proof.
 Qed.
 
 Lemma ren_minst fD D Tas Tms ξ i :
-  ren (upren (osize D Tas) ξ) (minst D Tas Tms i) =
-  minst (map (emap fD) D) (map (ren ξ) Tas) (map (ren (upren (osize D Tas) ξ)) Tms)
+  ren (upren (out_size D Tas) ξ) (minst D Tas Tms i) =
+  minst (map (emap fD) D) (map (ren ξ) Tas) (map (ren (upren (out_size D Tas) ξ)) Tms)
         (upren (length Tms) (upren (length D) ξ) i).
 Proof.
   unfold minst; apply ren_cons_n; intros x; cbv beta; cbn [ren].
-  rewrite place_rcv_ren; f_equal; unfold place_rcv, osize, upren; ltb_split; arith'.
+  rewrite place_rcv_ren; f_equal; unfold place_rcv, out_size, upren; ltb_split; arith'.
 Qed.
 
 Lemma ren_subst_minst fD D Tas Tms ξ t :
-  ren (upren (osize D Tas) ξ) (subst (minst D Tas Tms) t) =
-  subst (minst (map (emap fD) D) (map (ren ξ) Tas) (map (ren (upren (osize D Tas) ξ)) Tms))
+  ren (upren (out_size D Tas) ξ) (subst (minst D Tas Tms) t) =
+  subst (minst (map (emap fD) D) (map (ren ξ) Tas) (map (ren (upren (out_size D Tas) ξ)) Tms))
         (ren (upren (length Tms) (upren (length D) ξ)) t).
 Proof. rewrite ren_subst, subst_ren; apply subst_ext; intros; apply ren_minst. Qed.
 
 Lemma bren_subst_minst fD D Tas Tms ξ b :
-  bmap (ren (upren (osize D Tas) ξ)) (bsubst (minst D Tas Tms) b) =
-  bsubst (minst (map (emap fD) D) (map (ren ξ) Tas) (map (ren (upren (osize D Tas) ξ)) Tms))
+  bmap (ren (upren (out_size D Tas) ξ)) (bsubst (minst D Tas Tms) b) =
+  bsubst (minst (map (emap fD) D) (map (ren ξ) Tas) (map (ren (upren (out_size D Tas) ξ)) Tms))
          (bmap (ren (upren (length Tms) (upren (length D) ξ))) b).
 Proof. destruct b; simpl; f_equal; apply ren_subst_minst. Qed.
 
@@ -395,26 +395,26 @@ Lemma matches_ren Ps Tms lift θ RUs ρ ξ lift' θ' n ζ :
   matches (map (pmap (ren ξ)) Ps) (map (ren ρ) Tms) lift' θ'
           (map (fun p => (ren ρ (fst p), ren (upren n ζ) (snd p))) RUs).
 Proof.
-  intros [H1 [H2 H3]] Hn Hl Hθ; split; [|split].
+  intros [Hinf [Hexp Hpairs]] Hn Hl Hθ; split; [|split].
   - intros j Hj; rewrite nth_error_map in Hj.
     destruct (nth_error Ps j) as [[|P]|] eqn:E; cbn in Hj; try discriminate.
     assert (j < n) by (subst n; apply nth_error_Some; congruence).
-    destruct (H1 j E) as [R [U [Hin Hocc]]].
+    destruct (Hinf j E) as [R [U [Hin Hocc]]].
     exists (ren ρ R), (ren (upren n ζ) U); split.
     + apply in_map_iff; exists (R, U); auto.
-    + rewrite body_ren, glen_ren.
-      pose proof (var_occurs_ren (body U) (upren (glen U) (upren n ζ)) (glen U + j)
+    + rewrite body_ren, grp_len_ren.
+      pose proof (var_occurs_ren (body U) (upren (grp_len U) (upren n ζ)) (grp_len U + j)
                     (inj_at_up _ _ _ (inj_at_lt n ζ j ltac:(lia)))) as [_ Ho].
       rewrite upren_ge, upren_lt in Ho by lia.
-      replace (glen U + j - glen U) with j in Ho by lia; rewrite Ho; exact Hocc.
+      replace (grp_len U + j - grp_len U) with j in Ho by lia; rewrite Ho; exact Hocc.
   - intros i P T HP HT.
     apply nth_error_map_inv in HP as [[|P0] [HP0 Heq]]; cbn in Heq; [discriminate|].
     injection Heq as ->.
     apply nth_error_map_inv in HT as [T0 [HT0 ->]].
-    rewrite (H2 _ _ _ HP0 HT0); apply Hl.
+    rewrite (Hexp _ _ _ HP0 HT0); apply Hl.
   - intros R' U' Hin; apply in_map_iff in Hin as [[R U] [Heq Hin]]; injection Heq as <- <-.
-    destruct (H3 R U Hin) as [Ts' [Hlen Hsdr]].
-    exists (map (ren ρ) Ts'); split; [rewrite length_map, glen_ren; auto|].
+    destruct (Hpairs R U Hin) as [Ts' [Hlen Hsdr]].
+    exists (map (ren ρ) Ts'); split; [rewrite length_map, grp_len_ren; auto|].
     pose proof (sdr_ren Hsc _ _ _ Hsdr _ _ (rmorph_nil ρ)) as H; cbn [snd fst].
     replace (subst (cons_n (map (ren ρ) Ts') θ') (body (ren (upren n ζ) U)))
       with (ren ρ (subst (cons_n Ts' θ) (body U))); [exact H|].
@@ -422,6 +422,11 @@ Proof.
     rewrite (ren_cons_n ρ Ts' θ θ' (upren n ζ) Hθ), Hlen; reflexivity.
 Qed.
 
+(** TameFJ Lemma 11: renaming preserves typing, for a renaming [ξ] that
+    respects bounds ([rmorph]).  The type lives inside the output context
+    [Ds], so it is renamed under [size Ds] variables, and the output groups
+    themselves are renamed by [gren].  Weakening is the case
+    [ξ = shift n].  By induction on the typing derivation. *)
 Lemma typing_ren G Γ e T Ds :
   typing G Γ e T Ds -> forall G' ξ, rmorph G G' ξ ->
   typing G' (map (ren ξ) Γ) (eren ξ e) (ren (upren (size Ds) ξ) T) (gren ξ Ds).
@@ -461,7 +466,7 @@ Proof.
     eapply T_Subs; [exact IHe| | eapply ok_ctx_ren; eauto
                    | rewrite (ren_ext _ (upren 0 ξ) ξ) by (intros; apply upren_0);
                      eapply ok_t_ren; eauto].
-    pose proof (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hs _ _ (rmorph_groups Ds G G' ξ Hr))
+    pose proof (st_ren Hsc _ _ _ Hs _ _ (rmorph_groups Ds G G' ξ Hr))
       as H; cbn [bmap option_map] in H.
     rewrite size_gren.
     replace (ren (shift (size Ds)) (ren (upren 0 ξ) T))
@@ -472,7 +477,7 @@ Proof.
     specialize (IHe G' ξ Hr); cbn [size gren] in IHe.
     rewrite (ren_ext _ (upren 0 ξ) ξ), ren_TEx in IHe by (intros; apply upren_0).
     pose proof (mtype_ren Hsc Hmc _ _ _ Hm ζ) as Hm1; cbn [sig_ren nren fst snd] in Hm1.
-    pose proof (rmorph_groups (out D Tas) G G' ξ Hr) as Hr'.
+    pose proof (rmorph_groups (out_ctx D Tas) G G' ξ Hr) as Hr'.
     rewrite gren_out in Hr' |- *; rewrite size_out in Hr' |- *.
     rewrite ren_subst_minst with (fD := ren ζ), HlenTms.
     cbn [eren]; apply T_Invk with (C := C) (Ts := map (ren ζ) Ts)
@@ -491,8 +496,8 @@ Proof.
       apply nth_error_map_inv in HTi as [T0 [HT0 ->]].
       specialize (IHes _ _ _ He0 HT0 G' ξ Hr); cbn [size gren] in IHes.
       rewrite (ren_ext _ (upren 0 ξ) ξ) in IHes by (intros; apply upren_0); exact IHes.
-    + rewrite osize_ren, (arg_bodies_ren (ren ζ)), length_map, combine_map'.
-      rewrite (sift_ren (length Dm) ζ (ren (upren (osize D Tas) ξ))).
+    + rewrite out_size_ren, (arg_bodies_ren (ren ζ)), length_map, combine_map'.
+      rewrite (sift_ren (length Dm) ζ (ren (upren (out_size D Tas) ξ))).
       eapply matches_ren; [exact Hmatch | exact HlenP | |].
       * intros P; apply ren_shift_up.
       * intros i; rewrite ren_minst with (fD := ren ζ), HlenTms; reflexivity.
@@ -500,17 +505,17 @@ Proof.
       rewrite (arg_bodies_ren (ren ζ)) in HR.
       apply nth_error_map_inv in HR as [R0 [HR0 ->]].
       apply nth_error_map_inv in HUi as [U0 [HU0 ->]].
-      pose proof (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ (Hargs _ _ _ HR0 HU0) _ _ Hr') as H.
+      pose proof (st_ren Hsc _ _ _ (Hargs _ _ _ HR0 HU0) _ _ Hr') as H.
       cbn [bmap option_map] in H.
       rewrite ren_subst_minst with (fD := ren ζ), HlenTms in H; exact H.
     + intros i l u T Hi HT.
       apply nth_error_map_inv in Hi as [[l0 u0] [Hi Heq]]; injection Heq as -> ->.
       apply nth_error_map_inv in HT as [T0 [HT0 ->]].
       destruct (Hb _ _ _ _ Hi HT0) as [Hl Hu].
-      pose proof (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hl _ _ Hr') as H1.
-      pose proof (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ Hu _ _ Hr') as H2.
-      rewrite bren_subst_minst with (fD := ren ζ), HlenTms in H1, H2.
-      cbn [bmap option_map] in H1, H2; split; assumption.
+      pose proof (st_ren Hsc _ _ _ Hl _ _ Hr') as Hlo.
+      pose proof (st_ren Hsc _ _ _ Hu _ _ Hr') as Hup.
+      rewrite bren_subst_minst with (fD := ren ζ), HlenTms in Hlo, Hup.
+      cbn [bmap option_map] in Hlo, Hup; split; assumption.
 Qed.
 
 End Ren.

@@ -130,7 +130,7 @@ Lemma up_vsub G D' n D C Ts σ σ' (f : nat -> variance) :
 Proof.
   intros HD' HD H Hf x; unfold up; destruct (Nat.ltb_spec x n); [apply vsub_refl|].
   eapply vsub_mono; [apply Hf; lia|].
-  rewrite <- HD'; eapply (proj1 (proj2 (sub_ren Hsc))); [apply H | apply rmorph_shift].
+  rewrite <- HD'; eapply (vsub_ren Hsc); [apply H | apply rmorph_shift].
 Qed.
 
 (** The arguments of a class type: SD-Var's premises. *)
@@ -240,6 +240,15 @@ Proof.
   - intros G0 T _ IH; exact IH.
 Qed.
 
+(** [lift_ok] for class types and ranges separately. *)
+Lemma lift_ok_n G0 C Ts : ok_n G0 C Ts ->
+  length Ts = length (VT C) /\ forall i T, nth_error Ts i = Some T -> lifts T.
+Proof. exact (proj1 (proj2 lift_ok) G0 C Ts). Qed.
+
+Lemma lift_ok_rng G0 D : ok_rng G0 D -> forall i l u, nth_error D i = Some (l, u) ->
+  liftsb l /\ liftsb u.
+Proof. exact (proj1 (proj2 (proj2 lift_ok)) G0 D). Qed.
+
 (** SD-Var's premises, as a relation between two argument lists. *)
 Definition vargs G C Ts Us : Prop :=
   length Ts = length (VT C) /\ length Us = length (VT C) /\
@@ -285,7 +294,7 @@ Lemma lift_ninst G0 G vs Ts Us D Vs :
   vargs G D (map (subst (inst Ts)) Vs) (map (subst (inst Us)) Vs).
 Proof.
   intros Hok Hm HT HU H.
-  destruct (proj1 (proj2 lift_ok) _ _ _ Hok) as [Hlen HVs].
+  destruct (lift_ok_n _ _ _ Hok) as [Hlen HVs].
   pose proof (lift_args G D Vs (inst Ts) (inst Us) Hlen HVs) as Hsd.
   assert (Hx : forall x, vsub G (zipvar (VT D) (map (var_t x) Vs)) (inst Ts x) (inst Us x)).
   { intros x; pose proof (inst_vsub G vs Ts Us x _ HT HU H Hm) as Hv.
@@ -314,7 +323,7 @@ Proof.
       rewrite (nth_error_nth _ _ _ HTy), (nth_error_nth _ _ _ HUy).
       eapply vsub_mono; [apply (Hg y v Hv) | eauto].
     - rewrite !nth_overflow by lia; apply vsub_refl. }
-  subst k; exact ((proj1 (proj2 (sub_ren Hsc))) _ _ _ _ Hv _ _ (rmorph_shift Dm G)).
+  subst k; exact ((vsub_ren Hsc) _ _ _ _ Hv _ _ (rmorph_shift Dm G)).
 Qed.
 
 End Lifting.
@@ -348,9 +357,9 @@ Qed.
 (** Every declared class, and Object, has fields. *)
 Lemma fields_exist C : (C = Object \/ exists cd, CT C = Some cd) -> exists fs, fields C fs.
 Proof.
-  induction (proj1 (proj2 (proj2 Hct)) C) as [C _ IH]; intros [->|[cd HC]].
+  induction (CT_acyclic Hct C) as [C _ IH]; intros [->|[cd HC]].
   - exists []; constructor.
-  - destruct (CT_class_ok Hct C cd HC) as [_ [_ [_ [Hsup _]]]].
+  - pose proof (class_super_ok (CT_class_ok Hct C cd HC)) as Hsup.
     destruct (IH (fst (csuper cd))) as [gs Hgs].
     + exists cd; split; [exact HC | reflexivity].
     + inversion Hsup; subst; [left; reflexivity | right; eauto].
@@ -387,7 +396,8 @@ Proof.
        [T̄/X̄]S and [Ū/X̄]S.  W-Cls requires field types to be in covariant
        positions (Hmono: v̄ ≤ var(X̄; S)), so subtype lifting with
        v̄(T̄, Ū) gives [T̄/X̄]S <: [Ū/X̄]S. *)
-    destruct (CT_class_ok Hct C cd HC) as [_ [Hmono [_ [_ [Hok _]]]]].
+    pose proof (CT_class_ok Hct C cd HC) as Hcls.
+    pose proof (class_fields_mono Hcls) as Hmono; pose proof (class_fields_ok Hcls) as Hok.
     exists (subst (inst Ts) S); split; [econstructor; eauto; rewrite length_map in *; lia|].
     apply find_In in Hfind.
     apply lift_inst with [crng cd] (map fst (cparams cd)); eauto; rewrite length_map; auto.
@@ -396,7 +406,8 @@ Proof.
        relates the parent's two instantiations [T̄/X̄]N and [Ū/X̄]N by
        SD-Var ([lift_ninst]), and the induction hypothesis finds the field
        in the parent. *)
-    destruct (CT_class_ok Hct C cd HC) as [Hmono [_ [_ [Hsup _]]]].
+    pose proof (CT_class_ok Hct C cd HC) as Hcls.
+    pose proof (class_super_mono Hcls) as Hmono; pose proof (class_super_ok Hcls) as Hsup.
     destruct (IH (map (subst (inst Ts)) (snd (csuper cd)))) as [T' [HT' Hst]].
     + destruct (csuper cd) as [D Vs]; cbn [fst snd] in *.
       apply lift_ninst with [crng cd] (map fst (cparams cd)); auto; rewrite length_map; auto.
@@ -431,7 +442,7 @@ Proof.
     destruct (fields_exist C (or_intror (ex_intro _ cd HC))) as [fs Hfs].
     destruct (fields_C C cd fs HC Hfs) as [gs [Hgs ->]].
     apply (NoDup_app_both gs (map fst (cfields cd)) f).
-    + exact (proj1 (proj2 (proj2 (proj2 Hct))) C _ Hfs).
+    + exact (CT_fields_nodup Hct C _ Hfs).
     + eapply sd_fields; eauto.
     + apply in_map_iff; exists (f, S); split; auto using find_In.
   - (* SD-Var: C<T̄> ≺: C<Ū> because v̄(T̄, Ū) for C's variances v̄.  This
@@ -518,9 +529,10 @@ Proof.
   induction 1 as [m C Us cd md HC Hfind HlenU | m C Us cd s HC Hfind HlenU _ IH];
     intros Ts [HlT [HlU Hv]]; simpl in *;
     unfold VT in HlT, HlU, Hv; rewrite HC in HlT, HlU, Hv; rewrite length_map in HlT, HlU.
-  - destruct (CT_class_ok Hct C cd HC) as [_ [_ [_ [_ [_ HM]]]]].
-    destruct (HM m md (find_In _ _ _ Hfind))
-      as [HD [HU [HUs [_ [Hargs [Hrng [Hret _]]]]]]]; cbv zeta in *.
+  - pose proof (CT_method_ok Hct C cd m md HC (find_In _ _ _ Hfind)) as Hmd.
+    pose proof (meth_tparams_ok Hmd) as HD; pose proof (meth_ret_ok Hmd) as HU;
+      pose proof (meth_args_ok Hmd) as HUs; pose proof (meth_args_mono Hmd) as Hargs;
+      pose proof (meth_tparams_mono Hmd) as Hrng; pose proof (meth_ret_mono Hmd) as Hret.
     exists (sig_subst (inst Ts) (sig_of md)); split; [econstructor; eauto; lia|].
     set (vs := map fst (cparams cd)) in *.
     assert (Hvs : length Ts = length vs /\ length Us = length vs)
@@ -552,7 +564,7 @@ Proof.
       intros i l u l' u' Hi Hi'.
       apply nth_error_map_inv in Hi as [[l0 u0] [Hi0 He]]; injection He as -> ->.
       rewrite nth_error_map, Hi0 in Hi'; injection Hi' as <- <-.
-      destruct (proj1 (proj2 (proj2 (lift_ok Hsc Hobj))) _ _ HD _ _ _ Hi0) as [Hl Hu].
+      destruct (lift_ok_rng Hsc Hobj _ _ HD _ _ _ Hi0) as [Hl Hu].
       split.
       * apply Hl.
         apply (up_inst_vsub Hsc G _ k vs Ts Us (fun x => vb (var_t x) l0)); auto.
@@ -572,7 +584,8 @@ Proof.
       apply nth_error_map_inv in HU' as [A [HA ->]].
       rewrite nth_error_map, HA in HV'; injection HV' as <-.
       exists A, (inst Us), (inst Ts); rewrite Hk; split; reflexivity.
-  - destruct (CT_class_ok Hct C cd HC) as [Hmono [_ [_ [Hsup _]]]].
+  - pose proof (CT_class_ok Hct C cd HC) as Hcls.
+    pose proof (class_super_mono Hcls) as Hmono; pose proof (class_super_ok Hcls) as Hsup.
     destruct (IH (map (subst (inst Ts)) (snd (csuper cd)))) as [s' [Hs' Hsub]].
     + destruct (csuper cd) as [D Vs]; cbn [fst snd] in *.
       apply (lift_ninst Hsc Hobj) with [crng cd] (map fst (cparams cd)); auto;
@@ -594,8 +607,7 @@ Proof.
     intros m s Hm.
   - destruct (IH m s Hm) as [s' [Hs' Hsub]]; exists s'; split; auto.
     destruct (find m (cmethods cd)) as [md|] eqn:Hfind; [|econstructor; eauto].
-    destruct (CT_class_ok Hct C cd HC) as [_ [_ [_ [_ [_ HM]]]]].
-    destruct (HM m md (find_In _ _ _ Hfind)) as [_ [_ [_ [Hover _]]]].
+    pose proof (meth_override (CT_method_ok Hct C cd m md HC (find_In _ _ _ Hfind))) as Hover.
     destruct (mtype_exists_args m _ s' Hs' (snd (csuper cd))) as [s0 Hs0];
       [simpl; rewrite length_map; reflexivity|].
     simpl in Hs0; rewrite <- surjective_pairing in Hs0.

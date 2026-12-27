@@ -104,9 +104,9 @@ Proof.
     + apply Forall_map; eapply Forall_impl; [|exact (Forall_and HTs H2)].
       intros t [Ht Ho]; apply Ht, Ho.
     + apply Forall_map; eapply Forall_impl; [|exact (Forall_and HD H1)].
-      intros [l u] [[Hl Hu] Ho]; unfold eocc, evar in *; cbn [fst snd] in *.
+      intros [l u] [[Hl Hu] Ho]; unfold entry_occurs, evar in *; cbn [fst snd] in *.
       apply orb_false_iff in Ho as [Hl' Hu'].
-      destruct l as [l|], u as [u|]; cbn [vb ob oP] in *;
+      destruct l as [l|], u as [u|]; cbn [vb bnd_occurs bnd_prop] in *;
         try rewrite (Hl _ Hl'); try rewrite (Hu _ Hu'); reflexivity.
 Qed.
 
@@ -120,8 +120,8 @@ Proof.
       specialize (H (i - length D)); lia. }
     apply orb_false_iff; split; rewrite existsb_map'; apply existsb_false_Forall.
     + eapply Forall_impl; [|exact HD].
-      intros [l u] [Hl Hu]; unfold eocc, emap, ob; cbn [fst snd] in *.
-      destruct l as [l|], u as [u|]; cbn [bmap option_map oP] in *;
+      intros [l u] [Hl Hu]; unfold entry_occurs, emap, bnd_occurs; cbn [fst snd] in *.
+      destruct l as [l|], u as [u|]; cbn [bmap option_map bnd_prop] in *;
         repeat match goal with |- (_ || _) = false => apply orb_false_iff; split end;
         try reflexivity; first [apply Hl | apply Hu]; exact H'.
     + eapply Forall_impl; [|exact HTs]; intros t Ht; apply Ht, H'.
@@ -168,14 +168,14 @@ Proof.
     split; f_equal.
     + f_equal; rewrite map_map; eapply map_ext_Forall'; [exact HD|].
       intros [l u] [Hl Hu]; unfold evar, emap, vb; cbn [fst snd].
-      destruct l as [l|], u as [u|]; cbn [bmap option_map oP fst snd] in *;
+      destruct l as [l|], u as [u|]; cbn [bmap option_map bnd_prop fst snd] in *;
         try reflexivity; f_equal; f_equal;
         first [apply (proj1 (Hl _ _ Hf)) | apply (proj1 (Hu _ _ Hf))].
     + f_equal; rewrite map_map; eapply map_ext_Forall'; [exact HTs|].
       intros t Ht; apply (proj1 (Ht _ _ Hf)).
     + rewrite existsb_map'; eapply existsb_ext_Forall; [exact HD|].
-      intros [l u] [Hl Hu]; unfold eocc, emap, ob; cbn [fst snd].
-      destruct l as [l|], u as [u|]; cbn [bmap option_map oP fst snd] in *;
+      intros [l u] [Hl Hu]; unfold entry_occurs, emap, bnd_occurs; cbn [fst snd].
+      destruct l as [l|], u as [u|]; cbn [bmap option_map bnd_prop fst snd] in *;
         try reflexivity; f_equal;
         first [apply (proj2 (Hl _ _ Hf)) | apply (proj2 (Hu _ _ Hf))].
     + rewrite existsb_map'; eapply existsb_ext_Forall; [exact HTs|].
@@ -281,60 +281,60 @@ Qed.
 Lemma rmorph_app Ds H : rmorph H (Ds ++ H) (shift (size Ds)).
 Proof. intros x e Hx; unfold shift; rewrite lookup_app, Hx; reflexivity. Qed.
 
-Lemma place_rcv_shift D Tas x : place_rcv D Tas x = argsz Tas + x.
-Proof. unfold place_rcv, osize; destruct (Nat.ltb_spec x (length D)); lia. Qed.
+Lemma place_rcv_shift D Tas x : place_rcv D Tas x = args_size Tas + x.
+Proof. unfold place_rcv, out_size; destruct (Nat.ltb_spec x (length D)); lia. Qed.
 
 Lemma lookup_place_groups Tas : forall base H i T j,
-  nth_error Tas i = Some T -> j < glen T ->
-  lookup (place_groups base Tas ++ H) (argsz (skipn (S i) Tas) + j) =
-  option_map (emap (ren (fun x => if x <? glen T then argsz (skipn (S i) Tas) + x
-                                  else argsz Tas + base + (x - glen T))))
+  nth_error Tas i = Some T -> j < grp_len T ->
+  lookup (place_groups base Tas ++ H) (args_size (skipn (S i) Tas) + j) =
+  option_map (emap (ren (fun x => if x <? grp_len T then args_size (skipn (S i) Tas) + x
+                                  else args_size Tas + base + (x - grp_len T))))
              (nth_error (grp T) j).
 Proof.
   induction Tas as [|T0 Tas IH]; intros base H i T j Hi Hj; [destruct i; discriminate|].
   cbn [place_groups]; rewrite <- app_assoc; cbn [app].
   destruct i as [|i]; simpl in Hi.
   - change (skipn 1 (T0 :: Tas)) with Tas; injection Hi as <-.
-    rewrite <- (size_place_groups (base + glen T0) Tas).
+    rewrite <- (size_place_groups (base + grp_len T0) Tas).
     rewrite lookup_app, lookup_here by (rewrite length_map; exact Hj).
     rewrite nth_error_map; destruct (nth_error (grp T0) j); [|reflexivity]; cbn [option_map]; f_equal.
     rewrite emap_emap; apply emap_ext; intros t; rewrite ren_ren; apply ren_ext; intros x.
     cbv beta; rewrite !size_place_groups; unfold upren, shift.
-    change (argsz (T0 :: Tas)) with (glen T0 + argsz Tas); ltb_split; lia.
+    change (args_size (T0 :: Tas)) with (grp_len T0 + args_size Tas); ltb_split; lia.
   - change (skipn (S (S i)) (T0 :: Tas)) with (skipn (S i) Tas).
-    rewrite IH with (T := T) by auto; change (argsz (T0 :: Tas)) with (glen T0 + argsz Tas).
+    rewrite IH with (T := T) by auto; change (args_size (T0 :: Tas)) with (grp_len T0 + args_size Tas).
     destruct (nth_error (grp T) j); [|reflexivity]; cbn [option_map]; f_equal.
     apply emap_ext; intros t; apply ren_ext; intros x; ltb_split; lia.
 Qed.
 
 Lemma lookup_out_arg D Tas G i T j :
-  nth_error Tas i = Some T -> j < glen T ->
-  lookup (out D Tas ++ G) (argsz (skipn (S i) Tas) + j) =
+  nth_error Tas i = Some T -> j < grp_len T ->
+  lookup (out_ctx D Tas ++ G) (args_size (skipn (S i) Tas) + j) =
   option_map (emap (ren (place_arg D Tas i))) (nth_error (grp T) j).
 Proof.
-  intros Hi Hj; unfold out; rewrite <- app_assoc.
+  intros Hi Hj; unfold out_ctx; rewrite <- app_assoc.
   rewrite lookup_place_groups with (T := T) by auto.
   destruct (nth_error (grp T) j); [|reflexivity]; cbn [option_map]; f_equal.
   apply emap_ext; intros t; apply ren_ext; intros x.
   unfold place_arg; rewrite (nth_error_nth Tas i (TVar 0) Hi); cbv zeta.
-  unfold osize; ltb_split; lia.
+  unfold out_size; ltb_split; lia.
 Qed.
 
 Lemma lookup_out_ge D Tas G z :
-  lookup (out D Tas ++ G) (argsz Tas + z) =
-  option_map (emap (ren (shift (argsz Tas)))) (lookup (D :: G) z).
+  lookup (out_ctx D Tas ++ G) (args_size Tas + z) =
+  option_map (emap (ren (shift (args_size Tas)))) (lookup (D :: G) z).
 Proof.
-  unfold out; rewrite <- app_assoc; cbn [app].
+  unfold out_ctx; rewrite <- app_assoc; cbn [app].
   rewrite <- (size_place_groups (length D) Tas); apply lookup_app.
 Qed.
 
-Lemma argsz_locate Tas x : x < argsz Tas ->
-  exists i T j, nth_error Tas i = Some T /\ j < glen T /\ x = argsz (skipn (S i) Tas) + j.
+Lemma args_size_locate Tas x : x < args_size Tas ->
+  exists i T j, nth_error Tas i = Some T /\ j < grp_len T /\ x = args_size (skipn (S i) Tas) + j.
 Proof.
-  induction Tas as [|T Tas IH]; cbn [argsz]; intros Hx; [lia|].
-  destruct (Nat.ltb_spec x (argsz Tas)).
+  induction Tas as [|T Tas IH]; cbn [args_size]; intros Hx; [lia|].
+  destruct (Nat.ltb_spec x (args_size Tas)).
   - destruct (IH ltac:(lia)) as [i [T' [j [H1 [H2 H3]]]]]; exists (S i), T', j; simpl; auto.
-  - exists 0, T, (x - argsz Tas); simpl; split; [auto|split; lia].
+  - exists 0, T, (x - args_size Tas); simpl; split; [auto|split; lia].
 Qed.
 
 (** ** The substitution τ on T-Invk's output scope
@@ -348,54 +348,54 @@ Qed.
 Fixpoint amap (Tas Tas' : list typ) (x : nat) : nat :=
   match Tas, Tas' with
   | _ :: Tas1, _ :: Tas1' =>
-      if x <? argsz Tas1 then amap Tas1 Tas1' x else argsz Tas1' + (x - argsz Tas1)
+      if x <? args_size Tas1 then amap Tas1 Tas1' x else args_size Tas1' + (x - args_size Tas1)
   | _, _ => x
   end.
 
 Definition otau (n : nat) (Tas Tas' : list typ) (σ : nat -> typ) (x : nat) : typ :=
-  if x <? argsz Tas then TVar (amap Tas Tas' x)
-  else ren (shift (argsz Tas')) (up n σ (x - argsz Tas)).
+  if x <? args_size Tas then TVar (amap Tas Tas' x)
+  else ren (shift (args_size Tas')) (up n σ (x - args_size Tas)).
 
 Lemma amap_arg Tas : forall Tas' i T j, length Tas = length Tas' ->
-  nth_error Tas i = Some T -> j < glen T ->
-  amap Tas Tas' (argsz (skipn (S i) Tas) + j) = argsz (skipn (S i) Tas') + j.
+  nth_error Tas i = Some T -> j < grp_len T ->
+  amap Tas Tas' (args_size (skipn (S i) Tas) + j) = args_size (skipn (S i) Tas') + j.
 Proof.
   induction Tas as [|T0 Tas IH]; intros [|T0' Tas'] i T j Hlen Hi Hj; try discriminate.
   - destruct i; discriminate.
   - injection Hlen as Hlen; cbn [amap]; destruct i as [|i]; simpl in Hi.
     + change (skipn 1 (T0 :: Tas)) with Tas; change (skipn 1 (T0' :: Tas')) with Tas'.
-      injection Hi as ->; destruct (Nat.ltb_spec (argsz Tas + j) (argsz Tas)); [lia|].
+      injection Hi as ->; destruct (Nat.ltb_spec (args_size Tas + j) (args_size Tas)); [lia|].
       f_equal; lia.
     + change (skipn (S (S i)) (T0 :: Tas)) with (skipn (S i) Tas).
       change (skipn (S (S i)) (T0' :: Tas')) with (skipn (S i) Tas').
       assert (Hl : i < length Tas) by (apply nth_error_Some; congruence).
-      pose proof (argsz_skipn i Tas Hl) as Hs.
+      pose proof (args_size_skipn i Tas Hl) as Hs.
       rewrite (nth_error_nth Tas i (TVar 0) Hi) in Hs.
-      destruct (Nat.ltb_spec (argsz (skipn (S i) Tas) + j) (argsz Tas)); [|lia].
+      destruct (Nat.ltb_spec (args_size (skipn (S i) Tas) + j) (args_size Tas)); [|lia].
       apply IH with T; auto.
 Qed.
 
 Lemma otau_rcv n Tas Tas' σ x :
-  otau n Tas Tas' σ (argsz Tas + x) = ren (shift (argsz Tas')) (up n σ x).
+  otau n Tas Tas' σ (args_size Tas + x) = ren (shift (args_size Tas')) (up n σ x).
 Proof.
-  unfold otau; destruct (Nat.ltb_spec (argsz Tas + x) (argsz Tas)); [lia|].
-  replace (argsz Tas + x - argsz Tas) with x by lia; reflexivity.
+  unfold otau; destruct (Nat.ltb_spec (args_size Tas + x) (args_size Tas)); [lia|].
+  replace (args_size Tas + x - args_size Tas) with x by lia; reflexivity.
 Qed.
 
 Lemma otau_arg n Tas Tas' σ i T j :
-  length Tas = length Tas' -> nth_error Tas i = Some T -> j < glen T ->
-  otau n Tas Tas' σ (argsz (skipn (S i) Tas) + j) = TVar (argsz (skipn (S i) Tas') + j).
+  length Tas = length Tas' -> nth_error Tas i = Some T -> j < grp_len T ->
+  otau n Tas Tas' σ (args_size (skipn (S i) Tas) + j) = TVar (args_size (skipn (S i) Tas') + j).
 Proof.
   intros Hlen Hi Hj.
   assert (Hl : i < length Tas) by (apply nth_error_Some; congruence).
-  pose proof (argsz_skipn i Tas Hl) as Hs.
+  pose proof (args_size_skipn i Tas Hl) as Hs.
   rewrite (nth_error_nth Tas i (TVar 0) Hi) in Hs.
-  unfold otau; destruct (Nat.ltb_spec (argsz (skipn (S i) Tas) + j) (argsz Tas)); [|lia].
+  unfold otau; destruct (Nat.ltb_spec (args_size (skipn (S i) Tas) + j) (args_size Tas)); [|lia].
   f_equal; apply amap_arg with T; auto.
 Qed.
 
 Lemma otau_G n Tas Tas' σ y :
-  otau n Tas Tas' σ (argsz Tas + n + y) = ren (shift (argsz Tas' + n)) (σ y).
+  otau n Tas Tas' σ (args_size Tas + n + y) = ren (shift (args_size Tas' + n)) (σ y).
 Proof.
   rewrite <- Nat.add_assoc, otau_rcv, up_ge by lia.
   replace (n + y - n) with y by lia; rewrite ren_ren; apply ren_ext; intros; unfold shift; lia.
@@ -415,8 +415,8 @@ Proof.
   apply map_ext; intros; apply subst_ext; intros; rewrite up_0; reflexivity.
 Qed.
 
-Lemma glen_subst_ex ρ Du C Xs : glen (subst ρ (TEx Du C Xs)) = glen (TEx Du C Xs).
-Proof. unfold glen; rewrite subst_TEx; cbn [grp]; apply length_map. Qed.
+Lemma grp_len_subst_ex ρ Du C Xs : grp_len (subst ρ (TEx Du C Xs)) = grp_len (TEx Du C Xs).
+Proof. unfold grp_len; rewrite subst_TEx; cbn [grp]; apply length_map. Qed.
 
 (** Instantiating a group after substituting under it is substituting
     after instantiating, when the two agree outside the group. *)
@@ -446,8 +446,8 @@ Local Abbreviation τ := (otau (length D) Tas Tas' σ).
 (** An argument whose group keeps its size: its placed types map to the
     placed substituted types. *)
 Lemma subst_place_arg i T t :
-  nth_error Tas i = Some T -> glen (subst σ T) = glen T ->
-  subst τ (ren (place_arg D Tas i) t) = ren (place_arg D' Tas' i) (subst (up (glen T) σ) t).
+  nth_error Tas i = Some T -> grp_len (subst σ T) = grp_len T ->
+  subst τ (ren (place_arg D Tas i) t) = ren (place_arg D' Tas' i) (subst (up (grp_len T) σ) t).
 Proof.
   intros Hi Hg.
   assert (Hn : nth i Tas (TVar 0) = T) by (apply nth_error_nth; auto).
@@ -456,18 +456,18 @@ Proof.
   assert (Hlen : length Tas = length Tas') by (rewrite length_map; auto).
   rewrite subst_ren, ren_subst; apply subst_ext; intros x.
   unfold place_arg; cbv zeta; rewrite Hn, Hn', Hg.
-  destruct (lt_dec x (glen T)).
+  destruct (lt_dec x (grp_len T)).
   - rewrite up_lt by auto; cbn [ren]; ltb_split; try lia.
     apply otau_arg with T; auto.
   - rewrite up_ge by lia; rewrite ren_ren; ltb_split; try lia.
-    unfold osize; rewrite otau_G; apply ren_ext; intros k; cbv beta; unfold shift, osize.
+    unfold out_size; rewrite otau_G; apply ren_ext; intros k; cbv beta; unfold shift, out_size.
     ltb_split; unfold rng, entry, bnd in *; lia.
 Qed.
 
 Lemma bsubst_place_arg i T b :
-  nth_error Tas i = Some T -> glen (subst σ T) = glen T ->
+  nth_error Tas i = Some T -> grp_len (subst σ T) = grp_len T ->
   bsubst τ (bmap (ren (place_arg D Tas i)) b) =
-  bmap (ren (place_arg D' Tas' i)) (bsubst (up (glen T) σ) b).
+  bmap (ren (place_arg D' Tas' i)) (bsubst (up (grp_len T) σ) b).
 Proof. intros; destruct b; simpl; f_equal; apply subst_place_arg; auto. Qed.
 
 Lemma otau_place_rcv z :
@@ -493,7 +493,7 @@ Qed.
     into τ of the old body, which is ∃Δ.N itself (SE-Pack). *)
 Lemma arg_sub G' i T :
   nth_error Tas i = Some T ->
-  st (out D' Tas' ++ G') (Some (ren (place_arg D' Tas' i) (body (subst σ T))))
+  st (out_ctx D' Tas' ++ G') (Some (ren (place_arg D' Tas' i) (body (subst σ T))))
      (Some (subst τ (ren (place_arg D Tas i) (body T)))).
 Proof.
   intros Hi.
@@ -503,19 +503,19 @@ Proof.
   assert (Hn' : nth i Tas' (TVar 0) = subst σ T) by (apply nth_error_nth; auto).
   destruct T as [y|Di C Vs].
   - assert (E : subst τ (ren (place_arg D Tas i) (body (TVar y))) =
-                ren (shift (osize D' Tas')) (σ y)).
+                ren (shift (out_size D' Tas')) (σ y)).
     { cbn [body ren subst]; unfold place_arg; rewrite (nth_error_nth Tas i (TVar 0) Hi); cbv zeta.
-      unfold glen; cbn [grp length]; destruct (Nat.ltb_spec y 0); [lia|].
-      unfold osize; rewrite Nat.sub_0_r, otau_G, HD; reflexivity. }
+      unfold grp_len; cbn [grp length]; destruct (Nat.ltb_spec y 0); [lia|].
+      unfold out_size; rewrite Nat.sub_0_r, otau_G, HD; reflexivity. }
     rewrite E; cbn [subst] in Hi', Hn' |- *.
     destruct (σ y) as [z|Δ C Ws] eqn:Hσ.
-    + cbn [body ren]; unfold place_arg; rewrite Hn'; cbv zeta; unfold glen; cbn [grp length].
+    + cbn [body ren]; unfold place_arg; rewrite Hn'; cbv zeta; unfold grp_len; cbn [grp length].
       destruct (Nat.ltb_spec z 0); [lia|]; rewrite Nat.sub_0_r; apply ST_SE, SE_Refl.
-    + set (Ts := map (fun j => TVar (argsz (skipn (S i) Tas') + j)) (seq 0 (length Δ))).
-      assert (Hpt : forall x, pack Ts 0 (upren (length Δ) (shift (osize D' Tas')) x) =
+    + set (Ts := map (fun j => TVar (args_size (skipn (S i) Tas') + j)) (seq 0 (length Δ))).
+      assert (Hpt : forall x, pack Ts 0 (upren (length Δ) (shift (out_size D' Tas')) x) =
                               TVar (place_arg D' Tas' i x)).
       { intros x; unfold pack, Ts, place_arg; rewrite Hn'; cbv zeta; rewrite length_map, length_seq.
-        unfold glen; cbn [grp]; destruct (lt_dec x (length Δ)).
+        unfold grp_len; cbn [grp]; destruct (lt_dec x (length Δ)).
         - rewrite upren_lt by auto; ltb_split; unfold rng, entry, bnd in *; try lia.
           apply nth_tvars; auto.
         - rewrite upren_ge by lia; unfold shift; ltb_split; unfold rng, entry, bnd in *; try lia.
@@ -547,7 +547,7 @@ Proof.
         rewrite lookup_out_arg with (T := TEx Δ C Ws) by first [exact Hi' | exact Hjl].
         cbn [grp]; rewrite Hj; reflexivity.
   - rewrite body_subst_ex, subst_place_arg with (T := TEx Di C Vs);
-      [apply ST_SE, SE_Refl | exact Hi | apply glen_subst_ex].
+      [apply ST_SE, SE_Refl | exact Hi | apply grp_len_subst_ex].
 Qed.
 
 End Tau.
@@ -616,7 +616,7 @@ Proof.
   destruct H; subst; try discriminate.
   - match goal with Hn : nth_error Γ _ = Some _ |- _ => apply HΓ in Hn; inversion Hn; auto end.
   - match goal with Ho : ok_t _ (TVar _) |- _ => inversion Ho; auto end.
-  - unfold out in HeqDs; apply app_eq_nil in HeqDs as [_ E]; discriminate.
+  - unfold out_ctx in HeqDs; apply app_eq_nil in HeqDs as [_ E]; discriminate.
 Qed.
 
 Section Facts.
@@ -688,9 +688,9 @@ Lemma wfs_weaken H H' τ P :
   wfs H H' τ -> ok_rng H' P -> wfs H (P :: H') (fun x => ren (shift (length P)) (τ x)).
 Proof.
   intros [Hm [Hok [Hub Hex]]] HP; split; [|split; [|split]].
-  - intros x l u Hx; destruct (Hm _ _ _ Hx) as [H1 H2].
-    apply (st_weaken Hsc P) in H1, H2; rewrite bmap_ren_bsubst in H1, H2.
-    cbn [bmap option_map] in H1, H2; split; assumption.
+  - intros x l u Hx; destruct (Hm _ _ _ Hx) as [Hlo Hup].
+    apply (st_weaken Hsc P) in Hlo, Hup; rewrite bmap_ren_bsubst in Hlo, Hup.
+    cbn [bmap option_map] in Hlo, Hup; split; assumption.
   - intros x Hx; eapply (ok_t_ren Hsc Hpc); [apply Hok; auto|apply rmorph_shift].
   - apply (ubok_cons_facts Hsc); auto; apply ok_rng_facts; auto.
   - apply ubex_cons; auto; apply ok_rng_facts; auto.
@@ -714,25 +714,25 @@ Proof.
   assert (Hv' : forall i y, nth_error Tas i = Some (TVar y) -> ok_t G' (σ y))
     by (intros i y Hi; apply (Hv (S i) y Hi)).
   destruct T as [y|Di C Vs].
-  - cbn [glen grp map length subst] in HP, Hrest |- *; rewrite Nat.add_0_r in Hrest.
+  - cbn [grp_len grp map length subst] in HP, Hrest |- *; rewrite Nat.add_0_r in Hrest.
     destruct (σ y) as [z|Δ C Ws] eqn:Hσ.
-    + cbn [glen grp map length]; rewrite Nat.add_0_r.
+    + cbn [grp_len grp map length]; rewrite Nat.add_0_r.
       split; [split; [exact I|apply ok_rng_nil]|].
       apply (IH ([] :: Hs) ([] :: Hs') (up 0 τH)); auto.
       * apply (wfs_up Hsc Hpc [] _ _ τH Hw), ok_rng_facts, ok_rng_nil.
       * intros y'; cbn [size length]; rewrite up_0; apply Hτ.
     + assert (HΔ : ok_rng G' Δ)
         by (specialize (Hv 0 y eq_refl); rewrite Hσ in Hv; inversion Hv; auto).
-      pose proof (proj1 (proj2 (proj2 (ok_ren Hsc Hpc))) _ _ HΔ _ _ (rmorph_app Hs' G')) as HP'.
+      pose proof (ok_rng_ren Hsc Hpc _ _ HΔ _ _ (rmorph_app Hs' G')) as HP'.
       set (P' := map (emap (ren (upren (length Δ) (shift (size Hs'))))) Δ) in *.
-      change (glen (TEx Δ C Ws)) with (length Δ); change (grp (TEx Δ C Ws)) with Δ; fold P'.
+      change (grp_len (TEx Δ C Ws)) with (length Δ); change (grp (TEx Δ C Ws)) with Δ; fold P'.
       split; [split; [exact I|exact HP']|].
       replace (size Hs' + length Δ) with (size (P' :: Hs'))
         by (unfold P'; cbn [size]; rewrite length_map; unfold rng, entry, bnd in *; lia).
       apply (IH ([] :: Hs) (P' :: Hs') (fun x => ren (shift (length P')) (τH x))); auto.
       * apply wfs_nil_l, wfs_weaken; auto.
       * intros y'; cbn [size length]; rewrite Hτ, ren_ren; apply ren_ext; intros; unfold shift; lia.
-  - change (glen (TEx Di C Vs)) with (length Di) in HP, Hrest.
+  - change (grp_len (TEx Di C Vs)) with (length Di) in HP, Hrest.
     change (grp (TEx Di C Vs)) with Di in HP, Hrest.
     set (P := map (emap (ren (upren (length Di) (shift (size Hs))))) Di) in *.
     set (P' := map (emap (ren (upren (length Di) (shift (size Hs')))))
@@ -741,10 +741,10 @@ Proof.
     { unfold P, P'; rewrite length_map, !map_map; apply map_ext; intros e.
       unfold esubst; rewrite !emap_emap; apply emap_ext; intros t.
       apply place_subst_comm; exact Hτ. }
-    pose proof (proj1 (proj2 (proj2 (ok_subst Hsc Hpc))) _ _ HP _ _ Hw) as HP1.
+    pose proof (ok_rng_subst Hsc Hpc _ _ HP _ _ Hw) as HP1.
     pose proof (wfs_up Hsc Hpc P _ _ τH Hw (ok_rng_facts _ _ HP1)) as Hw1.
     rewrite EP in HP1, Hw1.
-    rewrite subst_TEx; unfold glen; cbn [grp]; rewrite length_map.
+    rewrite subst_TEx; unfold grp_len; cbn [grp]; rewrite length_map.
     change (map (emap (subst (up (length Di) σ))) Di) with (map (esubst (up (length Di) σ)) Di).
     fold P'.
     split; [split; [exact I|exact HP1]|].
@@ -766,55 +766,55 @@ Qed.
 
 Lemma smorph_otau G G' σ D Tas :
   smorph G G' σ ->
-  smorph (out D Tas ++ G) (out (map (esubst (up (length D) σ)) D) (map (subst σ) Tas) ++ G')
+  smorph (out_ctx D Tas ++ G) (out_ctx (map (esubst (up (length D) σ)) D) (map (subst σ) Tas) ++ G')
          (otau (length D) Tas (map (subst σ) Tas) σ).
 Proof.
   intros Hm x l u Hx.
   assert (HD : length (map (esubst (up (length D) σ)) D) = length D) by apply length_map.
   assert (Hlen : length Tas = length (map (subst σ) Tas)) by (rewrite length_map; auto).
-  destruct (lt_dec x (argsz Tas)) as [Hlt|Hge].
-  - destruct (argsz_locate Tas x Hlt) as [i [T [j [Hi [Hj ->]]]]].
+  destruct (lt_dec x (args_size Tas)) as [Hlt|Hge].
+  - destruct (args_size_locate Tas x Hlt) as [i [T [j [Hi [Hj ->]]]]].
     rewrite lookup_out_arg with (T := T) in Hx by auto.
-    destruct T as [y|Di C Vs]; [unfold glen in Hj; cbn in Hj; lia|].
+    destruct T as [y|Di C Vs]; [unfold grp_len in Hj; cbn in Hj; lia|].
     cbn [grp] in Hx.
     match type of Hx with context [@nth_error ?A ?L j] =>
       destruct (@nth_error A L j) as [[l0 u0]|] eqn:Hl0; [|cbn [option_map] in Hx; congruence] end.
     cbn [option_map] in Hx; unfold emap in Hx; cbn [fst snd] in Hx; injection Hx as <- <-.
     assert (Hi' : nth_error (map (subst σ) Tas) i = Some (subst σ (TEx Di C Vs)))
       by (rewrite nth_error_map, Hi; reflexivity).
-    pose proof (glen_subst_ex σ Di C Vs) as Hg.
+    pose proof (grp_len_subst_ex σ Di C Vs) as Hg.
     rewrite otau_arg with (T := TEx Di C Vs) by auto.
     rewrite !(bsubst_place_arg σ D _ Tas HD i (TEx Di C Vs)) by auto.
-    assert (Hlk : lookup (out (map (esubst (up (length D) σ)) D) (map (subst σ) Tas) ++ G')
-                    (argsz (skipn (S i) (map (subst σ) Tas)) + j) =
+    assert (Hlk : lookup (out_ctx (map (esubst (up (length D) σ)) D) (map (subst σ) Tas) ++ G')
+                    (args_size (skipn (S i) (map (subst σ) Tas)) + j) =
                   Some (bmap (ren (place_arg (map (esubst (up (length D) σ)) D) (map (subst σ) Tas) i))
-                          (bsubst (up (glen (TEx Di C Vs)) σ) l0),
+                          (bsubst (up (grp_len (TEx Di C Vs)) σ) l0),
                         bmap (ren (place_arg (map (esubst (up (length D) σ)) D) (map (subst σ) Tas) i))
-                          (bsubst (up (glen (TEx Di C Vs)) σ) u0))).
+                          (bsubst (up (grp_len (TEx Di C Vs)) σ) u0))).
     { rewrite lookup_out_arg with (T := subst σ (TEx Di C Vs)) by (auto; rewrite Hg; auto).
       rewrite subst_TEx; cbn [grp]; rewrite nth_error_map.
       unfold rng, entry, bnd in *; rewrite Hl0; reflexivity. }
     split; [eapply ST_LBound | eapply ST_UBound]; exact Hlk.
-  - replace x with (argsz Tas + (x - argsz Tas)) in Hx |- * by lia.
+  - replace x with (args_size Tas + (x - args_size Tas)) in Hx |- * by lia.
     rewrite lookup_out_ge in Hx.
-    destruct (lookup (D :: G) (x - argsz Tas)) as [[l0 u0]|] eqn:Hz;
+    destruct (lookup (D :: G) (x - args_size Tas)) as [[l0 u0]|] eqn:Hz;
       [|cbn [option_map] in Hx; congruence].
     cbn [option_map] in Hx; unfold emap in Hx; cbn [fst snd] in Hx; injection Hx as <- <-.
-    destruct (smorph_up Hsc D G G' σ Hm _ _ _ Hz) as [H1 H2].
+    destruct (smorph_up Hsc D G G' σ Hm _ _ _ Hz) as [Hlo Hup].
     assert (Hb : forall b, bsubst (otau (length D) Tas (map (subst σ) Tas) σ)
-                             (bmap (ren (shift (argsz Tas))) b) =
-                           bmap (ren (shift (argsz (map (subst σ) Tas))))
+                             (bmap (ren (shift (args_size Tas))) b) =
+                           bmap (ren (shift (args_size (map (subst σ) Tas))))
                              (bsubst (up (length D) σ) b)).
     { intros b; rewrite bsubst_bmap_ren, bmap_ren_bsubst; apply bsubst_ext; intros w; apply otau_rcv. }
     rewrite !Hb, otau_rcv.
-    assert (Eo : forall D' Tas', out D' Tas' ++ G' = place_groups (length D') Tas' ++ D' :: G')
-      by (intros; unfold out; rewrite <- app_assoc; reflexivity).
+    assert (Eo : forall D' Tas', out_ctx D' Tas' ++ G' = place_groups (length D') Tas' ++ D' :: G')
+      by (intros; unfold out_ctx; rewrite <- app_assoc; reflexivity).
     rewrite Eo.
     pose proof (rmorph_app (place_groups (length (map (esubst (up (length D) σ)) D)) (map (subst σ) Tas))
                            (map (esubst (up (length D) σ)) D :: G')) as Hr.
     rewrite size_place_groups in Hr.
-    split; [exact (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ H1 _ _ Hr)
-           |exact (proj2 (proj2 (proj2 (sub_ren Hsc))) _ _ _ H2 _ _ Hr)].
+    split; [exact (st_ren Hsc _ _ _ Hlo _ _ Hr)
+           |exact (st_ren Hsc _ _ _ Hup _ _ Hr)].
 Qed.
 
 (** ** The T-Invk case *)
@@ -834,11 +834,11 @@ Proof. apply length_map. Qed.
 Lemma ok_out_subst G G' :
   wfs G G' σ ->
   (forall i y, nth_error Tas i = Some (TVar y) -> ok_t G' (σ y)) ->
-  ok_ctx G (out D Tas) -> ok_ctx G' (out D' Tas').
+  ok_ctx G (out_ctx D Tas) -> ok_ctx G' (out_ctx D' Tas').
 Proof.
-  intros Hw Hv Hok; unfold out in *.
+  intros Hw Hv Hok; unfold out_ctx in *.
   apply ok_ctx_app in Hok as [[_ HD] Hpg]; cbn [app] in HD, Hpg.
-  pose proof (proj1 (proj2 (proj2 (ok_subst Hsc Hpc))) _ _ HD _ _ Hw) as HD'.
+  pose proof (ok_rng_subst Hsc Hpc _ _ HD _ _ Hw) as HD'.
   pose proof (wfs_up Hsc Hpc D G G' σ Hw (ok_rng_facts _ _ HD')) as Hw'.
   apply ok_ctx_app; split; [split; [exact I|exact HD']|]; cbn [app].
   replace (length D') with (size [D']) by (cbn [size]; lia).
@@ -848,16 +848,19 @@ Proof.
   - cbn [size]; rewrite Nat.add_0_r; exact Hpg.
 Qed.
 
+(** T-Invk's Match premise survives substitution: with [σ] applied to the
+    explicit type arguments [Ps] and [τ] to the inferred ones [Tms], the
+    substituted call's sifted pairs still match. *)
 Lemma matches_subst G' Ps Tms (Dm : rng) Us :
   length Ps = length Dm -> length Tms = length Dm -> length Tas = length Us ->
   (forall i y, nth_error Tas i = Some (TVar y) -> ok_t G' (σ y)) ->
-  matches Ps Tms (ren (shift (osize D Tas))) (minst D Tas Tms)
+  matches Ps Tms (ren (shift (out_size D Tas))) (minst D Tas Tms)
           (sift (length Dm) (combine (arg_bodies D Tas) Us)) ->
-  matches (map (pmap (subst σ)) Ps) (map (subst τ) Tms) (ren (shift (osize D' Tas')))
+  matches (map (pmap (subst σ)) Ps) (map (subst τ) Tms) (ren (shift (out_size D' Tas')))
           (minst D' Tas' (map (subst τ) Tms))
           (sift (length Dm) (combine (arg_bodies D' Tas') (map (subst (up (length Dm) ζ)) Us))).
 Proof.
-  intros HlP HlT HlU Hv [H1 [H2 H3]].
+  intros HlP HlT HlU Hv [Hinf [Hexp Hpairs]].
   pose proof lenD' as HD.
   assert (Hkey : forall x, subst (minst D' Tas' (map (subst τ) Tms)) (up (length Dm) ζ x) =
                            subst τ (minst D Tas Tms x))
@@ -867,7 +870,7 @@ Proof.
     intros j Hj; rewrite nth_error_map in Hj.
     destruct (nth_error Ps j) as [[|P]|] eqn:EP; cbn in Hj; try discriminate.
     assert (Hjl : j < length Dm) by (rewrite <- HlP; apply nth_error_Some; congruence).
-    destruct (H1 j EP) as [R [U [Hin Hocc]]].
+    destruct (Hinf j EP) as [R [U [Hin Hocc]]].
     apply In_sift in Hin as [i [HR [HU Hk]]].
     assert (Hil : i < length (arg_bodies D' Tas')).
     { unfold arg_bodies; rewrite length_map, length_seq, length_map, HlU.
@@ -880,15 +883,15 @@ Proof.
     + destruct U as [k|Du C Xs].
       * simpl in Hocc; apply Nat.eqb_eq in Hocc; subst k.
         cbn [subst]; rewrite up_lt by auto; simpl; apply Nat.eqb_refl.
-      * rewrite body_subst_ex, glen_subst_ex; change (glen (TEx Du C Xs)) with (length Du) in *.
+      * rewrite body_subst_ex, grp_len_subst_ex; change (grp_len (TEx Du C Xs)) with (length Du) in *.
         rewrite (proj2 (var_occurs_subst _ _ _ (fixes_up (length Du) _ _ (fixes_up_lt _ ζ _ Hjl)))).
         exact Hocc.
   - (* explicit arguments *)
     intros i P T HP HT.
     apply nth_error_map_inv in HP as [[|P0] [HP0 E]]; cbn in E; [discriminate|]; injection E as ->.
     apply nth_error_map_inv in HT as [T0 [HT0 ->]].
-    rewrite (H2 _ _ _ HP0 HT0), subst_ren, ren_subst; apply subst_ext; intros y; cbv beta.
-    unfold osize; rewrite HD; apply otau_G.
+    rewrite (Hexp _ _ _ HP0 HT0), subst_ren, ren_subst; apply subst_ext; intros y; cbv beta.
+    unfold out_size; rewrite HD; apply otau_G.
   - (* each sifted argument matches *)
     intros R' U' Hin; apply In_sift in Hin as [i [HR' [HU' Hk']]].
     apply nth_error_map_inv in HU' as [U [HU ->]].
@@ -900,13 +903,13 @@ Proof.
       by (rewrite nth_error_arg_bodies, HT; reflexivity).
     assert (Hi' : nth i Tas' (TVar 0) = subst σ T)
       by (apply nth_error_nth; rewrite nth_error_map, HT; reflexivity).
-    destruct (H3 _ _ (proj2 (In_sift _ _ _ _ _) (ex_intro _ i (conj HR (conj HU Hk')))))
+    destruct (Hpairs _ _ (proj2 (In_sift _ _ _ _ _) (ex_intro _ i (conj HR (conj HU Hk')))))
       as [Ts' [HlTs Hsdr]].
     destruct T as [y|Di C Vs].
     + (* the argument has a type variable [y]: SD-X before, SD-X or SD-Var after *)
       cbn [body ren] in Hsdr; apply sdr_var_inv in Hsdr.
       destruct U as [k|Du C2 Xs]; [|cbn [body subst] in Hsdr; discriminate].
-      cbn [body glen grp length] in HlTs, Hsdr |- *.
+      cbn [body grp_len grp length] in HlTs, Hsdr |- *.
       destruct Ts' as [|? ?]; [|discriminate].
       cbn [subst] in Hsdr; unfold cons_n in Hsdr; cbn [length] in Hsdr.
       destruct (Nat.ltb_spec k 0); [lia|]; rewrite Nat.sub_0_r in Hsdr.
@@ -914,8 +917,8 @@ Proof.
       { rewrite keep_var_lt in Hk' by lia; discriminate. }
       injection Hsdr as Ek; rewrite place_rcv_shift in Ek.
       unfold place_arg in Ek; rewrite (nth_error_nth Tas i (TVar 0) HT) in Ek; cbv zeta in Ek.
-      unfold glen in Ek; cbn [grp length] in Ek.
-      destruct (Nat.ltb_spec y 0); [lia|]; unfold osize in Ek.
+      unfold grp_len in Ek; cbn [grp length] in Ek.
+      destruct (Nat.ltb_spec y 0); [lia|]; unfold out_size in Ek.
       assert (Ek' : k - length Dm = length D + y) by lia.
       assert (EU : subst (up (length Dm) ζ) (TVar k) = ren (shift (length Dm + length D)) (σ y)).
       { cbn [subst]; rewrite up_ge by lia; rewrite up_ge by lia; rewrite ren_ren.
@@ -928,11 +931,11 @@ Proof.
         replace (cons_n [] (minst D' Tas' (map (subst τ) Tms)) (shift (length Dm + length D) z))
           with (TVar (place_arg D' Tas' i z)); [apply SDR_X|].
         unfold minst, cons_n; cbn [length]; rewrite length_map, HlT; unfold shift; ltb_split; try lia.
-        rewrite place_rcv_shift; unfold place_arg; rewrite Hi'; cbv zeta; unfold glen; cbn [grp length].
-        ltb_split; try lia; unfold osize; rewrite HD; f_equal; lia.
-      * exists (map (fun j => TVar (argsz (skipn (S i) Tas') + j)) (seq 0 (length Δ))); split.
-        { rewrite glen_ren, length_map, length_seq; reflexivity. }
-        rewrite body_ren; cbn [body]; change (glen (TEx Δ C2 Ws)) with (length Δ).
+        rewrite place_rcv_shift; unfold place_arg; rewrite Hi'; cbv zeta; unfold grp_len; cbn [grp length].
+        ltb_split; try lia; unfold out_size; rewrite HD; f_equal; lia.
+      * exists (map (fun j => TVar (args_size (skipn (S i) Tas') + j)) (seq 0 (length Δ))); split.
+        { rewrite grp_len_ren, length_map, length_seq; reflexivity. }
+        rewrite body_ren; cbn [body]; change (grp_len (TEx Δ C2 Ws)) with (length Δ).
         rewrite subst_ren.
         rewrite (subst_ext (TEx [] C2 Ws) _ (fun x => TVar (place_arg D' Tas' i x))).
         { rewrite <- ren_as_subst, ren_TEx; cbn [map length]; apply SDR_N, sd_refl.
@@ -941,38 +944,41 @@ Proof.
         destruct (lt_dec x (length Δ)).
         -- rewrite upren_lt by auto; ltb_split; unfold rng, entry, bnd in *; try lia.
            rewrite nth_tvars by auto.
-           unfold place_arg; rewrite Hi'; cbv zeta; unfold glen; cbn [grp].
+           unfold place_arg; rewrite Hi'; cbv zeta; unfold grp_len; cbn [grp].
            ltb_split; unfold rng, entry, bnd in *; try lia; reflexivity.
         -- rewrite upren_ge by (unfold rng, entry, bnd in *; lia).
            unfold shift; ltb_split; unfold rng, entry, bnd in *; try lia.
            unfold minst, cons_n; rewrite length_map, HlT; ltb_split; try lia.
-           rewrite place_rcv_shift; unfold place_arg; rewrite Hi'; cbv zeta; unfold glen; cbn [grp].
+           rewrite place_rcv_shift; unfold place_arg; rewrite Hi'; cbv zeta; unfold grp_len; cbn [grp].
            ltb_split; unfold rng, entry, bnd in *; try lia.
-           unfold osize; rewrite length_map; f_equal; lia.
+           unfold out_size; rewrite length_map; f_equal; lia.
     + (* the argument has an existential type: substitute in the ≺: premise *)
       cbn [body] in Hsdr; rewrite ren_TEx in Hsdr; cbn [map length] in Hsdr.
       destruct (sdr_ex_inv _ _ _ _ Hsdr) as [C' [Xs [Etgt Hsd]]].
       destruct U as [k|Du C3 Xs3].
-      * cbn [body glen grp length] in HlTs, Etgt; destruct Ts' as [|? ?]; [|discriminate].
+      * cbn [body grp_len grp length] in HlTs, Etgt; destruct Ts' as [|? ?]; [|discriminate].
         cbn [subst] in Etgt; unfold cons_n in Etgt; cbn [length] in Etgt.
         destruct (Nat.ltb_spec k 0); [lia|]; rewrite Nat.sub_0_r in Etgt.
         unfold minst, cons_n in Etgt; destruct (Nat.ltb_spec k (length Tms)).
         -- rewrite keep_var_lt in Hk' by lia; discriminate.
         -- discriminate.
       * exists (map (subst τ) Ts'); split.
-        { rewrite length_map, HlTs; symmetry; apply glen_subst_ex. }
+        { rewrite length_map, HlTs; symmetry; apply grp_len_subst_ex. }
         rewrite (body_subst_ex (up (length Dm) ζ) Du C3 Xs3), subst_subst.
-        change (glen (TEx Du C3 Xs3)) with (length Du) in HlTs; rewrite <- HlTs.
+        change (grp_len (TEx Du C3 Xs3)) with (length Du) in HlTs; rewrite <- HlTs.
         rewrite (subst_ext (body (TEx Du C3 Xs3)) _ (fun x => subst τ (cons_n Ts' (minst D Tas Tms) x)))
           by (apply cons_n_up; exact Hkey).
         rewrite <- subst_subst, Etgt.
         rewrite (body_subst_ex σ Di C Vs).
-        change (length Di) with (glen (TEx Di C Vs)).
-        rewrite <- (subst_place_arg σ D D' Tas HD i (TEx Di C Vs)) by (auto; apply glen_subst_ex).
+        change (length Di) with (grp_len (TEx Di C Vs)).
+        rewrite <- (subst_place_arg σ D D' Tas HD i (TEx Di C Vs)) by (auto; apply grp_len_subst_ex).
         cbn [body]; rewrite ren_TEx; cbn [map length]; rewrite !subst_TEx; cbn [map length].
-        apply SDR_N; exact (proj1 (sub_subst Hsc) _ _ _ Hsd [] (up 0 τ) (smorph_nil _)).
+        apply SDR_N; exact (sd_subst Hsc _ _ _ Hsd [] (up 0 τ) (smorph_nil _)).
 Qed.
 
+(** The T-Invk case of [typing_subst], with the same six conclusions: the
+    substituted call is typed by T-Invk, with type arguments
+    [map (subst τ) Tms]. *)
 Lemma invk_subst G Γ G' e C Ts m Dm Us U Ps es Tms :
   wfs G G' σ ->
   typing G' (map (subst σ) Γ) (etsubst σ e) (TEx D' C (map (subst ζ) Ts)) [] ->
@@ -983,20 +989,20 @@ Lemma invk_subst G Γ G' e C Ts m Dm Us U Ps es Tms :
   (forall i ei Ti, nth_error es i = Some ei -> nth_error Tas i = Some Ti ->
      typing G' (map (subst σ) Γ) (etsubst σ ei) (subst σ Ti) []) ->
   (forall i y, nth_error Tas i = Some (TVar y) -> ok_t G' (σ y)) ->
-  matches Ps Tms (ren (shift (osize D Tas))) (minst D Tas Tms)
+  matches Ps Tms (ren (shift (out_size D Tas))) (minst D Tas Tms)
           (sift (length Dm) (combine (arg_bodies D Tas) Us)) ->
   (forall i R Ui, nth_error (arg_bodies D Tas) i = Some R -> nth_error Us i = Some Ui ->
-     st (out D Tas ++ G) (Some R) (Some (subst (minst D Tas Tms) Ui))) ->
+     st (out_ctx D Tas ++ G) (Some R) (Some (subst (minst D Tas Tms) Ui))) ->
   (forall i l u T, nth_error Dm i = Some (l, u) -> nth_error Tms i = Some T ->
-     st (out D Tas ++ G) (bsubst (minst D Tas Tms) l) (Some T) /\
-     st (out D Tas ++ G) (Some T) (bsubst (minst D Tas Tms) u)) ->
+     st (out_ctx D Tas ++ G) (bsubst (minst D Tas Tms) l) (Some T) /\
+     st (out_ctx D Tas ++ G) (Some T) (bsubst (minst D Tas Tms) u)) ->
   exists T' Ds' τ',
     typing G' (map (subst σ) Γ) (etsubst σ (EInvk e m Ps es)) T' Ds' /\
-    (ok_ctx G (out D Tas) -> ok_ctx G' Ds') /\
-    smorph (out D Tas ++ G) (Ds' ++ G') τ' /\
-    (forall x, τ' (size (out D Tas) + x) = ren (shift (size Ds')) (σ x)) /\
+    (ok_ctx G (out_ctx D Tas) -> ok_ctx G' Ds') /\
+    smorph (out_ctx D Tas ++ G) (Ds' ++ G') τ' /\
+    (forall x, τ' (size (out_ctx D Tas) + x) = ren (shift (size Ds')) (σ x)) /\
     st (Ds' ++ G') (Some T') (Some (subst τ' (subst (minst D Tas Tms) U))) /\
-    (out D Tas = [] -> Ds' = [] /\ T' = subst σ (subst (minst D Tas Tms) U)).
+    (out_ctx D Tas = [] -> Ds' = [] /\ T' = subst σ (subst (minst D Tas Tms) U)).
 Proof.
   intros Hw Hty0 Hm HPs HlenP HlenTms HTas HUs Hes Hv Hmatch Hargs Hb.
   pose proof Hw as [Hsm [Hok _]].
@@ -1009,13 +1015,13 @@ Proof.
                            subst τ (subst (minst D Tas Tms) t))
     by (intros t; rewrite !subst_subst; apply subst_ext; exact Hkey').
   pose proof (smorph_otau G G' σ D Tas Hsm) as Hs'.
-  exists (subst (minst D' Tas' (map (subst τ) Tms)) (subst (up (length Dm) ζ) U)), (out D' Tas'), τ.
+  exists (subst (minst D' Tas' (map (subst τ) Tms)) (subst (up (length Dm) ζ) U)), (out_ctx D' Tas'), τ.
   split; [|split; [|split; [|split; [|split]]]].
   - cbn [etsubst].
     eapply T_Invk with (Tas := Tas') (Tms := map (subst τ) Tms); [exact Hty0 | exact Hm1 | ..].
     + intros i P HP; apply nth_error_map_inv in HP as [P0 [HP0 ->]].
       destruct P0 as [|T0]; cbn; [exact I|].
-      exact (proj1 (ok_subst Hsc Hpc) _ _ (HPs _ _ HP0) _ _ Hw).
+      exact (ok_t_subst Hsc Hpc _ _ (HPs _ _ HP0) _ _ Hw).
     + rewrite !length_map; auto.
     + rewrite !length_map; auto.
     + rewrite !length_map; auto.
@@ -1031,7 +1037,7 @@ Proof.
       apply nth_error_map_inv in HUi as [U0 [HU0 ->]].
       assert (HR0 : nth_error (arg_bodies D Tas) i = Some (ren (place_arg D Tas i) (body T)))
         by (rewrite nth_error_arg_bodies, HT; reflexivity).
-      pose proof (proj2 (proj2 (proj2 (sub_subst Hsc))) _ _ _ (Hargs _ _ _ HR0 HU0) _ _ Hs') as H.
+      pose proof (st_subst Hsc _ _ _ (Hargs _ _ _ HR0 HU0) _ _ Hs') as H.
       cbn [bsubst bmap option_map] in H.
       rewrite Hkey; eapply ST_Tran; [apply (arg_sub σ D D' Tas HD); exact HT | exact H].
     + intros i l u T Hi HT.
@@ -1039,19 +1045,19 @@ Proof.
       injection E as -> ->.
       apply nth_error_map_inv in HT as [T0 [HT0 ->]].
       destruct (Hb _ _ _ _ Hi HT0) as [Hl Hu].
-      pose proof (proj2 (proj2 (proj2 (sub_subst Hsc))) _ _ _ Hl _ _ Hs') as H1.
-      pose proof (proj2 (proj2 (proj2 (sub_subst Hsc))) _ _ _ Hu _ _ Hs') as H2.
+      pose proof (st_subst Hsc _ _ _ Hl _ _ Hs') as Hlo.
+      pose proof (st_subst Hsc _ _ _ Hu _ _ Hs') as Hup.
       change (bmap (subst (up (length Dm) ζ)) l0) with (bsubst (up (length Dm) ζ) l0).
       change (bmap (subst (up (length Dm) ζ)) u0) with (bsubst (up (length Dm) ζ) u0).
-      rewrite bsubst_bsubst in H1, H2; rewrite !bsubst_bsubst.
+      rewrite bsubst_bsubst in Hlo, Hup; rewrite !bsubst_bsubst.
       rewrite (bsubst_ext _ (fun x => subst τ (minst D Tas Tms x)) l0 Hkey').
       rewrite (bsubst_ext _ (fun x => subst τ (minst D Tas Tms x)) u0 Hkey').
-      split; [exact H1 | exact H2].
+      split; [exact Hlo | exact Hup].
   - intros Hctx; apply ok_out_subst with G; auto.
   - exact Hs'.
-  - intros x; rewrite !size_out; unfold osize; rewrite HD; apply otau_G.
+  - intros x; rewrite !size_out; unfold out_size; rewrite HD; apply otau_G.
   - rewrite Hkey; apply ST_SE, SE_Refl.
-  - intros E; unfold out in E; apply app_eq_nil in E as [_ E]; discriminate.
+  - intros E; unfold out_ctx in E; apply app_eq_nil in E as [_ E]; discriminate.
 Qed.
 
 End Invk.
@@ -1062,6 +1068,19 @@ Ltac nil_out Hm :=
   split; [intros _; exact I|split; [exact Hm|split;
     [intros x; cbn [size]; rewrite ren_shift0; reflexivity|split; [apply ST_SE, SE_Refl|auto]]]].
 
+(** TameFJ Lemma 21, restated (gap 5; see the top of this file):
+    substitution preserves typing, for a substitution [σ] that keeps
+    variables within their bounds and sends them to well-formed types.  The
+    conclusions, in order:
+    - [etsubst σ e] has some type [T'] with output context [Ds'];
+    - [Ds'] is well formed if [Ds] was;
+    - [τ], from the old output's scope to the new one's, keeps variables
+      within their bounds;
+    - [τ] agrees with [σ] on [G]'s variables, moved past [Ds'];
+    - [T'] is a subtype of [τ T];
+    - an empty output context stays empty, and then [T'] is [σ T].
+    By induction on the typing derivation; [invk_subst] is the T-Invk
+    case. *)
 Theorem typing_subst G Γ e T Ds :
   typing G Γ e T Ds ->
   forall G' σ,
@@ -1085,15 +1104,16 @@ Proof.
                      Hes IHes Hmatch Hargs Hb];
     intros G' σ HΓ Hsm Hok HG';
     pose proof (wfs_intro Hsc G G' σ Hsm Hok HG') as Hw.
-  - (* T_Var *)
+  - (* T_Var: Γ is substituted too, so x has type σ T; no output. *)
     exists (subst σ T), [], σ; split; [|nil_out Hsm].
     apply T_Var; rewrite nth_error_map, Hn; reflexivity.
-  - (* T_New *)
+  - (* T_New: the field types are substituted ([ftype_subst]), and each
+       argument, typed with no output, keeps its substituted type. *)
     assert (E : subst σ (TEx [] C Ts) = TEx [] C (map (subst σ) Ts)).
     { rewrite subst_TEx; cbn [map length]; f_equal.
       apply map_ext; intros; apply subst_ext, up_0. }
     exists (subst σ (TEx [] C Ts)), [], σ; split; [|nil_out Hsm].
-    pose proof (proj1 (ok_subst Hsc Hpc) _ _ Hokn _ _ Hw) as Hokn'.
+    pose proof (ok_t_subst Hsc Hpc _ _ Hokn _ _ Hw) as Hokn'.
     rewrite E in Hokn' |- *; cbn [etsubst].
     apply T_New with fs (map (subst σ) Us); auto; try (rewrite length_map; auto).
     + intros i f U Hfi HU; apply nth_error_map_inv in HU as [U0 [HU ->]].
@@ -1103,7 +1123,9 @@ Proof.
       apply nth_error_map_inv in HU as [U0 [HU0 ->]].
       destruct (IHty _ _ _ He0 HU0 G' σ HΓ Hsm Hok HG') as [T' [Ds' [τ [Hty' [_ [_ [_ [_ Hnil]]]]]]]].
       destruct (Hnil eq_refl) as [-> ->]; exact Hty'.
-  - (* T_Field *)
+  - (* T_Field: the receiver has no output, so its type is σ ∃Δ.C<T̄>
+       exactly; the field's group Δ is substituted under [up], and τ is
+       [up (length D) σ]. *)
     destruct (IHe G' σ HΓ Hsm Hok HG') as [T0' [Ds0' [τ0 [Hty0 [_ [_ [_ [_ Hnil]]]]]]]].
     destruct (Hnil eq_refl) as [-> ->]; rewrite subst_TEx in Hty0.
     exists (subst (up (length D) σ) T), [map (esubst (up (length D) σ)) D], (up (length D) σ).
@@ -1111,24 +1133,26 @@ Proof.
     + cbn [etsubst]; eapply T_Field; [exact Hty0|].
       exact (ftype_subst _ _ _ Hf (up (length D) σ)).
     + intros [_ HD]; split; [exact I|]; cbn [app] in *.
-      exact (proj1 (proj2 (proj2 (ok_subst Hsc Hpc))) _ _ HD _ _ Hw).
+      exact (ok_rng_subst Hsc Hpc _ _ HD _ _ Hw).
     + exact (smorph_up Hsc D G G' σ Hsm).
     + intros x; cbn [size]; rewrite length_map, !Nat.add_0_r.
       unfold up; ltb_split; unfold rng, entry, bnd in *; [lia|].
       f_equal; f_equal; lia.
     + apply ST_SE, SE_Refl.
     + intros E; discriminate.
-  - (* T_Subs *)
+  - (* T_Subs: T-Subs closes the output again.  The induction hypothesis
+       gives T' <: τ U, and substitution preserves U <: T ([st_subst]). *)
     destruct (IHe G' σ HΓ Hsm Hok HG') as [T' [Ds' [τ [Hty' [Hctx' [Hm' [Hτ [Hst' _]]]]]]]].
     exists (subst σ T), [], σ; split; [|nil_out Hsm].
     eapply T_Subs; [exact Hty' | | apply Hctx'; exact Hctx
-                   | exact (proj1 (ok_subst Hsc Hpc) _ _ HokT _ _ Hw)].
+                   | exact (ok_t_subst Hsc Hpc _ _ HokT _ _ Hw)].
     eapply ST_Tran; [exact Hst'|].
-    pose proof (proj2 (proj2 (proj2 (sub_subst Hsc))) _ _ _ Hs _ _ Hm') as H.
+    pose proof (st_subst Hsc _ _ _ Hs _ _ Hm') as H.
     cbn [bsubst bmap option_map] in H.
     replace (ren (shift (size Ds')) (subst σ T)) with (subst τ (ren (shift (size Ds)) T)); [exact H|].
     rewrite subst_ren, ren_subst; apply subst_ext; intros x; apply Hτ.
-  - (* T_Invk *)
+  - (* T_Invk: the receiver and arguments have no output, so their types
+       are substituted exactly; [invk_subst] does the rest. *)
     destruct (IHe G' σ HΓ Hsm Hok HG') as [T0' [Ds0' [τ0 [Hty0 [_ [_ [_ [_ Hnil]]]]]]]].
     destruct (Hnil eq_refl) as [-> ->]; rewrite subst_TEx in Hty0.
     apply (invk_subst σ D Tas G Γ G' e C Ts m Dm Us U Ps es Tms); auto.
