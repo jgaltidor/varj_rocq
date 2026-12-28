@@ -48,6 +48,11 @@ jobs:
       - name: Run verify.sh
         run: docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:${{ matrix.rocq }} ./verify.sh
 
+      # The /walkthrough skill moves the editor's cursor with this script.
+      - name: Test goto.sh
+        if: matrix.rocq == '9.2'
+        run: scripts/test-goto.sh
+
       # The /walkthrough skill reads proof states from this script; make sure
       # it still prints them.
       - name: Print the proof states of value_new_cons

@@ -2,7 +2,7 @@
 name: walkthrough
 description: Guide a learner step by step through a proof in this repository (value_new_cons, inv_field, vsub_trans, all_or_step, progress_holds, ...), showing the real Rocq proof state after each tactic and explaining what the tactic did and why. Use when the user asks to be walked or guided through a proof, to have a proof, tactic or proof state explained, or to learn Rocq or VarJ with this repository.
 argument-hint: "[lemma or file, e.g. inv_field; optionally: from FILE:LINE]"
-allowed-tools: Bash(scripts/proof-states.sh:*), Bash(./scripts/proof-states.sh:*), Bash(code -g:*), Bash(command -v code), Bash(printenv CLAUDE_CODE_ENTRYPOINT), Bash(.claude/skills/walkthrough/proof-mode.sh:*), Read, Grep, Glob
+allowed-tools: Bash(scripts/proof-states.sh:*), Bash(./scripts/proof-states.sh:*), Bash(.claude/skills/walkthrough/goto.sh:*), Bash(printenv CLAUDE_CODE_ENTRYPOINT), Bash(.claude/skills/walkthrough/proof-mode.sh:*), Read, Grep, Glob
 ---
 
 # Walk a learner through a VarJ proof
@@ -140,12 +140,13 @@ file.
    explains this with `value_new_cons`; point to it.
 4. Set up the editor so they can see each state themselves (section 3 of
    this skill says how to use it at each step). Find out whether you can
-   move their editor: `command -v code` succeeds when you run in VS Code, in
-   its terminal or in the Claude Code panel (in the devcontainer, `code` is
-   VS Code's remote CLI, and `code -g FILE:LINE:COLUMN` opens FILE in their
-   window with the cursor there). Then open the file for them
-   (`code -g FILE:LINE` at the statement), or, without `code`, tell them
-   which file to open. Explain, briefly, as one short orientation:
+   move their editor: `.claude/skills/walkthrough/goto.sh check` prints `yes`,
+   or `no:` and the reason. Don't test for `code` yourself: it can be missing
+   from your `PATH` although it works, and it can exit with 0 without moving
+   anything; the script handles both. If it says yes, open the file for them
+   with `.claude/skills/walkthrough/goto.sh FILE:LINE` at the statement. If
+   it says no, tell them which file to open and, once, that you can't move
+   their cursor, why, and that they'll click at each step themselves. Explain, briefly, as one short orientation:
    * **The goals panel.** VsRocq shows the proof state in a tab named
      **Rocq Goals** beside the editor: hypotheses above the line, the goal
      below it, the other goals listed after it, and messages (errors, output
@@ -162,7 +163,7 @@ file.
      gives it a pane of its own. Then click the three dots (**...**) at
      the top right of the **Rocq Goals** pane and choose **Lock Group**
      from the menu: otherwise, once they've clicked in the goals
-     pane, your next `code -g` opens a second copy of the `.v` file there
+     pane, your next cursor move opens a second copy of the `.v` file there
      (Claude Code locks its own pane, so VS Code uses the unlocked one they
      were in last). If a second copy does appear,
      they can close it, then lock the pane. Both last until the pane closes
@@ -181,7 +182,8 @@ file.
      - `continuous`: they're already in it. Don't recommend or offer it, and
        don't ask them to press →; say in a sentence that VsRocq is in
        Continuous mode, so the panel follows the cursor (if it doesn't
-       open, they can click just after the step).
+       open, they can click just after the step). If you can't move their
+       cursor, they must still click at each step (section 3).
      - `manual`: they're in Manual mode; recommend Continuous, as below.
      - `unknown`: neither sets it, or they can't be read. Their own User
        settings, on their computer, may set it, where you can't see it. Ask
@@ -226,8 +228,8 @@ file.
      Either way, FILE is relative to the repository's root. Tell them once
      that clicking a location (Ctrl+click, or Cmd+click on a Mac, in the
      terminal) opens the file there, which is how they get back to a step,
-     or follow along if you can't move their cursor. Tell them too that
-     you'll move their cursor as you go, and stop if they ask.
+     or follow along if you can't move their cursor. If you can, tell them too
+     that you'll move it as you go, and stop if they ask.
 
    * **Asking and getting around.** Say once, in one short table or list,
      that they can say these at any step (plain words; anything close
@@ -271,11 +273,14 @@ For each step, usually one tactic line (group trivial ones, such as a run of
   header's state is the "before"), or just what changed if the state is long;
 * tell them how to see that state in the editor. If you can, move their
   cursor to just after the step's last period, with
-  `code -g FILE:LINE:COLUMN`, where LINE is the header's line (the last line
-  of the command) and COLUMN is just past the period that ends the command,
-  usually the line's length plus one (before any comment that follows it),
-  so **Interpret to point** checks exactly through this step (it checks up
-  to the last command before the cursor). Then say what to press, on a
+  `.claude/skills/walkthrough/goto.sh FILE:LINE`, where LINE is the header's
+  line (the last line of the command). It works out the column, so
+  **Interpret to point** checks exactly through this step (it checks up
+  to the last command before the cursor). Do this at every step, before you
+  write the message, and never say you moved the cursor unless the script
+  succeeded. If it fails, or they say the cursor didn't move, run
+  `goto.sh check`, tell them what it says, and have them click instead.
+  Then say what to press, on a
   line of its own and in bold, so it doesn't get lost in the explanation,
   near the top of the step (right after the tactic line, before the states),
   so they can press it and watch the panel while they read:
@@ -283,9 +288,11 @@ For each step, usually one tactic line (group trivial ones, such as a run of
   Alt+→)", with the key for their computer. In Continuous mode, skip this:
   the panel follows the cursor, so the jump alone shows the state (if they
   moved the cursor themselves, it shows the state there). If they're following along
-  one step at a time, ↓ **Step Forward** does the same. Without `code`, give
-  the line number and say "click just after the period on line N" (Ctrl+G
-  goes to a line). Point at what to look at in the panel: the new
+  one step at a time, ↓ **Step Forward** does the same. If you can't move
+  their cursor, ask them, at every step and in both modes, to click: in a
+  bold line of its own, "**Click just after the period on line N**" (Ctrl+G
+  goes to a line), with → after it in Manual mode. Don't tell them then that
+  "next" is all they need to say. Point at what to look at in the panel: the new
   hypothesis, the changed goal, the goal count. Don't move their cursor
   while they may be typing or after they've asked you not to;
 * say what the tactic does in general, in a sentence, then what it did here:
@@ -442,7 +449,8 @@ isn't saved, but the file determines it, so nothing needs restoring:
    earlier conversation. Skip what the learner says they already know, and
    ask briefly what they know if a new conversation doesn't say.
 3. Set up the editor as in section 2 step 4, but briefly: run
-   `printenv CLAUDE_CODE_ENTRYPOINT`, `command -v code` and
+   `printenv CLAUDE_CODE_ENTRYPOINT`,
+   `.claude/skills/walkthrough/goto.sh check` and
    `.claude/skills/walkthrough/proof-mode.sh status` again (a restart can
    change them), move their cursor to just before the step to resume,
    that is, just after the previous step, ask them to press → in a bold line

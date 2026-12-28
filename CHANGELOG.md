@@ -2,6 +2,16 @@
 
 Notable changes in each [release](https://github.com/jgaltidor/varj_rocq/releases). A new major version means that the calculus or what the theorems say changed; a minor version, that names or proofs in `theories/` changed, or that there is new material; a patch version, only small fixes.
 
+## [1.1.1] - 2026-12-28
+
+Fixes to the `/walkthrough` skill. The calculus, the theorems and the proofs are the same as in 1.1.0.
+
+### Fixed
+
+- `/walkthrough` could conclude that it couldn't move the editor's cursor, and leave it where it was at each step, because VS Code's `code` command was missing from Claude Code's `PATH`. It now finds the command itself, checks that it can reach the VS Code window, and says so when it can't.
+- `scripts/proof-states.sh` skipped lines that end with a closing brace, such as `exact (H (S i) x Hx). }` in `all_or_step`.
+- Three comments in `inv_field` had lost a `/\` and a line break.
+
 ## [1.1.0] - 2026-12-28
 
 VarJ's rules and the soundness theorems are the same as in 1.0.0. This release makes the development easier to read and to learn from.
@@ -30,5 +40,6 @@ VarJ's rules and the soundness theorems are the same as in 1.0.0. This release m
 
 The first release: progress and subject reduction for VarJ, proved in Rocq 9.2 for every well-formed class table. The class table `CT` is the only axiom.
 
+[1.1.1]: https://github.com/jgaltidor/varj_rocq/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/jgaltidor/varj_rocq/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jgaltidor/varj_rocq/releases/tag/v1.0.0

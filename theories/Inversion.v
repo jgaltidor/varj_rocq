@@ -131,14 +131,16 @@ Proof.
          H : typing G Γ e0 (TEx D C Ts) []
          H0 : ftype f0 (C, Ts) T
        ending with T-Field, with Heqe0 : EField e0 f0 = EField e f.
-       Goal: exists D0 C0 Ts0 T0, typing G Γ e (TEx D0 C0 Ts0) [] /               ftype f (C0, Ts0) T0 /\ subsumes G [D0] T0 [D] T *)
+       Goal: exists D0 C0 Ts0 T0, typing G Γ e (TEx D0 C0 Ts0) [] /\
+               ftype f (C0, Ts0) T0 /\ subsumes G [D0] T0 [D] T *)
     injection Heqe0 as -> ->.
     (* EField is injective: from Heqe0, e0 = e and f0 = f, and [as -> ->]
        rewrites them everywhere.  Now H : typing G Γ e (TEx D C Ts) [] and
        H0 : ftype f (C, Ts) T. *)
     exists D, C, Ts, T.
     (* T-Field's own premises are the witnesses, with T0 := T.
-       Goal: typing G Γ e (TEx D C Ts) [] /\ ftype f (C, Ts) T /             subsumes G [D] T [D] T *)
+       Goal: typing G Γ e (TEx D C Ts) [] /\ ftype f (C, Ts) T /\
+             subsumes G [D] T [D] T *)
     split; [exact H|].
     split; [exact H0|].
     (* [split] splits the conjunction A /\ B into goals A and B;
@@ -152,7 +154,8 @@ Proof.
          H1 : ok_ctx G Ds
          H2 : ok_t G T
        where Heqe0 : e0 = EField e f, and the induction hypothesis
-         IHtyping : e0 = EField e f -> exists D C Ts T0, ... /                      subsumes G [D] T0 Ds U
+         IHtyping : e0 = EField e f -> exists D C Ts T0, ... /\
+                      subsumes G [D] T0 Ds U
        covers the derivation H above it.
        Goal: exists D0 C0 Ts0 T1, ... /\ subsumes G [D0] T1 [] T *)
     destruct (IHtyping Heqe0) as [D [C [Ts [T0 [J1 [J2 J3]]]]]].

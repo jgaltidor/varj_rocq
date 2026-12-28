@@ -15,9 +15,10 @@
 #
 # How it works: it copies FILE to a temporary directory and, on every line
 # inside a proof (from `Proof.` up to `Qed.`, `Defined.`, `Admitted.` or
-# `Abort.`) whose text ends with a period, or with a period and then a
-# one-line comment, appends ` Redirect "<line>" Show.` to the same line, so Rocq writes the state after that line to its own file
-# and error messages keep the original line numbers. A line ending inside a
+# `Abort.`) whose text ends with a period, optionally followed by closing
+# braces (`auto. }`) and a one-line comment, appends
+# ` Redirect "L<line>" Show.` to the same line, so Rocq writes the state after
+# that line to its own file and error messages keep the original line numbers. A line ending inside a
 # comment gets the command inside the comment too, where it does nothing, so
 # that line prints no state. If the proof is broken, the states up to the
 # error are printed, then Rocq's error. On a line that also ends the proof
@@ -79,7 +80,7 @@ base="$(basename "$file")"
         # before its last command.
         sub(/(Qed|Defined|Admitted|Abort)\.[[:space:]]*$/, "Redirect \"L" NR "\" Show. &", line)
         print NR > "lines.txt"
-      } else if (line ~ /\.[[:space:]]*(\(\*([^*]|\*[^)])*\*\))?[[:space:]]*$/) {
+      } else if (line ~ /\.([[:space:]]*\})*[[:space:]]*(\(\*([^*]|\*[^)])*\*\))?[[:space:]]*$/) {
         line = line " Redirect \"L" NR "\" Show."
         print NR > "lines.txt"
       }
