@@ -159,11 +159,12 @@ file.
      move tabs, and VsRocq has no setting for this, so tell them, at the
      first step: if it covers this conversation, right-click the **Rocq
      Goals** tab and choose **Split & Move**, then **Move Right**, which
-     gives it a pane of its own. Then, with that tab selected, run **View:
-     Lock Editor Group** from the Command Palette: otherwise, once they've
-     clicked in the goals pane, your next `code -g` opens a second copy of
-     the `.v` file there (Claude Code locks its own pane, so VS Code uses
-     the unlocked one they were in last). If a second copy does appear,
+     gives it a pane of its own. Then click the three dots (**...**) at
+     the top right of the **Rocq Goals** pane and choose **Lock Group**
+     from the menu: otherwise, once they've clicked in the goals
+     pane, your next `code -g` opens a second copy of the `.v` file there
+     (Claude Code locks its own pane, so VS Code uses the unlocked one they
+     were in last). If a second copy does appear,
      they can close it, then lock the pane. Both last until the pane closes
      or the window reloads. To keep the tab from covering this
      conversation for good, keep Claude in the side bar (**Claude Code:
