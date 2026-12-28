@@ -171,6 +171,13 @@ disabled, since the panel needs no button. VsRocq's README has
   and press → (or ↓) first. (**Rocq: Display Proof View** in the Command
   Palette does nothing before the first step.) If VsRocq says it can't
   start, run **Rocq: Troubleshooting: Show Log Output**.
+* **The goals panel covers another tab**, such as Claude Code's: VsRocq opens
+  it one pane to the right of the `.v` file, together with whatever is there,
+  and has no setting for this. Right-click the **Rocq Goals** tab and choose
+  **Split & Move**, then **Move Right**, to give it a pane of its own; it
+  stays there until you close it or reload the window. To avoid it for good,
+  keep Claude Code in the side bar (**Claude Code: Open in Side Bar** in the
+  Command Palette) or in the pane to the left of the `.v` file.
 * **"Not in proof mode"** although the cursor is inside a proof, for example
   just after switching to Continuous mode: run **Developer: Reload Window**
   from the Command Palette, then click just after a tactic and give Rocq a

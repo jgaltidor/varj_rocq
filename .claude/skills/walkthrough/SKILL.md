@@ -153,6 +153,16 @@ file.
      time they press →), not before, and you can't open it for them; **Rocq:
      Display Proof View** in the Command Palette does nothing before the
      first step either.
+     In the Claude Code panel (`CLAUDE_CODE_ENTRYPOINT` is `claude-vscode`),
+     the tab can open in the same pane as this conversation and hide it,
+     since VsRocq opens it one pane to the right of the `.v` file. You can't
+     move tabs, and VsRocq has no setting for this, so tell them, at the
+     first step: if it covers this conversation, right-click the **Rocq
+     Goals** tab and choose **Split & Move**, then **Move Right**, which
+     gives it a pane of its own. It stays there until it's closed or the
+     window reloads. To avoid it for good, keep Claude in the side bar
+     (**Claude Code: Open in Side Bar**) or in the pane to the left of the
+     `.v` file.
    * **The buttons** at the top right of the editor, while a `.v` file is
      open: ↓ **Step Forward** (check the next command), ↑ **Step Backward**,
      → **Interpret to point** (check up to the cursor). Keys: Alt+↓/↑/→ on
