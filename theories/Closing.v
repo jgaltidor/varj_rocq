@@ -104,9 +104,6 @@ Proof.
     destruct (Nat.ltb_spec x (length Wsi)); [lia|]; f_equal; lia.
 Qed.
 
-Lemma subst_close_rcv t : subst ρ (ren (place_rcv D Tas) t) = subst (pack Ws 0) t.
-Proof. rewrite subst_ren; apply subst_ext; intros; apply close_rcv. Qed.
-
 Lemma subst_close_arg i T Wsi t : nth_error Tas i = Some T -> nth_error Wss i = Some Wsi ->
   subst ρ (ren (place_arg D Tas i) t) = subst (pack Wsi 0) t.
 Proof. intros Hi HW; rewrite subst_ren; apply subst_ext; intros; eapply close_arg; eauto. Qed.

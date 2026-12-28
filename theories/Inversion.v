@@ -268,11 +268,6 @@ Proof.
       [lia|]; f_equal; lia.
 Qed.
 
-Lemma pack_pack' Ws1 k1 Ws2 n t : n = length Ws1 ->
-  subst (pack Ws1 k1) (subst (pack Ws2 n) t) =
-  subst (pack (map (subst (pack Ws1 k1)) Ws2) k1) t.
-Proof. intros ->; apply pack_pack. Qed.
-
 Lemma map_pack_pack Ws1 k1 Ws2 n Ts : n = length Ws1 ->
   map (fun t => subst (pack Ws1 k1) (subst (pack Ws2 n) t)) Ts =
   map (subst (pack (map (subst (pack Ws1 k1)) Ws2) k1)) Ts.

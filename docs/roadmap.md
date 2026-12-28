@@ -4,7 +4,7 @@ The goal was a mechanized proof of VarJ's progress and subject reduction theorem
 
 ## Done
 
-- **Progress and subject reduction** (`Soundness.v`: `progress_holds`, `subject_reduction_holds`). Both assume only the class table `CT`.
+- **Progress and subject reduction** (`Soundness.v`: `progress_holds`, `subject_reduction_holds`), and type soundness over any number of steps, which follows from them (`type_soundness`). They assume only the class table `CT`.
 - `CT_ok` holds for a class table with a covariant class, a field and a method (`examples/box/`, checked by `make example`), so the theorems aren't vacuous.
 - `theories/` is the build: `make`, `make check` and CI cover it, and the first encoding's `VarJ_*.v` files are deleted. The tutorial material (`docs/stepping-through-proofs.md`, `/walkthrough`, `QUICKSTART.md`) uses `value_new_cons` in `Syntax.v`, `inv_field` in `Inversion.v`, `vsub_trans` in `MatchFacts.v` and `all_or_step` in `Soundness.v`.
 - All definitions (`Syntax.v` to `Reduction.v`), with the theorem statements in `Soundness.v`.

@@ -56,12 +56,15 @@ file.
 ## 2. Start
 
 1. If the argument (or the learner's message) asks to resume, for example
-   `sd_ftype from theories/LookupFacts.v:437`, follow "Resuming" (section 4)
+   `sd_ftype from theories/LookupFacts.v:434`, follow "Resuming" (section 4)
    instead of the rest of this section. If the argument names a lemma or
    file, use it. If it names a result in words, map it to the lemma:
-   - "soundness", "type safety": both theorems, `progress_holds` and
-     `subject_reduction_holds` in `theories/Soundness.v` (`progress` and
-     `subject_reduction` there state them); offer to start with either;
+   - "soundness", "type soundness", "type safety": `type_soundness` in
+     `theories/Soundness.v` (a well-typed expression never gets stuck),
+     with `steps_typing` just above it. Both are short, and show how
+     progress and subject reduction fit together; then offer
+     `progress_holds` or `subject_reduction_holds` (`progress` and
+     `subject_reduction` there state them);
    - "progress": `progress_holds`, with `progress_gen` and
      `invk_progress` (`theories/InvkFacts.v`) doing the work;
    - "preservation", "subject reduction", "type preservation":
@@ -111,8 +114,9 @@ file.
      the SD-Var case, where variance is used, to `ftype_vargs`. At that
      step, say so and go on into `ftype_vargs` (states and all) unless the
      learner wants to stop; don't finish the walkthrough before offering it;
-   - the top: `subject_reduction_holds` and `progress_holds` in
-     `theories/Soundness.v`, which are short because the case lemmas
+   - the top: `type_soundness` in `theories/Soundness.v`, which follows
+     in a few lines from `subject_reduction_holds` and `progress_holds`
+     there, which are also short because the case lemmas
      (`sr_gen`, `progress_gen`, and `invk_sr`, `invk_progress` in
      `theories/InvkFacts.v`) do the work. These are long; offer to walk
      through the structure and one case rather than every line.
@@ -315,7 +319,7 @@ For each step, usually one tactic line (group trivial ones, such as a run of
   would close a goal before you show it;
 * end the message with a resume line, on a line of its own, naming the
   **next** step's location: `` Resume later: `/walkthrough LEMMA from FILE:LINE` ``
-  (for example `` `/walkthrough sd_ftype from theories/LookupFacts.v:437` ``).
+  (for example `` `/walkthrough sd_ftype from theories/LookupFacts.v:434` ``).
   If VS Code restarts, that line is the last thing in the transcript, ready
   to paste into a new conversation. Write it as code, not as a link. When
   the proof is done, leave it out.
@@ -443,7 +447,7 @@ of `value_new_cons`, on a copy), or proving a small lemma of their own
 
 The learner may come back after a restart of VS Code or the devcontainer,
 in this conversation ("I'm back") or in a new one with a resume line such
-as `/walkthrough sd_ftype from theories/LookupFacts.v:437`. Rocq's state
+as `/walkthrough sd_ftype from theories/LookupFacts.v:434`. Rocq's state
 isn't saved, but the file determines it, so nothing needs restoring:
 
 1. Run `scripts/proof-states.sh` for the lemma again (the file may have

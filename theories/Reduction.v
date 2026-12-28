@@ -38,3 +38,8 @@ Inductive step : exp -> exp -> Prop :=
     step e e' -> step (EInvk e m Ps es) (EInvk e' m Ps es)
 | RC_Inv_Arg e m Ps es1 ei ei' es2 :
     step ei ei' -> step (EInvk e m Ps (es1 ++ ei :: es2)) (EInvk e m Ps (es1 ++ ei' :: es2)).
+
+(** Zero or more steps: the reflexive, transitive closure of [step]. *)
+Inductive steps : exp -> exp -> Prop :=
+| Steps_Refl e : steps e e
+| Steps_Step e e' e'' : step e e' -> steps e' e'' -> steps e e''.

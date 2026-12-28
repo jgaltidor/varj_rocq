@@ -2,6 +2,23 @@
 
 Notable changes in each [release](https://github.com/jgaltidor/varj_rocq/releases). A new major version means that the calculus or what the theorems say changed; a minor version, that names or proofs in `theories/` changed, or that there is new material; a patch version, only small fixes.
 
+## Unreleased
+
+VarJ's rules, progress and subject reduction are the same as in 1.1.1.
+
+### Added
+
+- `type_soundness`: a well-typed closed expression never gets stuck, however many steps it takes. It follows from progress and subject reduction, with `steps`, the reflexive, transitive closure of `step`. `/walkthrough soundness` starts with it.
+- `examples/box/BoxRun.v` types and runs `new Box<Object>(new Object()).get()`, and shows that `Box<Box<Object>>` is a subtype of `Box<Object>` by covariance. `make example` checks it.
+
+### Fixed
+
+- `_CoqProject` and the README listed `TypingSubst.v` after `LookupFacts.v` and `MatchFacts.v`, which import it, although they're described as being in dependency order.
+
+### Removed
+
+- Three unused lemmas: `subst_close_rcv`, `pack_pack'` and `vle_refl`. With the two added, there are 418 lemmas.
+
 ## [1.1.1] - 2026-12-28
 
 Fixes to the `/walkthrough` skill. The calculus, the theorems and the proofs are the same as in 1.1.0.

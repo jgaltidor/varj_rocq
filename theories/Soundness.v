@@ -376,3 +376,34 @@ Proof.
   intros Hct e T Ds Hty.
   exact (progress_gen Hct _ _ _ _ _ Hty eq_refl eq_refl).
 Qed.
+
+(** ** Type soundness *)
+
+(** Subject reduction, for any number of steps: by induction on them. *)
+Lemma steps_typing : CT_ok -> forall e e' T,
+  typing [] [] e T [] -> steps e e' -> typing [] [] e' T [].
+Proof.
+  intros Hct e e' T Hty Hs.
+  induction Hs as [e | e e1 e' H Hs IH].
+  - (* No steps: the expression is still e. *)
+    exact Hty.
+  - (* e steps to e1, and e1 to e' in the remaining steps.  Subject
+       reduction types e1, and the induction hypothesis then types e'. *)
+    apply IH.
+    exact (subject_reduction_holds Hct _ _ _ Hty H).
+Qed.
+
+(** Type soundness: a well-typed closed expression never gets stuck.
+    Whatever it has reduced to after any number of steps is a value or can
+    take another step.  Subject reduction keeps the expression well typed,
+    and progress applies to any well-typed closed expression.  (The papers
+    state the two theorems and leave this consequence to the reader.)  It
+    doesn't say that reduction ends: a method may call itself forever. *)
+Theorem type_soundness : CT_ok -> forall e e' T,
+  typing [] [] e T [] -> steps e e' -> value e' \/ exists e'', step e' e''.
+Proof.
+  intros Hct e e' T Hty Hs.
+  pose proof (steps_typing Hct _ _ _ Hty Hs) as Hty'.
+  (* Hty' : typing [] [] e' T [], which is what progress needs. *)
+  exact (progress_holds Hct _ _ _ Hty').
+Qed.

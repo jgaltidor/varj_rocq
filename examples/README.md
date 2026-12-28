@@ -13,4 +13,6 @@ class Box<+X extends Object> extends Object {
 }
 ```
 
-`BoxOk.v` only compiles in that copy, so an editor that opens it in place reports errors. To add an example, make a folder with a `table.v.in` that defines `CT` (and anything it uses) and `.v` files whose `Print Assumptions` should all be closed, and run `scripts/check_example.sh FOLDER`.
+[`box/BoxRun.v`](box/BoxRun.v) then uses the class in a program. `new Box<Object>(new Object()).get()` has type `Object` (`call_typing`) and reduces to `new Object()` in two steps (`call_runs`), first replacing the call by `get`'s body and then reading the field. `box_covariant` proves that `Box<Box<Object>>` is a subtype of `Box<Object>`, which holds because `Box`'s parameter is covariant.
+
+These files only compile in that copy, so an editor that opens them in place reports errors. To add an example, make a folder with a `table.v.in` that defines `CT` (and anything it uses) and `.v` files whose `Print Assumptions` should all be closed, and run `scripts/check_example.sh FOLDER`.

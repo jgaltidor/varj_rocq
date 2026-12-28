@@ -39,6 +39,7 @@ The development defines the full language (syntax, variance, subtyping, well-for
 
 - **Progress** (`progress_holds` in `theories/Soundness.v`): a well-typed closed expression is a value or takes a step.
 - **Subject reduction** (`subject_reduction_holds`): reduction preserves a closed expression's type.
+- **Type soundness** (`type_soundness`), which follows from the two: a well-typed closed expression never gets stuck, however many steps it takes.
 
 The theorems cover all of VarJ: definition-site variance, Java wildcards and wildcard capture.
 
@@ -57,8 +58,8 @@ From the repository's folder, run
 It builds every file from scratch in a temporary copy, checks that no lemma relies on an assumption other than `CT` (`make check`; [why `CT`](#what-the-theorems-assume)), checks the theorems for the example class table (`make example`), and re-checks the compiled proofs with `rocqchk`, Rocq's standalone proof checker, which must report `CT` as the only axiom. It needs either Rocq 9.2, as in the [devcontainer](QUICKSTART.md#1-get-rocq) or a native install (see the [quick start guide](QUICKSTART.md)), or just Docker, in which case it runs in the official `rocq/rocq-prover:9.2` image. Natively it takes under a minute; with Docker on Apple Silicon, where the image runs under emulation, it can take several. It ends with:
 
 ```
-Checked 419 lemmas; assumptions used: CT
-Example examples/box: CT_ok holds, and 2 soundness results use no assumptions
+Checked 418 lemmas; assumptions used: CT
+Example examples/box: CT_ok holds, and 6 results use no assumptions
 rocqchk re-checked 22 files; only axiom: CT
 
 verify: VarJ's soundness proof checks out: progress_holds and
@@ -118,16 +119,16 @@ The files are in `theories/`, in dependency order:
 | `Wellform.v`, `Typing.v`, `Reduction.v` | Well-formedness, typing (expressions, methods, classes) and reduction |
 | `SubtypingFacts.v`, `WellformFacts.v`, `UBound.v`, `WellformSubst.v`, `TypingFacts.v` | Renaming and substitution preserve subtyping, well-formedness and typing; ub refines subtyping |
 | `ClassTableFacts.v` | What a well-formed class table gives the lemmas |
-| `LookupFacts.v`, `MatchFacts.v` | Lookup under subtyping (subtype lifting) and the uniqueness of match |
 | `TypingSubst.v` | Substitution preserves typing |
+| `LookupFacts.v`, `MatchFacts.v` | Lookup under subtyping (subtype lifting) and the uniqueness of match |
 | `Inversion.v`, `Closing.v`, `MethodBody.v`, `InvkFacts.v` | Inversion, closing a method call's output context, method bodies, and calls on values |
-| `Soundness.v` | Progress and subject reduction |
+| `Soundness.v` | Progress, subject reduction and type soundness |
 
 `examples/` holds the example class table that `make example` checks, and `trial/debruijn/` the trial that chose the encoding.
 
 ## What the theorems assume
 
-The class table is a parameter, as in Featherweight Java: the theorems hold for every well-formed class table. A class table is well formed when every class in it type checks (its fields, methods and variance annotations) and, as in FJ, `Object` isn't redeclared, the class hierarchy has no cycles, and no class declares a field twice, redeclares an inherited field or declares two methods with the same name; a Java compiler rejects all of these. They're stated for an arbitrary class table `CT` and require only that it is well formed (`CT_ok`); since the proofs can't look inside `CT`, they apply to any table that satisfies `CT_ok`. In Rocq, the arbitrary table is declared with `Parameter CT`, which makes it the development's one axiom. Nothing is `Admitted`, and `make check` confirms that no lemma depends on anything else. As a sanity check that `CT_ok` isn't too strict for real classes to satisfy (which would make the theorems hold only for an empty table), `make example` plugs in a [small class table](examples/README.md) with a covariant class, a field and a method, proves it well formed, and checks that the theorems then hold with no axioms at all.
+The class table is a parameter, as in Featherweight Java: the theorems hold for every well-formed class table. A class table is well formed when every class in it type checks (its fields, methods and variance annotations) and, as in FJ, `Object` isn't redeclared, the class hierarchy has no cycles, and no class declares a field twice, redeclares an inherited field or declares two methods with the same name; a Java compiler rejects all of these. They're stated for an arbitrary class table `CT` and require only that it is well formed (`CT_ok`); since the proofs can't look inside `CT`, they apply to any table that satisfies `CT_ok`. In Rocq, the arbitrary table is declared with `Parameter CT`, which makes it the development's one axiom. Nothing is `Admitted`, and `make check` confirms that no lemma depends on anything else. As a sanity check that `CT_ok` isn't too strict for real classes to satisfy (which would make the theorems hold only for an empty table), `make example` plugs in a [small class table](examples/README.md) with a covariant class, a field and a method, proves it well formed, and checks that the theorems then hold with no axioms at all. It also types and runs a small program that uses the class.
 
 ## What mechanizing VarJ found
 

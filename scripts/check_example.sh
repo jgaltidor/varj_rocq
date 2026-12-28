@@ -45,4 +45,4 @@ if [ "$closed" -ne "$printed" ]; then
   echo "check_example: expected $printed results closed under the global context, got $closed" >&2
   exit 1
 fi
-echo "Example $ex: CT_ok holds, and $closed soundness results use no assumptions"
+echo "Example $ex: CT_ok holds, and $closed results use no assumptions"

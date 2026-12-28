@@ -15,9 +15,9 @@ theories/WellformSubst.v
 theories/Typing.v
 theories/TypingFacts.v
 theories/ClassTableFacts.v
+theories/TypingSubst.v
 theories/LookupFacts.v
 theories/MatchFacts.v
-theories/TypingSubst.v
 theories/Inversion.v
 theories/Closing.v
 theories/MethodBody.v

@@ -12,9 +12,6 @@ From VarJ Require Import Syntax ClassTable Variance Subtyping SubtypingFacts Loo
 
 (** ** The variance algebra (Lemmas 11–14) *)
 
-Lemma vle_refl v : vle v v = true.
-Proof. destruct v; reflexivity. Qed.
-
 Lemma vle_trans u v w : vle u v = true -> vle v w = true -> vle u w = true.
 Proof. destruct u, v, w; simpl; congruence. Qed.
 

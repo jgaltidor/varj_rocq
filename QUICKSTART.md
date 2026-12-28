@@ -28,7 +28,7 @@ make check    # compile, then verify which assumptions the lemmas rely on
 A successful `make check` ends with a line like:
 
 ```
-Checked 419 lemmas; assumptions used: CT
+Checked 418 lemmas; assumptions used: CT
 ```
 
 `CT`, the class table, is the development's only axiom: every lemma, including the soundness theorems `progress_holds` and `subject_reduction_holds` in `theories/Soundness.v`, is proved for any class table that `CT_ok` says is well formed. Nothing is `Admitted`. `make example` checks that a class table with real classes can be well formed, so the theorems aren't vacuous; see [`examples/`](examples/README.md).
@@ -75,7 +75,7 @@ Print Assumptions inv_field.
 
 **What's clickable.** Locations that Claude writes, such as `theories/Inversion.v:114`, are links: click one in the Claude Code panel, or <kbd>Ctrl</kbd>+click it (<kbd>Cmd</kbd>+click on a Mac) in the terminal, to open the file at that line, for example to go back to an earlier step. Claude moves your cursor without asking; tell it if you'd rather it didn't. If it can't reach your VS Code window, it says so and gives the line to click on instead. Buttons it names, such as →, are at the top right of the editor, not in Claude's output.
 
-**If VS Code restarts mid-walkthrough.** Nothing is lost: Rocq rebuilds a proof state from the file whenever you press → again (or, in Continuous mode, click in the proof). Each step ends with a line such as `` Resume later: `/walkthrough sd_ftype from theories/LookupFacts.v:437` ``; paste it into a new conversation (after `/clear`, which keeps the conversation small), or tell the old one you're back, and Claude moves your cursor to that step. If Rocq then reports a lemma that exists as "not found", its server still has old compiled files loaded: run **Developer: Reload Window** from the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>).
+**If VS Code restarts mid-walkthrough.** Nothing is lost: Rocq rebuilds a proof state from the file whenever you press → again (or, in Continuous mode, click in the proof). Each step ends with a line such as `` Resume later: `/walkthrough sd_ftype from theories/LookupFacts.v:434` ``; paste it into a new conversation (after `/clear`, which keeps the conversation small), or tell the old one you're back, and Claude moves your cursor to that step. If Rocq then reports a lemma that exists as "not found", its server still has old compiled files loaded: run **Developer: Reload Window** from the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>).
 
 Outside the devcontainer, you need Claude Code and either Docker or Rocq; run `claude` in the repository's folder.
 
@@ -89,7 +89,7 @@ The files are in `theories/`. Read them in dependency order (the order of `_CoqP
 2. `ClassTable.v`, `Variance.v`, `Subtyping.v`, `Lookup.v`, `Wellform.v`: the class table and the auxiliary judgments. A context is a list of groups (`ctx = list rng`), innermost first.
 3. `Typing.v`, `Reduction.v`: the type system and operational semantics. `typing G Γ e T Ds` also outputs the groups `Ds` that typing `e` opened (wildcard capture).
 4. `SubtypingFacts.v` to `MethodBody.v`: the metatheory, roughly in the order of TameFJ's soundness appendix ([docs/references.md](docs/references.md) maps each paper lemma to its Rocq name).
-5. `InvkFacts.v`, `Soundness.v`: the method-call cases, and progress and subject reduction.
+5. `InvkFacts.v`, `Soundness.v`: the method-call cases, then progress, subject reduction and type soundness.
 
 [docs/findings.md](docs/findings.md) summarizes what the mechanization found in the paper proofs and how the encoding differs from the papers. [docs/rules.md](docs/rules.md) says how each paper rule is encoded and where the encoding deviates from the paper, the notation table in [docs/references.md](docs/references.md#notation-paper-to-rocq) maps TameFJ's and the dissertation's symbols and rule names to the Rocq ones, and [docs/roadmap.md](docs/roadmap.md) says how the main proofs go.
 
