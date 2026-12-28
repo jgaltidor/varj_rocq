@@ -14,7 +14,8 @@ Either way, [try it on a broken proof](#try-it-on-a-broken-proof) at the end.
 To have Claude Code explain each step as you go, type `/walkthrough` in
 Claude (see [Let Claude walk you through a proof](../QUICKSTART.md#walkthrough)
 in the quick start). In VS Code, Claude moves your cursor to each step it
-explains, so you only have to press **Interpret to point**.
+explains, so you only have to press **Interpret to point**, or nothing at all
+in [Continuous mode](#manual-and-continuous-modes).
 `scripts/proof-states.sh theories/Inversion.v inv_field` prints the same
 states as the goals panel, for a whole proof at once, in a terminal.
 

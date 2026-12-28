@@ -59,6 +59,19 @@ Print Assumptions inv_field.
 
 ![A walkthrough of vsub_trans in the devcontainer: the editor's cursor is after inversion H1. on line 31 of theories/MatchFacts.v, the Claude Code panel explains that step with the proof state before and after it, and the Rocq Goals tab shows the same state](docs/images/walkthrough.png)
 
+**Getting around.** Say any of these at any step, in these words or your own:
+
+| Say | Claude |
+|---|---|
+| "next" | goes to the next step |
+| "back" | returns to the previous step |
+| "next case" | skips to the next case of the proof |
+| "skip to the Inv case", "skip to line 56" | goes to that place, and says briefly what it skipped |
+| "summarize the rest" | explains the remaining steps in a few lines and finishes |
+| "stop" | finishes here, with a line for resuming later |
+
+**When you're done.** There's nothing to save or close. Run `/clear` before the next proof or another task: otherwise the whole walkthrough stays in the conversation and uses tokens with every message, and the next one doesn't need it. Claude ends by suggesting what to try next, as a command to paste after `/clear`. If it switched VsRocq to Continuous mode, that stays on in the container; say "switch back to Manual" to undo it.
+
 **What's clickable.** Locations that Claude writes, such as `theories/Inversion.v:114`, are links: click one in the Claude Code panel, or <kbd>Ctrl</kbd>+click it (<kbd>Cmd</kbd>+click on a Mac) in the terminal, to open the file at that line, for example to go back to an earlier step. Claude moves your cursor without asking; tell it if you'd rather it didn't. Buttons it names, such as →, are at the top right of the editor, not in Claude's output.
 
 **If VS Code restarts mid-walkthrough.** Nothing is lost: Rocq rebuilds a proof state from the file whenever you press → again (or, in Continuous mode, click in the proof). Each step ends with a line such as `` Resume later: `/walkthrough sd_ftype from theories/LookupFacts.v:437` ``; paste it into a new conversation (after `/clear`, which keeps the conversation small), or tell the old one you're back, and Claude moves your cursor to that step. If Rocq then reports a lemma that exists as "not found", its server still has old compiled files loaded: run **Developer: Reload Window** from the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>).

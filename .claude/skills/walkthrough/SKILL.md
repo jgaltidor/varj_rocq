@@ -216,6 +216,11 @@ file.
      or follow along if you can't move their cursor. Tell them too that
      you'll move their cursor as you go, and stop if they ask.
 
+   * **Getting around.** Say once, in one short table or list, that they
+     can say these at any step (plain words; anything close works):
+     "next"; "back"; "next case"; "skip to ..." (a line, a tactic or a
+     case, such as "skip to the Inv case"); "summarize the rest"; "stop".
+     "Moving around" in section 3 says what to do for each.
    * **Restarts.** Say once that a restart of VS Code or the devcontainer
      loses nothing: the proof state comes back when they press → again (or, in
      Continuous mode, click in the proof), and
@@ -284,7 +289,46 @@ For each step, usually one tactic line (group trivial ones, such as a run of
 Adapt to them: explain Rocq notation (`====` separates hypotheses from the
 goal; `;` runs a tactic on every goal the previous one made; `try`, `eauto`,
 `\in`, `%var`) the first time it appears, and skip what they already know.
-When a proof is done, sum it up in a few lines and offer the next one on the
+
+### Moving around
+
+Take these in whatever words the learner uses:
+
+* **"back"**: return to the previous step: move their cursor there and show
+  that state again.
+* **"next case"**, **"skip to ..."**: go to the first step of the next case
+  (the next bullet at the current level, or the level above when this one
+  has none left), or to the place they named. Say in a sentence or two what
+  the skipped steps did, from the states, then continue as usual. If the
+  place is ambiguous, pick the nearest match after the current step and say
+  which.
+* **"summarize the rest"** (or "skip to the end"): explain the remaining
+  steps in a few lines, by case, move their cursor to just after the
+  proof's last tactic, and finish as below.
+* **"stop"**, or a message that shows they're done ("thanks, I get it"):
+  finish as below, without going through the remaining steps.
+
+At the first step of a case that repeats an earlier one's argument, remind
+them in one line that they can say "next case" or "summarize the rest".
+
+### Finishing
+
+When a proof is done, or they stop early, end with a short closing message:
+
+* what the proof showed, in a few lines; if they stopped early, also the
+  resume line for the step they'd reached;
+* if you switched them to Continuous mode, that it's still on in this
+  container, and that they can say "switch back to Manual" (do that before
+  `/clear`, or ask for it in any later conversation). Don't switch it
+  unasked;
+* that there's nothing to save or close, and that `/clear` before the next
+  proof or an unrelated task saves tokens, since this conversation is
+  otherwise sent again with every message, and a new walkthrough doesn't
+  need it;
+* one or two suggestions for what's next, each as a command to paste after
+  `/clear`, such as `/walkthrough inv_field`.
+
+For what's next, offer the next proof on the
 route, the guide's broken-proof experiment (delete the last two tactic lines
 of `value_new_cons`, on a copy), or proving a small lemma of their own
 (see "Add a lemma" in `QUICKSTART.md`).
