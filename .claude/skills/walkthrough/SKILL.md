@@ -175,8 +175,22 @@ file.
      Windows and Linux, Ctrl+Option+↓/↑/→ on a Mac (the keys follow the
      computer VS Code's window runs on, not the container; ask if you don't
      know which). Checked commands are highlighted.
-   * **Manual or Continuous mode.** If you can move their cursor, recommend
-     **Continuous** mode for the walkthrough: the panel follows the cursor,
+   * **Manual or Continuous mode.** Before writing the first step's message,
+     run `.claude/skills/walkthrough/proof-mode.sh status`, which prints the
+     mode set in this repository's or the remote settings:
+     - `continuous`: they're already in it. Don't recommend or offer it, and
+       don't ask them to press →; say in a sentence that VsRocq is in
+       Continuous mode, so the panel follows the cursor (if it doesn't
+       open, they can click just after the step).
+     - `manual`: they're in Manual mode; recommend Continuous, as below.
+     - `unknown`: neither sets it, or they can't be read. Their own User
+       settings, on their computer, may set it, where you can't see it. Ask
+       which mode they're in (→ is greyed out in Continuous mode), give the
+       → instruction for Manual only ("if → is greyed out, just look at the
+       panel"), and recommend Continuous if it's Manual.
+
+     When you recommend it, and only if you can move their cursor, say why
+     **Continuous** mode suits a walkthrough: the panel follows the cursor,
      so saying "next" is all they need to do. VsRocq starts in **Manual**
      mode, where they must also press a button at each step, or the panel
      keeps showing an old state. Offer to switch it for them. It's a
@@ -197,10 +211,9 @@ file.
      tell them how: run **Preferences: Open Settings (UI)** from the
      Command Palette (don't give the shortcut as "Cmd+,": the comma reads
      as punctuation, and Cmd with + zooms in), search for `vsrocq proof
-     mode`, and set **Vsrocq › Proof: Mode**. They may have set the mode
-     themselves, where you can't see it, so assume Manual until they answer,
-     you switch it, or they say the goals changed without pressing
-     anything. From then on, give only that mode's instructions (section
+     mode`, and set **Vsrocq › Proof: Mode**. After `unknown`, assume
+     Manual until they answer, you switch it, or they say the goals changed
+     without pressing anything. Once you know the mode, give only that mode's instructions (section
      3), and don't recommend switching again unless they say that pressing
      a button each time is a nuisance.
    * **Clickable locations.** Run `printenv CLAUDE_CODE_ENTRYPOINT` once. If
@@ -237,8 +250,8 @@ file.
    explain anything: move their cursor to just after it (section 3), ask
    them to press → (in Continuous mode, just to look; → is disabled there)
    in a bold line of its own, as in section 3, quote the state they should
-   see, ask whether they see it and offer Continuous mode, and end your
-   message there: don't explain the step yet.
+   see, ask whether they see it, offer Continuous mode unless they're
+   already in it, and end your message there: don't explain the step yet.
    Explain it in your next reply, once they confirm that the **Rocq Goals**
    tab appeared and shows that state. If it didn't, help them first (focus
    in the `.v` file, then → in Manual mode; the troubleshooting list in the guide) rather
@@ -392,13 +405,14 @@ isn't saved, but the file determines it, so nothing needs restoring:
    earlier conversation. Skip what the learner says they already know, and
    ask briefly what they know if a new conversation doesn't say.
 3. Set up the editor as in section 2 step 4, but briefly: run
-   `printenv CLAUDE_CODE_ENTRYPOINT` and `command -v code` again (a restart
-   can change them), move their cursor to just before the step to resume,
+   `printenv CLAUDE_CODE_ENTRYPOINT`, `command -v code` and
+   `.claude/skills/walkthrough/proof-mode.sh status` again (a restart can
+   change them), move their cursor to just before the step to resume,
    that is, just after the previous step, ask them to press → in a bold line
-   of its own, quote the state they should see, and end the message there.
-   In a new conversation, also ask, in a sentence, which mode they're using
-   (Continuous stays set in the container if you switched it earlier; → is
-   greyed out if so), and offer Continuous if it's Manual.
+   of its own (in Continuous mode, just to look), quote the state they should see, and end the message there.
+   In a new conversation, if the status is `unknown`, also ask, in a
+   sentence, which mode they're using (→ is greyed out in Continuous mode).
+   Offer Continuous only if it's Manual.
 4. Once they confirm, continue with that step as in section 3.
 
 ## Things to keep straight
