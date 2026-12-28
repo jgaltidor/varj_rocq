@@ -272,7 +272,10 @@ For each step, usually one tactic line (group trivial ones, such as a run of
   while they may be typing or after they've asked you not to;
 * say what the tactic does in general, in a sentence, then what it did here:
   which hypotheses it added, removed or rewrote, how many goals it made or
-  closed, and where new names came from;
+  closed, and where new names came from. The first time a tactic comes up in
+  the session, link its name to its entry in the Rocq manual ("Tactic
+  links" below); don't link it again, and don't let the link replace the
+  explanation;
 * say why the step is there: what would go wrong without it (for example why
   `remember (EField e f) as e0` comes before `induction H`), and for a
   proof case, which typing, subtyping or reduction rule it handles;
@@ -289,6 +292,32 @@ For each step, usually one tactic line (group trivial ones, such as a run of
 Adapt to them: explain Rocq notation (`====` separates hypotheses from the
 goal; `;` runs a tactic on every goal the previous one made; `try`, `eauto`,
 `\in`, `%var`) the first time it appears, and skip what they already know.
+
+### Tactic links
+
+The entry for a tactic in the Rocq 9.2 reference manual is at
+`https://rocq-prover.org/doc/V9.2.0/refman/PAGE#rocq:tacn.TACTIC`, with PAGE
+from this table:
+
+| PAGE | Tactics |
+|---|---|
+| `proof-engine/tactics.html` | `apply`, `eapply`, `exact`, `assumption`, `intros`, `revert`, `assert`, `pose`, `pose-proof` (for `pose proof`), `specialize`, `remember`, `set`, `exfalso`, `contradiction` |
+| `proofs/writing-proofs/reasoning-inductives.html` | `destruct`, `induction`, `inversion`, `injection`, `discriminate`, `constructor`, `econstructor`, `split`, `left`, `right`, `exists`, `eexists` |
+| `proofs/writing-proofs/equality.html` | `rewrite`, `subst`, `reflexivity`, `symmetry`, `f_equal`, `replace`, `change`, `unfold`, `fold`, `simpl`, `cbn`, `cbv` |
+| `proofs/automatic-tactics/auto.html` | `auto`, `eauto` |
+| `proofs/automatic-tactics/logic.html` | `congruence` |
+| `addendum/micromega.html` | `lia` |
+| `proof-engine/ltac.html` | `try`, `repeat` |
+
+For example,
+[`apply`](https://rocq-prover.org/doc/V9.2.0/refman/proof-engine/tactics.html#rocq:tacn.apply).
+For anything not in the table, link the
+[tactic index](https://rocq-prover.org/doc/V9.2.0/refman/rocq-tacindex.html)
+instead of guessing an address. In the Claude Code panel, write a Markdown
+link; in a terminal, give the plain address after the tactic's name. On a
+line with several new tactics, link only the one or two that matter to the
+step. The manual is a reference, dense for a beginner: offer it for looking
+up a tactic's general rule and variants, not as something to read first.
 
 ### Moving around
 
@@ -325,6 +354,9 @@ When a proof is done, or they stop early, end with a short closing message:
   proof or an unrelated task saves tokens, since this conversation is
   otherwise sent again with every message, and a new walkthrough doesn't
   need it;
+* one line saying where to look tactics up: the Rocq manual's
+  [tactic index](https://rocq-prover.org/doc/V9.2.0/refman/rocq-tacindex.html)
+  (in a terminal, give the plain address);
 * one or two suggestions for what's next, each as a command to paste after
   `/clear`, such as `/walkthrough inv_field`.
 

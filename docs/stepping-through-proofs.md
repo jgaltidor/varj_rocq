@@ -88,6 +88,13 @@ Other tactics fit the same picture: `intros` turns an assumption in the goal
 `destruct`, `induction` and `inversion` split the goal into one goal per
 case, each with the hypotheses of its case.
 
+To look up any tactic, use the Rocq manual's
+[tactic index](https://rocq-prover.org/doc/V9.2.0/refman/rocq-tacindex.html).
+The manual is a precise but dense reference; to learn the tactics from
+scratch, with exercises, read
+[*Logical Foundations*](https://softwarefoundations.cis.upenn.edu/lf-current/index.html),
+the first volume of the free online series *Software Foundations*.
+
 ## In VS Code, in the devcontainer
 
 The devcontainer installs the [VsRocq](https://github.com/rocq-prover/vsrocq)
