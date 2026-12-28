@@ -10,7 +10,9 @@ Fixes to the `/walkthrough` skill. The calculus, the theorems and the proofs are
 
 - `/walkthrough` could conclude that it couldn't move the editor's cursor, and leave it where it was at each step, because VS Code's `code` command was missing from Claude Code's `PATH`. It now finds the command itself, checks that it can reach the VS Code window, and says so when it can't.
 - `scripts/proof-states.sh` skipped lines that end with a closing brace, such as `exact (H (S i) x Hx). }` in `all_or_step`.
-- Three comments in `inv_field` had lost a `/\` and a line break.
+- `/walkthrough sd_ftype` stopped before the variance argument, which is in `ftype_vargs`; it now goes on into that lemma.
+- `progress_holds` is written on several lines, so stepping through it shows its goal.
+- Three comments in `inv_field` had lost a `/\` and a line break. Its introduction now says why it doesn't need TameFJ's assumption Δ ⊢ Δ' ok.
 
 ## [1.1.0] - 2026-12-28
 

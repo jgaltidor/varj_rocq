@@ -98,12 +98,12 @@ Qed.
     TameFJ states it as: if Δ; Γ ⊢ e.f : T | Δ' and Δ ⊢ Δ' ok, then there
     is a Δn with Δ ⊢ Δ', Δn ok, Δ; Γ ⊢ e : ∃Δ', Δn.N | ∅ and
     Δ, Δ', Δn ⊢ fType(f; N) <: T.  The Rocq version returns T-Field's
-    premises exactly and leaves the uses of T-Subs to [subsumes], which
-    is what the other proofs need.
+    premises exactly and leaves the uses of T-Subs to [subsumes], as other
+    proofs need.  It doesn't assume Δ ⊢ Δ' ok, since it doesn't conclude
+    that Δ', Δn is ok: [subsumes] says so only when T-Subs was used.
 
-    The proof is by induction on the typing derivation.  Only two cases
-    survive: T-Field, where [e.f] is typed directly, and T-Subs, where the
-    induction hypothesis gives the result for the derivation above it. *)
+    By induction on the typing derivation.  Two cases survive: T-Field, and
+    T-Subs, where the induction hypothesis covers the derivation above it. *)
 Lemma inv_field G Γ e f T Ds :
   typing G Γ (EField e f) T Ds ->
   exists D C Ts T0,

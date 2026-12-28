@@ -78,7 +78,8 @@ file.
    - "method body", "method typing": `mbody_typing` in
      `theories/MethodBody.v`;
    - "variance soundness", "subsumption", "safe subtyping": `sd_ftype`
-     in `theories/LookupFacts.v` (fields), then `sd_mtype` (methods);
+     in `theories/LookupFacts.v` (fields), going on into `ftype_vargs`,
+     which holds the variance argument, then `sd_mtype` (methods);
      "subtype lifting": `lift_ok`, or `lift_inst` for its use (both
      there). Before starting, explain the argument of Figure 7.1 of the
      dissertation in two or three sentences, from the "Dissertation,
@@ -104,7 +105,12 @@ file.
      32), induction on a typing derivation, with `subsumes_subs` beside it;
    - variance (optional): `sd_ftype` in `theories/LookupFacts.v`, why
      variant subtyping is safe for fields (dissertation Lemma 18, Figure
-     7.1); its comments follow the case table in `docs/references.md`;
+     7.1); its comments follow the case table in `docs/references.md`.
+     Follow it with `ftype_vargs`, just above it: `sd_ftype`'s own steps
+     cover only SD-Super, which needs no variance, and its last step hands
+     the SD-Var case, where variance is used, to `ftype_vargs`. At that
+     step, say so and go on into `ftype_vargs` (states and all) unless the
+     learner wants to stop; don't finish the walkthrough before offering it;
    - the top: `subject_reduction_holds` and `progress_holds` in
      `theories/Soundness.v`, which are short because the case lemmas
      (`sr_gen`, `progress_gen`, and `invk_sr`, `invk_progress` in

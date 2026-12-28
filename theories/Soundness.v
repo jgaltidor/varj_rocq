@@ -372,4 +372,7 @@ End Progress.
 (** Theorem 4 of the dissertation; in TameFJ, Theorem 1 (Theorem 42 in its
     appendix).  Progress, the case of [progress_gen] with empty contexts. *)
 Theorem progress_holds : progress.
-Proof. intros Hct e T Ds Hty; exact (progress_gen Hct _ _ _ _ _ Hty eq_refl eq_refl). Qed.
+Proof.
+  intros Hct e T Ds Hty.
+  exact (progress_gen Hct _ _ _ _ _ Hty eq_refl eq_refl).
+Qed.
