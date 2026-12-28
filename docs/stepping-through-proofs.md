@@ -143,7 +143,12 @@ General: Rocq checks only as far as you step. In **Continuous** mode, it
 checks the whole file as you type, and the goals panel follows your cursor:
 click anywhere in a proof to see the goal at that point, with no stepping. To
 switch, change the setting **Vsrocq › Proof: Mode** (`vsrocq.proof.mode`: `0`
-is Manual, `1` is Continuous). VsRocq's README has
+is Manual, `1` is Continuous) in VS Code's Settings: run **Preferences: Open
+Settings (UI)** from the Command Palette and search for `vsrocq proof mode`.
+In the devcontainer, `.claude/skills/walkthrough/proof-mode.sh continuous` (or
+`manual`) does it from the terminal, for that container only; it overrides
+your User setting there. In Continuous mode, → (**Interpret to point**) is
+disabled, since the panel needs no button. VsRocq's README has
 [an animation of Continuous mode](https://raw.githubusercontent.com/rocq-prover/vsrocq/v2.6.1/gif/continuous-mode.gif).
 
 ### If it doesn't work
@@ -166,6 +171,10 @@ is Manual, `1` is Continuous). VsRocq's README has
   and press → (or ↓) first. (**Rocq: Display Proof View** in the Command
   Palette does nothing before the first step.) If VsRocq says it can't
   start, run **Rocq: Troubleshooting: Show Log Output**.
+* **"Not in proof mode"** although the cursor is inside a proof, for example
+  just after switching to Continuous mode: run **Developer: Reload Window**
+  from the Command Palette, then click just after a tactic and give Rocq a
+  few seconds to check the file.
 
 ## Outside the devcontainer
 

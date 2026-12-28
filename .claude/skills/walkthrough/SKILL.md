@@ -1,8 +1,8 @@
 ---
 name: walkthrough
 description: Guide a learner step by step through a proof in this repository (value_new_cons, inv_field, vsub_trans, all_or_step, progress_holds, ...), showing the real Rocq proof state after each tactic and explaining what the tactic did and why. Use when the user asks to be walked or guided through a proof, to have a proof, tactic or proof state explained, or to learn Rocq or VarJ with this repository.
-argument-hint: "[lemma or file, e.g. inv_field]"
-allowed-tools: Bash(scripts/proof-states.sh:*), Bash(./scripts/proof-states.sh:*), Bash(code -g:*), Bash(command -v code), Bash(printenv CLAUDE_CODE_ENTRYPOINT), Read, Grep, Glob
+argument-hint: "[lemma or file, e.g. inv_field; optionally: from FILE:LINE]"
+allowed-tools: Bash(scripts/proof-states.sh:*), Bash(./scripts/proof-states.sh:*), Bash(code -g:*), Bash(command -v code), Bash(printenv CLAUDE_CODE_ENTRYPOINT), Bash(.claude/skills/walkthrough/proof-mode.sh:*), Read, Grep, Glob
 ---
 
 # Walk a learner through a VarJ proof
@@ -55,8 +55,10 @@ file.
 
 ## 2. Start
 
-1. If the argument names a lemma or file, use it. If it names a result in
-   words, map it to the lemma:
+1. If the argument (or the learner's message) asks to resume, for example
+   `sd_ftype from theories/LookupFacts.v:437`, follow "Resuming" (section 4)
+   instead of the rest of this section. If the argument names a lemma or
+   file, use it. If it names a result in words, map it to the lemma:
    - "soundness", "type safety": both theorems, `progress_holds` and
      `subject_reduction_holds` in `theories/Soundness.v` (`progress` and
      `subject_reduction` there state them); offer to start with either;
@@ -157,15 +159,34 @@ file.
      Windows and Linux, Ctrl+Option+↓/↑/→ on a Mac (the keys follow the
      computer VS Code's window runs on, not the container; ask if you don't
      know which). Checked commands are highlighted.
-   * VsRocq starts in **Manual** mode: the panel changes only when they press
-     a button. If they'd rather it followed the cursor (and your jumps)
-     without pressing anything, they can set **Vsrocq › Proof: Mode** to
-     Continuous in Settings. Tell them that if they use Continuous mode,
-     they can say so and you'll stop asking them to press →. You can't read
-     the setting reliably (it may be in their own VS Code settings, outside
-     the container), so assume Manual until they say otherwise, or until
-     they say the goals changed without pressing anything; then switch to
-     the Continuous instructions in section 3.
+   * **Manual or Continuous mode.** If you can move their cursor, recommend
+     **Continuous** mode for the walkthrough: the panel follows the cursor,
+     so saying "next" is all they need to do. VsRocq starts in **Manual**
+     mode, where they must also press a button at each step, or the panel
+     keeps showing an old state. Offer to switch it for them. It's a
+     suggestion: Manual works too, and keeps the panel still when they
+     click elsewhere in the file. Ask which they'd like at the end of the
+     message for the first step. Only when they say yes, or ask for a mode,
+     run `.claude/skills/walkthrough/proof-mode.sh continuous` (or
+     `manual`, to switch back). It writes the setting to VS Code's remote
+     settings, in the container and outside the repository. Tell them that
+     it stays set in this container after the walkthrough, that it
+     overrides their own User setting here, and that they can ask you to
+     switch back (or use the Remote tab in Settings). Then move their
+     cursor again and ask whether the panel followed. If it didn't, or says
+     "Not in proof mode", suggest **Developer: Reload Window**, then
+     clicking just after the step. Never ask them to press → in Continuous
+     mode: VsRocq disables it (a greyed-out → means the mode is on). If the script fails (outside a container
+     there are no remote settings), don't edit settings files yourself;
+     tell them how: run **Preferences: Open Settings (UI)** from the
+     Command Palette (don't give the shortcut as "Cmd+,": the comma reads
+     as punctuation, and Cmd with + zooms in), search for `vsrocq proof
+     mode`, and set **Vsrocq › Proof: Mode**. They may have set the mode
+     themselves, where you can't see it, so assume Manual until they answer,
+     you switch it, or they say the goals changed without pressing
+     anything. From then on, give only that mode's instructions (section
+     3), and don't recommend switching again unless they say that pressing
+     a button each time is a nuisance.
    * **Clickable locations.** Run `printenv CLAUDE_CODE_ENTRYPOINT` once. If
      it prints `claude-vscode`, you run in the Claude Code panel, where only
      Markdown links are clickable: write every location as
@@ -179,17 +200,27 @@ file.
      or follow along if you can't move their cursor. Tell them too that
      you'll move their cursor as you go, and stop if they ask.
 
+   * **Restarts.** Say once that a restart of VS Code or the devcontainer
+     loses nothing: the proof state comes back when they press → again (or, in
+     Continuous mode, click in the proof), and
+     each step ends with a resume line they can paste into a new
+     conversation (`/clear` first, or a new one, keeps it small). If, after
+     files were rebuilt, Rocq reports a lemma that exists as "not found",
+     the editor's Rocq server has old compiled files loaded: run
+     **Developer: Reload Window** from the Command Palette.
+
    `docs/stepping-through-proofs.md` has the details and pictures; point to
    it rather than repeating it.
 
    Then, at the first step, make sure they can see the state before you
    explain anything: move their cursor to just after it (section 3), ask
-   them to press → (in Continuous mode, just to look) in a bold line of its
-   own, as in section 3, quote the state they
-   should see, and end your message there: don't explain the step yet.
+   them to press → (in Continuous mode, just to look; → is disabled there)
+   in a bold line of its own, as in section 3, quote the state they should
+   see, ask whether they see it and offer Continuous mode, and end your
+   message there: don't explain the step yet.
    Explain it in your next reply, once they confirm that the **Rocq Goals**
    tab appeared and shows that state. If it didn't, help them first (focus
-   in the `.v` file, then →; the troubleshooting list in the guide) rather
+   in the `.v` file, then → in Manual mode; the troubleshooting list in the guide) rather
    than going on.
 
 ## 3. Each step
@@ -226,7 +257,13 @@ For each step, usually one tactic line (group trivial ones, such as a run of
   proof case, which typing, subtyping or reduction rule it handles;
 * then stop. Let them say "next", ask a question, or ask to go faster or
   slower. Now and then, ask them to predict the next state or which tactic
-  would close a goal before you show it.
+  would close a goal before you show it;
+* end the message with a resume line, on a line of its own, naming the
+  **next** step's location: `` Resume later: `/walkthrough LEMMA from FILE:LINE` ``
+  (for example `` `/walkthrough sd_ftype from theories/LookupFacts.v:437` ``).
+  If VS Code restarts, that line is the last thing in the transcript, ready
+  to paste into a new conversation. Write it as code, not as a link. When
+  the proof is done, leave it out.
 
 Adapt to them: explain Rocq notation (`====` separates hypotheses from the
 goal; `;` runs a tactic on every goal the previous one made; `try`, `eauto`,
@@ -235,6 +272,31 @@ When a proof is done, sum it up in a few lines and offer the next one on the
 route, the guide's broken-proof experiment (delete the last two tactic lines
 of `value_new_cons`, on a copy), or proving a small lemma of their own
 (see "Add a lemma" in `QUICKSTART.md`).
+
+## 4. Resuming
+
+The learner may come back after a restart of VS Code or the devcontainer,
+in this conversation ("I'm back") or in a new one with a resume line such
+as `/walkthrough sd_ftype from theories/LookupFacts.v:437`. Rocq's state
+isn't saved, but the file determines it, so nothing needs restoring:
+
+1. Run `scripts/proof-states.sh` for the lemma again (the file may have
+   changed since; never reuse old states or line numbers). If the location
+   no longer matches a step (a line moved), find the step by its tactic and
+   say so.
+2. Recap the steps before it in two or three lines, from those states (what
+   the goals are and what's been established), not from memory of an
+   earlier conversation. Skip what the learner says they already know, and
+   ask briefly what they know if a new conversation doesn't say.
+3. Set up the editor as in section 2 step 4, but briefly: run
+   `printenv CLAUDE_CODE_ENTRYPOINT` and `command -v code` again (a restart
+   can change them), move their cursor to just before the step to resume,
+   that is, just after the previous step, ask them to press → in a bold line
+   of its own, quote the state they should see, and end the message there.
+   In a new conversation, also ask, in a sentence, which mode they're using
+   (Continuous stays set in the container if you switched it earlier; → is
+   greyed out if so), and offer Continuous if it's Manual.
+4. Once they confirm, continue with that step as in section 3.
 
 ## Things to keep straight
 
