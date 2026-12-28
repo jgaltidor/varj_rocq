@@ -131,6 +131,14 @@ R-Invk calls a method on a value. It gains one premise: the type arguments T̄ i
 
 Without the boxed premise, this is the paper's rule.
 
+### Why the rules changed and not the syntax
+
+Gaps 7 and 8 arise because type arguments are inferred twice, once by typing and again by R-Invk. Another way to avoid them might be an explicit expression for opening an existential type, so that a program names its captured type variables and passes them as type arguments. VarJ deliberately has no such expression, and neither does TameFJ. Both aim to give sound typing rules for a syntax as close to Java's as possible, and in Java wildcard capture is implicit. Existential types already stand in for wildcards; an open expression would take the calculus further from the programs it is meant to describe.
+
+Deviations 9 and 10 therefore change only the rules. The cost is that some calls need explicit type arguments that Java would infer ([Relaxing pinning](relaxing-pinning.md)).
+
+One syntactic change would bring VarJ closer to Java: making a range's upper bound a type T instead of a bound B, since Java has no upper bound of ⊥. We kept the paper's syntax: we don't expect the change to affect soundness, and it would touch most of the development.
+
 ## Lessons learned
 
 **The main lesson is that mechanizing a calculus like VarJ pays off.** TameFJ's soundness appendix is a detailed hand proof, 55 pages long (pp. 25–79 of the full version), and the dissertation's Appendix B adds 33 more (pp. 178–210) for VarJ. Mechanizing them still found eight gaps that the hand proofs missed, two of which are counterexamples to subject reduction for VarJ as published ([above](#where-the-published-proofs-go-wrong)). A proof assistant keeps track of every detail, such as each side condition, each case and each assumption about the class table, which on paper are easy to pass over once they seem obvious. It also lets a reader step through a proof interactively and see what is known and what remains to be shown at each point ([Stepping through the proofs](stepping-through-proofs.md)), which a written proof leaves the reader to reconstruct.
