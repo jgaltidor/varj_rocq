@@ -178,6 +178,11 @@ disabled, since the panel needs no button. VsRocq's README has
   stays there until you close it or reload the window. To avoid it for good,
   keep Claude Code in the side bar (**Claude Code: Open in Side Bar** in the
   Command Palette) or in the pane to the left of the `.v` file.
+* **A second copy of the `.v` file opens in the goals panel's pane** during a
+  `/walkthrough`, after you've clicked in that pane: close the copy, select
+  the **Rocq Goals** tab and run **View: Lock Editor Group** from the Command
+  Palette. Files then open in another pane, until you close this one or
+  reload the window.
 * **"Not in proof mode"** although the cursor is inside a proof, for example
   just after switching to Continuous mode: run **Developer: Reload Window**
   from the Command Palette, then click just after a tactic and give Rocq a
