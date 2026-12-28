@@ -76,6 +76,7 @@ verify: VarJ's soundness proof checks out: progress_holds and
   - [VarJ's rules in Rocq](docs/rules.md): each paper rule next to its Rocq definition, and every deviation.
   - [References for the soundness proof](docs/references.md): the papers, each paper lemma's Rocq counterpart, and the gaps in detail.
   - [Roadmap](docs/roadmap.md): how each part was proved, and practical notes on working on the proofs.
+- [Changelog](CHANGELOG.md): what changed in each release.
 
 ## Building
 

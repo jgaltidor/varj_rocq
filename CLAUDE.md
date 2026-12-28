@@ -74,6 +74,7 @@ The proof follows paper proofs. `docs/references.md` maps them to this repo: Tam
 
 ## History
 
+- `CHANGELOG.md` lists what changed in each release. To release: add a section there, set `version` and `date-released` in `CITATION.cff`, commit, and push an annotated tag `vX.Y.Z`; then publish a GitHub release with that section as its notes. The DOI in the README and `CITATION.cff` is Zenodo's all-versions DOI, so it stays the same.
 - `main` is the only branch. The early history was imported from SVN. An abandoned experiment with length-indexed vectors instead of lists was deleted: a single judgment form over lists of different lengths fits the encoding better.
 - Commit `dd6e750` is the last one with `archive/`, which held design notes and pre-repo snapshots of the first encoding.
 - Commit `594931d` is the last one with that first, locally nameless encoding (`VarJ_*.v`), which stopped before the soundness proof. `theories/` was written from scratch in December 2026 and replaced it.

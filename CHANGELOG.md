@@ -1,0 +1,34 @@
+# Changelog
+
+Notable changes in each [release](https://github.com/jgaltidor/varj_rocq/releases). A new major version means that the calculus or what the theorems say changed; a minor version, that names or proofs in `theories/` changed, or that there is new material; a patch version, only small fixes.
+
+## [1.1.0] - 2026-12-28
+
+VarJ's rules and the soundness theorems are the same as in 1.0.0. This release makes the development easier to read and to learn from.
+
+### Changed
+
+- W-Cls and W-Meth (`class_ok`, `method_ok`) are records with one named field per premise, such as `class_fields_mono` and `meth_override`.
+- Proofs refer to the parts of definitions and lemmas by name instead of by position. The parts of `CT_ok` have names (`CT_method_ok`, `CT_acyclic`, `CT_fields_nodup`), and each mutual lemma has a corollary per part (`sd_subst` ... `st_subst` for `sub_subst`, for example). The number of lemmas goes from 394 to 419.
+- The main renaming and substitution lemmas have comments with their numbers in the papers.
+- Renamed definitions, along with the lemmas named after them:
+
+  | 1.0.0 | 1.1.0 |
+  |---|---|
+  | `out`, `osize`, `argsz`, `glen` | `out_ctx`, `out_size`, `args_size`, `grp_len` |
+  | `oP`, `eP`, `ob`, `eocc` | `bnd_prop`, `entry_prop`, `bnd_occurs`, `entry_occurs` |
+  | `veqb` | `is_inv` (tests only for invariance) |
+
+### Added
+
+- The `/walkthrough` skill, which guides a reader through a proof with Claude Code, can resume after a restart, offers VsRocq's Continuous mode, answers questions about anything in the proof, and links tactics to the Rocq manual.
+- [What mechanizing VarJ found](docs/findings.md) explains why the rules changed and not the syntax.
+- [Stepping through the proofs](docs/stepping-through-proofs.md) covers Continuous mode and arranging the goals pane.
+- The Zenodo DOI, in the README and `CITATION.cff`.
+
+## [1.0.0] - 2026-12-20
+
+The first release: progress and subject reduction for VarJ, proved in Rocq 9.2 for every well-formed class table. The class table `CT` is the only axiom.
+
+[1.1.0]: https://github.com/jgaltidor/varj_rocq/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/jgaltidor/varj_rocq/releases/tag/v1.0.0
