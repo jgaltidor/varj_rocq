@@ -229,11 +229,16 @@ file.
      or follow along if you can't move their cursor. Tell them too that
      you'll move their cursor as you go, and stop if they ask.
 
-   * **Getting around.** Say once, in one short table or list, that they
-     can say these at any step (plain words; anything close works):
-     "next"; "back"; "next case"; "skip to ..." (a line, a tactic or a
+   * **Asking and getting around.** Say once, in one short table or list,
+     that they can say these at any step (plain words; anything close
+     works). Make questions the first row, with examples from this proof: a
+     name, a symbol or tactic, and "why this step?" (for `vsub_trans`:
+     "what is `ST_Tran`?", "what does `eapply` do?", "why this step?").
+     Say that they get a definition, an explanation or a link to the Rocq
+     manual, then carry on from the same step. Then the rest: "next"; "back"; "next case"; "skip to ..." (a line, a tactic or a
      case, such as "skip to the Inv case"); "summarize the rest"; "stop".
-     "Moving around" in section 3 says what to do for each.
+     "Answering questions" and "Moving around" in section 3 say what to do
+     for each.
    * **Restarts.** Say once that a restart of VS Code or the devcontainer
      loses nothing: the proof state comes back when they press → again (or, in
      Continuous mode, click in the proof), and
@@ -305,6 +310,38 @@ For each step, usually one tactic line (group trivial ones, such as a run of
 Adapt to them: explain Rocq notation (`====` separates hypotheses from the
 goal; `;` runs a tactic on every goal the previous one made; `try`, `eauto`,
 `\in`, `%var`) the first time it appears, and skip what they already know.
+
+At the first dense step (such as `eapply ST_Tran` in `vsub_trans`, where
+`?B2` first appears), remind them once that they can ask, naming what looks
+odd there: "If `?B2` looks strange, ask." Don't repeat it at later steps.
+
+### Answering questions
+
+They can ask about anything in the proof: a tactic, a name, a symbol, a
+hypothesis, or why a step is needed.
+
+* **A name from this repository** (a lemma, rule, definition or
+  constructor): find it in `theories/`, quote its real definition or
+  statement, trimmed to what matters, with its location, then explain it in
+  words and say how this step uses it. For one of the papers' notions, give
+  the paper's notation too.
+* **A name from Rocq's standard library**: get its statement from Rocq
+  (`Check` or `Print` in a scratch file outside the repository, compiled
+  with `rocq compile -Q theories VarJ`), not from memory.
+* **A tactic**: say what it does in general and what it did here, and link
+  its manual entry ("Tactic links" below), even if you linked it before.
+* **A symbol or a hypothesis**: say what it means, or which step introduced
+  it.
+
+The first time they ask about a name, add how to look one up themselves in
+VsRocq: click the name in the `.v` file, right-click it, and choose
+**Check** (its type, which for a lemma is its statement) or **Print** (its
+definition). It works for names that Rocq has loaded, not for hypotheses.
+
+End an answer by saying which step they're on and that "next" goes on from
+there, with the same resume line as before. Don't advance the proof or move
+their cursor off the step; if you opened another file to show a definition,
+move it back.
 
 ### Tactic links
 

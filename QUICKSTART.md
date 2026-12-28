@@ -59,10 +59,11 @@ Print Assumptions inv_field.
 
 ![A walkthrough of vsub_trans in the devcontainer: the editor's cursor is after inversion H1. on line 31 of theories/MatchFacts.v, the Claude Code panel explains that step with the proof state before and after it, and the Rocq Goals tab shows the same state](docs/images/walkthrough.png)
 
-**Getting around.** Say any of these at any step, in these words or your own:
+**Asking and getting around.** Say any of these at any step, in these words or your own:
 
 | Say | Claude |
 |---|---|
+| "what is `ST_Tran`?", "what does `eapply` do?", "why this step?" | shows the definition, explains it or links to the Rocq manual, then carries on from the same step |
 | "next" | goes to the next step |
 | "back" | returns to the previous step |
 | "next case" | skips to the next case of the proof |
