@@ -7,10 +7,16 @@
   },
   "runArgs": ["--platform=linux/amd64"],
   "remoteUser": "rocq",
-  // Claude Code's login and settings, kept in a volume so a rebuilt container
-  // doesn't ask you to log in again.
+  // `gh`, for publishing releases. Only maintainers need it: log in with
+  // `gh auth login`.
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  // The logins and settings of Claude Code and gh, kept in volumes so a
+  // rebuilt container doesn't ask you to log in again.
   "mounts": [
-    "source=claude-code-config-${devcontainerId},target=/home/rocq/.claude,type=volume"
+    "source=claude-code-config-${devcontainerId},target=/home/rocq/.claude,type=volume",
+    "source=gh-config-${devcontainerId},target=/home/rocq/.config/gh,type=volume"
   ],
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/rocq/.claude"
