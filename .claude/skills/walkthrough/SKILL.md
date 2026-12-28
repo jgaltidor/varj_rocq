@@ -319,6 +319,14 @@ line with several new tactics, link only the one or two that matter to the
 step. The manual is a reference, dense for a beginner: offer it for looking
 up a tactic's general rule and variants, not as something to read first.
 
+To learn Rocq from the start, the book to read is
+[*Logical Foundations*](https://softwarefoundations.cis.upenn.edu/lf-current/index.html),
+the first volume of *Software Foundations*, which is free and has exercises.
+Mention it once if the learner says they're new to Rocq or struggles with
+the basics, and in the closing message ("Finishing"). Don't link it at each
+tactic: its chapters build on each other, and `lf-current` follows the
+latest edition, so link only its index page.
+
 ### Moving around
 
 Take these in whatever words the learner uses:
@@ -355,8 +363,11 @@ When a proof is done, or they stop early, end with a short closing message:
   otherwise sent again with every message, and a new walkthrough doesn't
   need it;
 * one line saying where to look tactics up: the Rocq manual's
-  [tactic index](https://rocq-prover.org/doc/V9.2.0/refman/rocq-tacindex.html)
-  (in a terminal, give the plain address);
+  [tactic index](https://rocq-prover.org/doc/V9.2.0/refman/rocq-tacindex.html);
+  and, for learning Rocq from the start, with exercises,
+  [*Logical Foundations*](https://softwarefoundations.cis.upenn.edu/lf-current/index.html)
+  (in a terminal, give the plain addresses). Leave out *Logical
+  Foundations* if they already know Rocq;
 * one or two suggestions for what's next, each as a command to paste after
   `/clear`, such as `/walkthrough inv_field`.
 
