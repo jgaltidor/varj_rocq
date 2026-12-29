@@ -43,6 +43,8 @@ If tactic proofs are new to you, start with `value_new_cons` in `theories/Syntax
 
 Without an editor, `scripts/proof-states.sh FILE LEMMA` prints the state after each line of a proof, such as `scripts/proof-states.sh theories/Inversion.v inv_field`. It uses `rocq` if it's installed, and the `rocq/rocq-prover:9.2` Docker image if not. [Stepping through the proofs](docs/stepping-through-proofs.md) has the buttons and keys, how to step outside the devcontainer (CoqIDE, Proof General), and what to do if the goals don't show.
 
+If the types in the goals are hard to read, see [Reading the encoding](docs/encoding.md), one page that shows how Java types and the papers' notation look in Rocq.
+
 To see what a result depends on, add this after it and step over it:
 
 ```coq
@@ -51,7 +53,7 @@ Print Assumptions inv_field.
 
 ## 4. Let Claude walk you through a proof (optional)
 
-<a id="walkthrough"></a>If you use [Claude Code](https://claude.com/claude-code), this repository includes a skill, [`/walkthrough`](.claude/skills/walkthrough/SKILL.md), in which Claude guides you through a proof one step at a time: the tactic, the proof state before and after it, and why the step is there. For a lemma from TameFJ or the dissertation, it also gives the paper's statement in that paper's notation and says how the Rocq version encodes it. It's easiest in the devcontainer, which installs Claude Code:
+<a id="walkthrough"></a>If you use [Claude Code](https://claude.com/claude-code), this repository includes a skill, [`/walkthrough`](.claude/skills/walkthrough/SKILL.md), in which Claude guides you through a proof one step at a time: the tactic, the proof state before and after it, and why the step is there. It starts with a table that explains the notation in the lemma's premises and conclusion. For a lemma from TameFJ or the dissertation, it also gives the paper's statement in that paper's notation and says how the Rocq version encodes it. It's easiest in the devcontainer, which installs Claude Code:
 
 1. Open Claude in the container: click the Claude button in VS Code, which opens the Claude Code panel, or run `claude` in VS Code's terminal (<kbd>Ctrl</kbd>+<kbd>&#96;</kbd>). The first time, it asks you to log in; the login is kept in a Docker volume, so you won't be asked again when the container is rebuilt.
 2. Type `/walkthrough` and Claude asks which proof you'd like and what you already know, or name a result in words or a proof by its lemma name: `/walkthrough variance transitivity` (a short first proof), `/walkthrough the Box program` (a call that needs both kinds of variance, and why it's safe), `/walkthrough inv_field`. You can also just ask, say, "walk me through the proof of vsub_trans".
@@ -82,8 +84,6 @@ Outside the devcontainer, you need Claude Code and either Docker or Rocq; run `c
 Claude gets the proof states from Rocq with [`scripts/proof-states.sh`](scripts/proof-states.sh), never from memory. You can run it yourself: `scripts/proof-states.sh theories/Inversion.v inv_field` prints the state after each line of that proof. It uses `rocq` if it's installed, and the `rocq/rocq-prover:9.2` Docker image if not.
 
 ## 5. Find your way around
-
-If the types in the proof states are hard to read, start with [Reading the encoding](docs/encoding.md), one page that shows how Java types and the paper's notation look in Rocq.
 
 The files are in `theories/`. Read them in dependency order (the order of `_CoqProject`); each builds on the ones before it:
 

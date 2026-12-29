@@ -6,7 +6,7 @@ The goal was a mechanized proof of VarJ's progress and subject reduction theorem
 
 - **Progress and subject reduction** (`Soundness.v`: `progress_holds`, `subject_reduction_holds`), and type soundness over any number of steps, which follows from them (`type_soundness`). They assume only the class table `CT`.
 - `CT_ok` holds for a class table with a covariant class, an invariant one and a method with a wildcard in its parameter type (`examples/box/`, checked by `make example`), so the theorems aren't vacuous.
-- `theories/` is the build: `make`, `make check` and CI cover it, and the first encoding's `VarJ_*.v` files are deleted. The tutorial material (`docs/stepping-through-proofs.md`, `/walkthrough`, `QUICKSTART.md`) uses `value_new_cons` in `Syntax.v`, `inv_field` in `Inversion.v`, `vsub_trans` in `MatchFacts.v` and `all_or_step` in `Soundness.v`.
+- `theories/` is the build: `make`, `make check` and CI cover it, and the first encoding's `VarJ_*.v` files are deleted. The tutorial material (`docs/stepping-through-proofs.md`, `/walkthrough`, `QUICKSTART.md`) uses `value_new_cons` in `Syntax.v`, `inv_field` in `Inversion.v`, `vsub_trans` in `MatchFacts.v` and `all_or_step` in `Soundness.v`. `/walkthrough` also goes through the Box program (`examples/box/BoxRun.v`), and `docs/encoding.md` explains how to read the types in the proof states.
 - All definitions (`Syntax.v` to `Reduction.v`), with the theorem statements in `Soundness.v`.
 - Renaming and substitution preserve subtyping (`SubtypingFacts.v`: weakening, Diss Lemma 25).
 - Renaming preserves well-formedness (`WellformFacts.v`) and typing (`TypingFacts.v`, TameFJ Lemma 11).

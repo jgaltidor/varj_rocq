@@ -2,7 +2,9 @@
 
 Notable changes in each [release](https://github.com/jgaltidor/varj_rocq/releases). A new major version means that the calculus or what the theorems say changed; a minor version, that names or proofs in `theories/` changed, or that there is new material; a patch version, only small fixes.
 
-## Unreleased
+## [1.2.0] - 2026-12-29
+
+Type soundness as a single theorem, an example that shows what VarJ adds, and walkthroughs that explain the encoding.
 
 VarJ's rules, progress and subject reduction are the same as in 1.1.1.
 
@@ -12,6 +14,7 @@ VarJ's rules, progress and subject reduction are the same as in 1.1.1.
 - `examples/box/BoxRun.v` types and runs a call that VarJ accepts and Java rejects: it passes a `Box<Cell<Dog>>` where a `Box<Cell<? extends Animal>>` is expected, which takes definition-site variance (`Box` is covariant) and a wildcard (`Cell` is invariant) together, and the method called captures the wildcard. The example's class table now has the five classes this needs. `make example` checks it.
 - `make example-edit` builds the `Box` example in a folder where an editor can open it, since its files show errors where they are. `/walkthrough the Box program` uses it, and the devcontainer refreshes that folder, if it exists, when VS Code attaches.
 - `docs/encoding.md`, a one-page guide to how Java types and the paper's notation look in the proof states. `/walkthrough` now starts with a table of the encodings in the lemma's premises and conclusion, and links the papers it mentions.
+- The devcontainer has `poppler-utils`, so Claude Code can read the papers that `scripts/fetch-references.sh` downloads. Rebuild the container to get it.
 
 ### Fixed
 
@@ -62,6 +65,7 @@ VarJ's rules and the soundness theorems are the same as in 1.0.0. This release m
 
 The first release: progress and subject reduction for VarJ, proved in Rocq 9.2 for every well-formed class table. The class table `CT` is the only axiom.
 
+[1.2.0]: https://github.com/jgaltidor/varj_rocq/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/jgaltidor/varj_rocq/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/jgaltidor/varj_rocq/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jgaltidor/varj_rocq/releases/tag/v1.0.0

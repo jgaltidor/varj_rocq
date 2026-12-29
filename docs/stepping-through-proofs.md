@@ -30,6 +30,9 @@ has two parts:
   assumes it (for `inv_field`, that `EField e f` has type `T`) or
   because an earlier step established it.
 
+[Reading the encoding](encoding.md) explains how types such as
+`Cell<? extends Animal>` look in these states.
+
 Each tactic either proves the goal outright or replaces it with goals that
 are easier to prove, and the proof is complete when no goals are left.
 `apply` shows this most clearly. Here is the proof of

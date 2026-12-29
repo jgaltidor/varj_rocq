@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this mechanization, please cite the paper that defines VarJ."
 title: "varj_rocq: a Rocq mechanization of VarJ"
 type: software
-version: 1.1.1
-date-released: 2026-12-28
+version: 1.2.0
+date-released: 2026-12-29
 doi: 10.5281/zenodo.25465435
 abstract: >-
   A mechanization in the Rocq Prover of VarJ, a Featherweight-Java-style
