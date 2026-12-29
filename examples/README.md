@@ -4,16 +4,44 @@ The soundness theorems assume a class table `CT` that `CT_ok` says is well forme
 
 `make example` runs [`scripts/check_example.sh`](../scripts/check_example.sh), which builds a temporary copy of `theories/` in which `Parameter CT` is replaced by the definition in [`box/table.v.in`](box/table.v.in), and adds [`box/BoxOk.v`](box/BoxOk.v). The proofs in `theories/` can't look inside the opaque `CT`, so they compile unchanged for the concrete table. `BoxOk.v` proves `CT_ok` for it, applies `progress_holds` and `subject_reduction_holds`, and prints their assumptions; the script fails unless each is closed, with no axioms left. CI runs it too.
 
-The table has one class, with a covariant type parameter, a field and a method:
+## The Box example
+
+The example is a call that VarJ accepts and Java rejects, although it's safe:
 
 ```java
+class Animal extends Object { }
+class Dog extends Animal { }
+
+// Covariant: a Box only hands out Xs.
 class Box<+X extends Object> extends Object {
-  X f;
-  X get() { return this.f; }
+  X item;
+  X get() { return this.item; }
 }
+
+// Invariant: a Cell hands out Xs and takes them in.
+class Cell<X extends Object> extends Object {
+  X val;
+  X get() { return this.val; }
+  Cell<X> set(X v) { return new Cell<X>(v); }
+}
+
+class Client extends Object {
+  Animal open(Box<Cell<? extends Animal>> b) { return b.get().get(); }
+}
+
+new Client().open(new Box<Cell<Dog>>(new Cell<Dog>(new Dog())))
 ```
 
-[`box/BoxRun.v`](box/BoxRun.v) then uses the class in a program. `new Box<Object>(new Object()).get()` has type `Object` (`call_typing`) and reduces to `new Object()` in two steps (`call_runs`), first replacing the call by `get`'s body and then reading the field. `box_covariant` proves that `Box<Box<Object>>` is a subtype of `Box<Object>`, which holds because `Box`'s parameter is covariant.
+The parameter type can't be `Box<Cell<Animal>>`: `Cell` is invariant, so `Cell<Dog>` isn't a subtype of `Cell<Animal>`. With the wildcard, the call needs everything VarJ combines. [`box/BoxRun.v`](box/BoxRun.v) proves each part:
+
+| | Lemma | Why |
+|---|---|---|
+| `Cell<Dog>` <: `Cell<? extends Animal>` | `cell_sub` | Use-site variance: the wildcard hides `Dog` |
+| `Box<Cell<Dog>>` <: `Box<Cell<? extends Animal>>` | `box_sd`, `box_sub` | Definition-site variance: `Box` is covariant. Java rejects this step. |
+| `b.get().get()` has type `Animal` | `open_body_typing` | Wildcard capture: the cell holds an unknown `X`, and `X` <: `Animal` |
+| The call has type `Animal` and runs to `new Dog()` | `call_typing`, `call_runs` | It's safe: a `Dog` is an `Animal` |
+
+[`box/BoxOk.v`](box/BoxOk.v) proves that the class table is well formed, and applies the soundness theorems to it and to this call (`call_sound`).
 
 ## Stepping through the example
 
@@ -26,4 +54,5 @@ make example-edit
 and open `examples/box/build/theories/BoxRun.v` (or `BoxOk.v`) instead. It builds the copy in `examples/box/build/`, which git ignores, and keeps it. The two files there are links, so editing them edits the originals; the other files are copies. Run it again after changing `theories/` or the class table. `make clean` removes the copy. With Claude Code, `/walkthrough the Box program` does this for you.
 
 ## Adding an example
+
 To add an example, make a folder with a `table.v.in` that defines `CT` (and anything it uses) and `.v` files whose `Print Assumptions` should all be closed, and run `scripts/check_example.sh FOLDER`.

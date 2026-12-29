@@ -1,19 +1,95 @@
 (* An example class table, put in place of [Parameter CT] by
    scripts/check_example.sh (see examples/README.md):
 
+     class Animal extends Object { }
+     class Dog extends Animal { }
+
+     // Covariant: a Box only hands out Xs.
      class Box<+X extends Object> extends Object {
-       X f;
-       X get() { return this.f; }
+       X item;
+       X get() { return this.item; }
      }
 
-   Box is class 1, f is field 0 and get is method 0.  In get's body,
-   variable 0 is this (get has no parameters). *)
+     // Invariant: a Cell hands out Xs and takes them in.
+     class Cell<X extends Object> extends Object {
+       X val;
+       X get() { return this.val; }
+       Cell<X> set(X v) { return new Cell<X>(v); }
+     }
+
+     class Client extends Object {
+       Animal open(Box<Cell<? extends Animal>> b) { return b.get().get(); }
+     }
+
+   Classes, fields and methods are numbers; these names stand for them. *)
+Definition Animal : cname := 1.
+Definition Dog : cname := 2.
+Definition Box : cname := 3.
+Definition Cell : cname := 4.
+Definition Client : cname := 5.
+
+Definition f_item : fname := 0.
+Definition f_val : fname := 1.
+
+Definition m_get : mname := 0.
+Definition m_set : mname := 1.
+Definition m_open : mname := 2.
+
+(* Types.  TEx D C Ts is ∃D.C<Ts>; D is [] for a type with no wildcards. *)
+Definition objectT : typ := TEx [] 0 [].
+Definition animalT : typ := TEx [] Animal [].
+Definition dogT : typ := TEx [] Dog [].
+(* Cell<Dog>, that is, ∃∅.Cell<Dog> *)
+Definition cell_dogT : typ := TEx [] Cell [dogT].
+(* Box<Cell<Dog>> *)
+Definition box_cell_dogT : typ := TEx [] Box [cell_dogT].
+
+(* ? extends Animal, that is, X→[⊥-Animal]: one unknown type X, with a
+   lower and an upper bound.  A bound is an option: None is ⊥, and
+   Some T is the type T. *)
+Definition extends_animal : rng := [(None, Some animalT)].
+(* Cell<? extends Animal>, that is, ∃X→[⊥-Animal].Cell<X> *)
+Definition cell_wildT : typ := TEx extends_animal Cell [TVar 0].
+(* Box<Cell<? extends Animal>> *)
+Definition box_cell_wildT : typ := TEx [] Box [cell_wildT].
+
+Definition animal : classdef :=
+  {| cparams := []; csuper := (0, []); cfields := []; cmethods := [] |}.
+Definition dog : classdef :=
+  {| cparams := []; csuper := (Animal, []); cfields := []; cmethods := [] |}.
+
+(* In a method body, variables 0, 1, ... are the parameters, and the next
+   one is this. *)
+Definition box_get : mdef :=
+  {| mtparams := []; mret := TVar 0; margs := []; mexp := EField (EVar 0) f_item |}.
 Definition box : classdef :=
-  {| cparams := [(Co, (None, Some (TEx [] 0 [])))];
-     csuper := (0, []);
-     cfields := [(0, TVar 0)];
-     cmethods := [(0, {| mtparams := []; mret := TVar 0; margs := [];
-                         mexp := EField (EVar 0) 0 |})] |}.
+  {| cparams := [(Co, (None, Some objectT))]; csuper := (0, []);
+     cfields := [(f_item, TVar 0)]; cmethods := [(m_get, box_get)] |}.
+
+Definition cell_get : mdef :=
+  {| mtparams := []; mret := TVar 0; margs := []; mexp := EField (EVar 0) f_val |}.
+Definition cell_set : mdef :=
+  {| mtparams := []; mret := TEx [] Cell [TVar 0]; margs := [TVar 0];
+     mexp := ENew Cell [TVar 0] [EVar 0] |}.
+Definition cell : classdef :=
+  {| cparams := [(Inv, (None, Some objectT))]; csuper := (0, []);
+     cfields := [(f_val, TVar 0)]; cmethods := [(m_get, cell_get); (m_set, cell_set)] |}.
+
+(* b.get().get() *)
+Definition open_body : exp := EInvk (EInvk (EVar 0) m_get [] []) m_get [] [].
+Definition client_open : mdef :=
+  {| mtparams := []; mret := animalT; margs := [box_cell_wildT];
+     mexp := open_body |}.
+Definition client : classdef :=
+  {| cparams := []; csuper := (0, []); cfields := [];
+     cmethods := [(m_open, client_open)] |}.
 
 Definition CT (C : cname) : option classdef :=
-  match C with 1 => Some box | _ => None end.
+  match C with
+  | 1 => Some animal
+  | 2 => Some dog
+  | 3 => Some box
+  | 4 => Some cell
+  | 5 => Some client
+  | _ => None
+  end.

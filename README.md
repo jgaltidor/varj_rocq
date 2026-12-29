@@ -31,7 +31,7 @@ The author's dissertation expands that paper and proves VarJ sound by hand; the 
 
 VarJ builds on TameFJ (Cameron, Drossopoulou, and Ernst, [*A Model for Java with Wildcards*](https://doi.org/10.1007/978-3-540-70592-5_2), ECOOP 2008). Type variables are encoded with **de Bruijn indices** and parallel substitution: an existential type binds a whole group of variables at once.
 
-To see what VarJ supports, read [What VarJ covers](docs/example.md): a short Java program that uses definition-site variance, wildcards and wildcard capture.
+To see what VarJ supports, read [What VarJ covers](docs/example.md): a short Java program that uses definition-site variance, wildcards and wildcard capture. [The Box example](examples/README.md) checks a smaller one in Rocq: a call that is safe but that Java rejects.
 
 ## Soundness
 
@@ -59,7 +59,7 @@ It builds every file from scratch in a temporary copy, checks that no lemma reli
 
 ```
 Checked 418 lemmas; assumptions used: CT
-Example examples/box: CT_ok holds, and 6 results use no assumptions
+Example examples/box: CT_ok holds, and 7 results use no assumptions
 rocqchk re-checked 22 files; only axiom: CT
 
 verify: VarJ's soundness proof checks out: progress_holds and

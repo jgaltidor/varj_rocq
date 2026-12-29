@@ -90,8 +90,8 @@ file.
      (subtype lifting), and subtyping gives subsumption (anything done with
      the supertype can be done with the subtype: read a field, call a
      method, pass it as an argument).
-   - "the Box program", "the example", "run a program": `call_runs` in
-     `examples/box/BoxRun.v`, following "The Box example" below.
+   - "the Box program", "the example", "run a program", "what is VarJ
+     for": `examples/box/BoxRun.v`, following "The Box example" below.
    For anything else, including a paper lemma by name or number ("TameFJ
    Lemma 21", "uBound refines subtyping"), look it up in the lemma tables
    of `docs/references.md`, whose last column gives the Rocq name, or grep
@@ -106,8 +106,9 @@ file.
    - short ones: `vsub_trans` in `theories/MatchFacts.v` (case analysis
      with `inversion`), `all_or_step` in `theories/Soundness.v` (induction
      on a list);
-   - a program running: the Box example (`call_runs`; see "The Box
-     example" below), for seeing the calculus at work before its proofs;
+   - what VarJ is for: the Box program (see "The Box example" below), a
+     call that needs both kinds of variance and wildcard capture, for
+     seeing the calculus at work before its proofs;
    - metatheory: `inv_field` in `theories/Inversion.v` (TameFJ's Lemma
      32), induction on a typing derivation, with `subsumes_subs` beside it;
    - variance (optional): `sd_ftype` in `theories/LookupFacts.v`, why
@@ -290,11 +291,59 @@ are, they show errors such as "Unable to locate library". So:
    `goto.sh`, locations and resume lines, for example
    `examples/box/build/theories/BoxRun.v`. If the learner has the original
    open, tell them to close it, and why.
-3. Show the class in Java from `table.v.in`, and say which numbers stand for
-   which names (Box is class 1, `f` field 0, `get` method 0).
-4. For the program, go through `call_step` (R-Invk), `field_step` (R-Field)
-   and `call_runs`, which joins them; then offer `call_typing`, `call_sound`
-   (type soundness for this program) and `box_covariant` (variance).
+3. Open with the point, before any Rocq, and keep coming back to it. Show
+   the program in Java (`Cell`, `Box`, `open` and the call, from
+   `table.v.in` and the top of `BoxRun.v`) and say: VarJ accepts this call
+   and Java doesn't; we'll see why it's allowed, and why it's still safe.
+   Then ask the learner why the parameter type isn't simply
+   `Box<Cell<Animal>>`. (`Cell` is invariant, since `set` takes an `X`, so
+   `Cell<Dog>` isn't a subtype of `Cell<Animal>`, and `Box`'s covariance
+   has nothing to carry over. The file explains this in a comment and
+   doesn't prove it.)
+4. Before the first tactic, teach the learner to read the first state; don't
+   assume that they know the encoding. Show, side by side, the Java type,
+   the paper's and Rocq's, from "How to read the types" at the top of
+   `BoxRun.v`:
+
+   | Java | Paper | Rocq | Name |
+   |---|---|---|---|
+   | `Cell<Dog>` | `∃∅.Cell<Dog>` | `TEx [] Cell [dogT]` | `cell_dogT` |
+   | `Cell<? extends Animal>` | `∃X→[⊥-Animal].Cell<X>` | `TEx extends_animal Cell [TVar 0]` | `cell_wildT` |
+
+   Explain `TEx D C Ts` (`∃D.C<Ts>`, with `[]` for no wildcards), `TVar 0`
+   (the nearest `D`'s first variable, X), and bounds: ⊥ isn't a type, so a
+   bound is an `option`, with `None` for ⊥ and `Some T` for a type T, and
+   `extends_animal`, which is `[(None, Some animalT)]`, says `X→[⊥-Animal]`.
+   Then read `cell_sub`'s goal, `st G (Some cell_dogT) (Some cell_wildT)`,
+   in words: `Cell<Dog>` <: `Cell<? extends Animal>`, with a `Some` on each
+   side because `st` relates bounds. Keep it short, shorter still if they
+   know the encoding. In later steps, give the Java or paper form next to
+   any state with a type in it, and explain `sd` (≺:), `se` (⊏:), `pack` and
+   `bsubst` when they first appear.
+5. Go through four parts, in this order. Begin each with its question, and
+   end it with the answer in a sentence:
+
+   | Question | Lemma | Answer |
+   |---|---|---|
+   | What does the wildcard do? | `cell_sub` | Use-site variance: `Cell<Dog>` <: `Cell<? extends Animal>`; SE-Pack hides `Dog`, after checking that it's within the bounds |
+   | What does `+` do? | `box_sd` | Definition-site variance carries that over to `Box<...>`; Java rejects this step |
+   | Why does `open` return an `Animal`? | `open_body_typing` | Capture: opening the cell's type gives an unknown `X` below `Animal` |
+   | Is it safe? | `call_runs` | The program runs to `new Dog()`, which is an `Animal` |
+
+   In `open_body_typing`, summarize the proof of `Hget` (an ordinary call)
+   and go to the second `apply T_Subs`, where the capture is, and
+   `captured_animal`. In `call_runs`, show the expression after each step
+   in Java, and don't go into the `{ ... }` proofs unless asked.
+6. Skip the bookkeeping: the lemmas named `ok_...`, `fields_...`,
+   `typing_new...`, `..._value` and `step_...`, and all of `BoxOk.v` but
+   its end. Bullets that only rule out list positions (`intros [|[|i]]`)
+   need one sentence, once.
+7. Finish by saying what the example is evidence of: this call combines
+   both kinds of variance with capture, and `call_sound` (at the end of
+   `BoxOk.v`) applies the general theorem to it: the call's type alone
+   guarantees that it never gets stuck. Offer `sd_ftype` next, for why
+   variance is safe in general, or `/walkthrough soundness`. Offer
+   `call_typing` only if they ask how the parts fit together.
 
 ## 3. Each step
 

@@ -69,5 +69,5 @@ jobs:
         run: |
           docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:9.2 sh -c \
             'make example-edit && scripts/proof-states.sh examples/box/build/theories/BoxRun.v call_runs' | tee states.txt
-          grep -q 'steps call obj' states.txt
+          grep -q 'steps call a_dog' states.txt
           grep -q 'No more goals.' states.txt
