@@ -257,9 +257,12 @@ file.
      it stays set in this container after the walkthrough, that it
      overrides their own User setting here, and that they can ask you to
      switch back (or use the Remote tab in Settings). Then move their
-     cursor again and ask whether the panel followed. If it didn't, or says
-     "Not in proof mode", suggest **Developer: Reload Window**, then
-     clicking just after the step. Never ask them to press → in Continuous
+     cursor again, and tell them that switching can empty the **Rocq
+     Goals** tab until they click in the `.v` file: if the goals are gone,
+     or it says "Not in proof mode", they should click just after the
+     step's period. Ask whether the state is back. Suggest **Developer:
+     Reload Window**, then clicking there again, only if the click didn't
+     help. Never ask them to press → in Continuous
      mode: VsRocq disables it (a greyed-out → means the mode is on). If the script fails (outside a container
      there are no remote settings), don't edit settings files yourself;
      tell them how: run **Preferences: Open Settings (UI)** from the

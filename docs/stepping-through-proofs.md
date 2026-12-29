@@ -194,10 +194,11 @@ disabled, since the panel needs no button. VsRocq's README has
   the three dots (**...**) at the top right of the **Rocq Goals** pane and
   choose **Lock Group** from the menu. Files then open in
   another pane, until you close this one or reload the window.
-* **"Not in proof mode"** although the cursor is inside a proof, for example
-  just after switching to Continuous mode: run **Developer: Reload Window**
-  from the Command Palette, then click just after a tactic and give Rocq a
-  few seconds to check the file.
+* **The goals disappear, or the panel says "Not in proof mode"**, although the
+  cursor is inside a proof, for example just after switching to Continuous
+  mode: click in the `.v` file, just after a tactic, and give Rocq a few
+  seconds to check the file. If that doesn't help, run **Developer: Reload
+  Window** from the Command Palette, then click there again.
 
 ## Outside the devcontainer
 
