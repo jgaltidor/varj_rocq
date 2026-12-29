@@ -13,7 +13,7 @@ This development replaced an earlier, unfinished locally nameless encoding (`Var
 The code targets **Rocq 9.2** with only the standard library. Build with any of:
 
 - the native opam switch `rocq-9.2` on the host (rocq-core 9.2.0 and rocq-stdlib 9.1.0, the versions in the image): `eval $(opam env --switch=rocq-9.2 --set-switch)`, then `make`. This is the fast way; a clean build takes about ten seconds;
-- the devcontainer (`.devcontainer/Dockerfile`: `rocq/rocq-prover:9.2` plus the `vsrocq-language-server` opam package for the VsRocq extension; amd64-only, so it runs emulated on Apple Silicon);
+- the devcontainer (`.devcontainer/Dockerfile`: `rocq/rocq-prover:9.2` plus the `vsrocq-language-server` opam package for the VsRocq extension, and `poppler-utils`, so Claude Code can read the PDFs in `references/`; amd64-only, so it runs emulated on Apple Silicon);
 - a one-off build: `docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w rocq/rocq-prover:9.2 make`.
 
 `.vo` files from one of these can't be loaded by another. `make` records which Rocq build compiled them in `.rocq-build` (gitignored: `uname -sm` and checksums of `rocq` and its `Prelude.vo`) and, when `rocq` is another build, cleans first, so a plain `make` works after switching.
