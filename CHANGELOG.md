@@ -10,7 +10,7 @@ VarJ's rules, progress and subject reduction are the same as in 1.1.1.
 
 - `type_soundness`: a well-typed closed expression never gets stuck, however many steps it takes. It follows from progress and subject reduction, with `steps`, the reflexive, transitive closure of `step`. `/walkthrough soundness` starts with it.
 - `examples/box/BoxRun.v` types and runs `new Box<Object>(new Object()).get()`, and shows that `Box<Box<Object>>` is a subtype of `Box<Object>` by covariance. `make example` checks it.
-- `make example-edit` builds the `Box` example in a folder where an editor can open it, since its files show errors where they are. `/walkthrough the Box program` uses it.
+- `make example-edit` builds the `Box` example in a folder where an editor can open it, since its files show errors where they are. `/walkthrough the Box program` uses it, and the devcontainer refreshes that folder, if it exists, when VS Code attaches.
 
 ### Fixed
 

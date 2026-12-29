@@ -36,8 +36,9 @@
   // the folder is shared with the host, so a build there (or in the plain
   // rocq/rocq-prover image) may have replaced the compiled files with ones
   // this Rocq can't load. `make` notices and rebuilds (see Makefile); when
-  // nothing changed it does nothing.
-  "postAttachCommand": "make",
+  // nothing changed it does nothing. The same goes for the example's copy in
+  // examples/box/build, if `make example-edit` has built one.
+  "postAttachCommand": "make && if [ -d examples/box/build ]; then make example-edit; fi",
   "customizations": {
     "vscode": {
       "extensions": ["rocq-prover.vsrocq", "anthropic.claude-code"]
