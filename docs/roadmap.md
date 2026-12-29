@@ -1,6 +1,6 @@
 # Roadmap for the soundness proof
 
-The goal was a mechanized proof of VarJ's progress and subject reduction theorems (dissertation, Appendix B, Theorems 4–5), in `theories/`. It is done. `theories/` is a rewrite with de Bruijn indices and parallel substitution; it replaced the first, locally nameless development (`VarJ_*.v`, last present in commit `594931d`). This page says how each part was proved and how to work on the proofs. Read [`references.md`](references.md) for the paper lemmas and the gaps found so far, and [`rules.md`](rules.md) for how each paper rule is encoded.
+The goal was a mechanized proof of VarJ's progress and subject reduction theorems (dissertation, Appendix B, Theorems 4–5), in `theories/`. It is done. `theories/` is a rewrite with de Bruijn indices and parallel substitution; it replaced the first, locally nameless development (`VarJ_*.v`, last present in commit `594931d`). This page says how each part was proved and how to work on the proofs. Read [`references.md`](references.md) for the paper lemmas and the gaps found in the paper proofs, and [`rules.md`](rules.md) for how each paper rule is encoded.
 
 ## Done
 
@@ -79,8 +79,8 @@ For reference when a later proof meets T-Invk's output context. The substitution
   - run `unfold rng, entry, bnd in *` before `lia` or `congruence`;
   - use `apply` or `exact`, which compare up to conversion, instead of `rewrite`;
   - state the index through a lemma's own terms, for example `replace x with (length D + (x - length D)) in H by lia` followed by `rewrite lookup_there in H`, rather than `lookup_ge` with a side condition.
-- Lemmas inside a `Section` with hypotheses (`Hsc` and the other class-table facts) take those hypotheses as their first arguments afterwards, but only the ones the proof actually used. If an application fails with "expected type super_closed", add or drop that argument.
   - a `destruct` or `match` can miss the hypothesis's copy of a term, for the same reason; capture the implicit argument too, as in `match type of H with context [@nth_error ?A ?L j] => destruct (@nth_error A L j) ... end`.
+- Lemmas inside a `Section` with hypotheses (`Hsc` and the other class-table facts) take those hypotheses as their first arguments afterwards, but only the ones the proof actually used. If an application fails with "expected type super_closed", add or drop that argument.
 - `cbn` with no list of constants unfolds `x <? n` into a `match`, which `ltb_split` no longer sees; give `cbn` the constants to unfold, such as `cbn [option_map]`. `cbn [grp_len grp]` doesn't reduce `grp_len (TEx D C Ts)`; use `change (grp_len (TEx D C Ts)) with (length D)`. `cbn [skipn] in *` also rewrites induction hypotheses, and reduces `skipn` further than wanted; use `change (skipn (S (S i)) (T :: Ts)) with (skipn (S i) Ts)`.
 - A section's `Let` is a constant that lemmas from outside the section don't match until it's unfolded. For shorthand that must match other lemmas syntactically, use `Local Abbreviation` (as in `Section Invk` of `InvkFacts.v`, and in `Closing.v` and `Section Tau` of `TypingSubst.v`). An abbreviation is already expanded, so don't `unfold` it: `unfold τ` would unfold the head of its expansion instead (`otau`, or `map` for `Tas'`).
 - `rewrite !(lemma _ f)` fixes the lemma's remaining arguments at the first rewrite; to rewrite two instances, give each one explicitly.

@@ -1,6 +1,6 @@
 # References for the soundness proof
 
-The goal of this mechanization is to prove VarJ's **progress** and **subject reduction** theorems. No published proof covers VarJ on its own. Two hand proofs together do:
+This mechanization proves VarJ's **progress** and **subject reduction** theorems. It follows two hand proofs, which cover VarJ only together:
 
 1. **TameFJ's soundness proof.** VarJ extends TameFJ, and most of the proof carries over.
 2. **Appendix B of the dissertation**, which proves VarJ's soundness. It covers what TameFJ lacks, mainly reasoning about definition-site variance, and otherwise points back to TameFJ.
@@ -96,7 +96,8 @@ The tables below are older than `theories/`: their "Rocq" column names the defin
 ## Status in Rocq
 
 `theories/` proves the soundness theorems, and on the way these paper lemmas (or their replacements), all assuming only the class table. The tables below give each lemma's name in `theories/` where it has one; lemmas the de Bruijn encoding doesn't need have none.
-- **Progress and subject reduction** (TameFJ Theorems 41–42, Diss Theorems 4–5: `progress_holds`, `subject_reduction_holds` in `Soundness.v`).
+
+- **Progress and subject reduction** (TameFJ Theorems 41–42, Diss Theorems 4–5: `progress_holds`, `subject_reduction_holds` in `Soundness.v`), and type soundness over any number of steps, which follows from them (`type_soundness`).
 - Renaming preserves the three subtyping relations (`sub_ren`, `SubtypingFacts.v`; `sd_ren` ... `st_ren` state its parts), which gives weakening (TameFJ Lemma 9) as `st_weaken`.
 - Substitution preserves them (`sub_subst`, Diss Lemma 25, including SE-Pack; `sd_subst` ... `st_subst` state its parts).
 - Renaming preserves well-formedness (`ok_ren`, `ok_ctx_ren`, `WellformFacts.v`).
@@ -164,7 +165,7 @@ The page numbers point to the lemma's statement. The last column says where the 
 | 41 | **Subject Reduction** (Theorem 2 in the main text) | 71 | `typing`, `step` | Diss Theorem 5; false for VarJ without a fix to R-Invk (gap 8); proved as `subject_reduction_holds` in `theories/` |
 | 42 | **Progress** (Theorem 1 in the main text) | 76 | `typing`, `step`, `value` | Diss Theorem 4; proved as `progress_holds` in `theories/` |
 
-The Subject Reduction proof goes case by case over `step`'s rules: `r_field`, `r_invk`, and the congruence rules `rc_*`. Progress goes case by case over `typing`'s rules.
+The Subject Reduction proof goes case by case over `step`'s rules: `R_Field`, `R_Invk`, and the congruence rules `RC_*`. Progress goes case by case over `typing`'s rules.
 
 ## Dissertation, Appendix B
 
@@ -191,7 +192,7 @@ Appendix B numbers its lemmas 9–29 and its theorems 4–5, separately from the
 | 24 | <: gives ⊏: on uBounds (main text Lemma 5, p. 69) | 198 | `lem:subtype_to_subutyp` | `subtype_t`, `ubound_t` | "similar to" TameFJ 17; `ubound_st` in `theories/`, used by `st_value` |
 | 25 | Substitution preserves subtyping, for ≺:, ⊏: and <: | 198 | `lem:substitution_preserves_subtyping` | `subtype_n`, `subtype_t`, `subst_*` | replaces TameFJ 18; 8 pages |
 | 26 | Invariance fixes type instantiations | 206 | `lem:invariance_fixes_instantiations` | `var_n` (`invar`), `subtype_n` | induction; **false** (gap 7); in `theories/`, sift pins the variable instead, and `pin_equiv` replaces this lemma |
-| 27 | Invariance fixes type unification position | 206 | `lem:invariance_fixes_unifications` | `var_n`, `subtype_n` | from Lemmas 25, 22 and 26. The conclusion is o(V, [T/X]U); the published PDF may misprint it as o(V, [U/X]U); not needed in `theories/`: `matches_equiv` compares the two matches directly |
+| 27 | Invariance fixes type unification position | 206 | `lem:invariance_fixes_unifications` | `var_n`, `subtype_n` | from Lemmas 25, 22 and 26. The conclusion is o(V, [T/X]U); an earlier version misprinted it as o(V, [U/X]U) (gap 3); not needed in `theories/`: `matches_equiv` compares the two matches directly |
 | 28 | Receiver subtyping preserves match (main text Lemma 7, p. 79) | 207 | `lem:rec_subtyping_preserves_match` | `mtype`, `sift`, `matching` | replaces TameFJ 36; in `theories/`, `matches_equiv` with `sd_mtype`'s `sig_sub` |
 | 29 | Argument subtyping preserves match | 208 | `lem:arg_subtyping_preserves_match` | `sift`, `matching` | replaces TameFJ 37; in `theories/`, `sdr_trans` inside `matches_equiv` |
 | Thm. 4 | **Progress** | 208 | `thm:progress` | `typing`, `step`, `value` | "similar to" TameFJ; proved as `progress_holds` in `theories/`, which must also choose well-formed type arguments for R-Invk (gap 8) |
@@ -204,7 +205,7 @@ Gaps 1 and 5 are in TameFJ's proof, and neither affects TameFJ's theorems; the o
 1. **`match` is assumed to be a function.** TameFJ's subject reduction proof assumes it (see below).
 2. **Transitivity of ≺: (Diss Lemma 22)** is only cited, not proved.
 3. **Diss Lemma 27's statement had a typo:** [U/X]U for [T/X]U. It's now fixed in the dissertation source and the published PDF.
-4. **SD-X under substitution.** The substitution lemma (Diss 25) skips rule SD-X (X ≺: X): substituting a type T for X gives T ≺: T, and T is an existential type, which ≺: doesn't relate. The trial leaves SD-X out of ≺:, since no derivation of N ≺: N' uses it. The one rule that does need it, `match`, will have to treat a type variable separately.
+4. **SD-X under substitution.** The substitution lemma (Diss 25) skips rule SD-X (X ≺: X): substituting a type T for X gives T ≺: T, and T is an existential type, which ≺: doesn't relate. The Rocq ≺: (`sd`) leaves SD-X out, since no derivation of N ≺: N' uses it. The one rule that does need it, `match`, uses `sdr`, which adds SD-X back for a type variable.
 5. **Substitution preserves typing (TameFJ Lemma 21), T-Invk case, step 15.** The proof rewrites [T/X]∃∅.R as ∃∅.[T/X]R. When R is the variable X itself, [T/X]X = T = ∃Δ.N, so the argument's type gains a non-empty group Δ. Typing the substituted method call then opens Δ too, and the output context is larger than [T/X]Δ'', so the lemma is false as stated. Renaming avoids this, since it maps variables to variables. The restated lemma (`typing_subst` in `theories/TypingSubst.v`) lets the output context change: the substituted expression types to some T' with output Δ''', and a substitution τ from the old output's scope to the new one, agreeing with the original substitution outside it and keeping variables within their bounds, gives Δ''' ⊢ T' <: τ(T). Derivations with an empty output context end in T-Var, T-New or T-Subs, which substitution preserves exactly, so for them T' is the substituted type itself. That is the case subject reduction uses, since method bodies are typed with an empty output context.
 
 6. **The transform table, and sift under substitution.** The dissertation's table gives o ⊗ * = o, so var(X; C\<T>) = o for an invariant C even when X doesn't occur in T. Then substituting a type for one variable can change another variable's variance: var(Y; D<Y, Z>) = + for a covariant D, but substituting C\<String> for Z makes it + ⊓ (+ ⊗ (o ⊗ *)) = o. Sift would then keep a pair it dropped before, and match would need a check that the original derivation never made, so TameFJ's Lemma 3 (substitution preserves sift) fails. The same entry makes W-Cls reject a covariant class with a field of type List\<String>. The Rocq table takes o ⊗ * = * (deviation 8 in `docs/rules.md`); then var(X; T) = * whenever X doesn't occur in T, and substitution preserves sift (`keep_subst` in `TypingSubst.v`).
@@ -215,7 +216,7 @@ Gaps 1 and 5 are in TameFJ's proof, and neither affects TameFJ's theorems; the o
 
 ### The `match` gap in TameFJ's subject reduction proof
 
-The proof of Theorem 5 (pp. 209–210) points out a step that TameFJ's proof takes for granted. In the `R-Invk` case, judgment 54 on p. 73 of [TameFJ] concludes that two sets of inferred type arguments are equal. One set is used to type the call and the other to reduce it. The step assumes `match` is a function, with its fifth argument determined by the other four, but TameFJ never proves this. With variant type constructors, `match` is not a function in VarJ. VarJ only needs the possible outputs to be *equivalent* (subtypes of each other), and Lemmas 26–27 are meant to prove that, but Lemma 26 is false (gap 7). With sift's pinning (deviation 9), `matches_equiv` in `theories/MatchFacts.v` proves the equivalence. The `r_invk` case of a mechanized subject reduction proof has to make this argument explicitly. Section 6.5.3 of [Diss] (p. 74) gives the background, about sifting for wildcard capture.
+The proof of Theorem 5 (pp. 209–210) points out a step that TameFJ's proof takes for granted. In the `R-Invk` case, judgment 54 on p. 73 of [TameFJ] concludes that two sets of inferred type arguments are equal. One set is used to type the call and the other to reduce it. The step assumes `match` is a function, with its fifth argument determined by the other four, but TameFJ never proves this. With variant type constructors, `match` is not a function in VarJ. VarJ only needs the possible outputs to be *equivalent* (subtypes of each other), and Lemmas 26–27 are meant to prove that, but Lemma 26 is false (gap 7). With sift's pinning (deviation 9), `matches_equiv` in `theories/MatchFacts.v` proves the equivalence. The R-Invk case of subject reduction (`invk_sr` in `theories/InvkFacts.v`) uses it. Section 6.5.3 of [Diss] (p. 74) gives the background, about sifting for wildcard capture.
 
 ## Dissertation, Chapter 7: Variance Soundness
 
@@ -241,6 +242,6 @@ The first encoding (deleted after commit `594931d`) had two gaps that this skele
 
 **Field writes (Section 7.3).** VarJ has no field assignment. If it did, a field's type would also be in a contravariant position, W-Cls would need the premise mono(¬v̄X̄; T̄), and Lemma 18 would gain the converse conclusion fType(f; N') <: fType(f; C<T̄>). That case uses Diss Lemma 15 with the transform −⊗. This doesn't apply to the current calculus. It would matter if the encoding were extended with assignment.
 
-## Suggested order
+## How each part was proved
 
-See [`roadmap.md`](roadmap.md) for what's done in `theories/` and the order of the remaining steps.
+See [`roadmap.md`](roadmap.md).

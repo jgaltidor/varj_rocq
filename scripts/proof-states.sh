@@ -6,9 +6,9 @@
 #   scripts/proof-states.sh FILE [NAME]
 #
 # FILE is a .v file listed in _CoqProject, or an example's file in the copy
-# that `make example-edit` builds (examples/box/build/theories/BoxRun.v); NAME, if given, limits the output
-# to the proof of that Lemma, Theorem, Example, ... Run it from anywhere in
-# the repository. Without `rocq` on the PATH, it runs itself in the
+# that `make example-edit` builds (examples/box/build/theories/BoxRun.v);
+# NAME, if given, limits the output to the proof of that Lemma, Theorem,
+# Example, ... Run it from anywhere in the repository. Without `rocq` on the PATH, it runs itself in the
 # official rocq/rocq-prover:9.2 Docker image, on a copy of the repository
 # inside the container, so it doesn't leave that image's compiled files in
 # your folder (the devcontainer's Rocq is built differently and can't load
@@ -19,9 +19,9 @@
 # `Abort.`) whose text ends with a period, optionally followed by closing
 # braces (`auto. }`) and a one-line comment, appends
 # ` Redirect "L<line>" Show.` to the same line, so Rocq writes the state after
-# that line to its own file and error messages keep the original line numbers. A line ending inside a
-# comment gets the command inside the comment too, where it does nothing, so
-# that line prints no state. If the proof is broken, the states up to the
+# that line to its own file and error messages keep the original line
+# numbers. A line ending inside a comment gets the command inside the comment
+# too, where it does nothing, so that line prints no state. If the proof is broken, the states up to the
 # error are printed, then Rocq's error. On a line that also ends the proof
 # (`Proof. auto. Qed.`), the command goes before `Qed.`, so it shows the
 # state before the proof is saved.
@@ -57,7 +57,9 @@ if ! command -v rocq >/dev/null 2>&1; then
     || { echo "proof-states: need rocq or docker on the PATH" >&2; exit 2; }
   exec docker run --rm --platform linux/amd64 -v "$root":/src:ro \
     rocq/rocq-prover:9.2 bash -c \
-    'cp -r /src /tmp/w && cd /tmp/w && make -s clean >/dev/null 2>&1; exec scripts/proof-states.sh "$@"' \
+    'cp -r /src /tmp/w && cd /tmp/w && make -s clean >/dev/null 2>&1
+    case "$1" in examples/*/build/*) make -s example-edit >/dev/null 2>&1 ;; esac
+    exec scripts/proof-states.sh "$@"' \
     proof-states "$rel" ${name:+"$name"}
 fi
 

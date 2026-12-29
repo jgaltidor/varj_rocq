@@ -1,6 +1,6 @@
 # VarJ's rules in Rocq
 
-The rewrite in `theories/` transcribes the rule figures of the dissertation's VarJ chapter (LaTeX source: `figures/*.tex` in the dissertation repository). This page pairs each paper rule with its Rocq definition and lists every place where the Rocq version differs. Review this page, and the definitions it points to, before relying on the theorems: they mean what these definitions say.
+`theories/` transcribes the rule figures of the dissertation's VarJ chapter. This page pairs each paper rule with its Rocq definition and lists every place where the Rocq version differs. Review this page, and the definitions it points to, before relying on the theorems: they mean what these definitions say.
 
 ## Encoding
 

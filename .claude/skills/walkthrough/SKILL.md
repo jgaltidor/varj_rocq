@@ -324,6 +324,8 @@ are, they show errors such as "Unable to locate library". So:
 
 1. Run `make example-edit` first (under a minute). It builds that copy in
    `examples/box/build`, where the two files are links to the originals.
+   It needs `rocq`; without it, run the same command in the
+   `rocq/rocq-prover:9.2` image, as in step 1 of `QUICKSTART.md`.
 2. Use the path in the copy for everything: `scripts/proof-states.sh`,
    `goto.sh`, locations and resume lines, for example
    `examples/box/build/theories/BoxRun.v`. If the learner has the original

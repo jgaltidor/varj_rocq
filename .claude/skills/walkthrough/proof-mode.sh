@@ -7,8 +7,8 @@
 # "unknown" if neither sets it (the User settings, on the learner's computer,
 # may) or one can't be read. It changes nothing.
 # continuous and manual set it: the script writes vsrocq.proof.mode to VS
-# Code's remote ("machine") settings, which live in the container, outside the repository, and override the learner's own
-# User settings here only. It fails, changing nothing, if there are none
+# Code's remote ("machine") settings, which live in the container, outside the
+# repository, and override the learner's own User settings here only. It fails, changing nothing, if there are none
 # (VS Code isn't remote) or if the file isn't plain JSON (it may have comments).
 set -euo pipefail
 

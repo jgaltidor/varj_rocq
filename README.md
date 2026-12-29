@@ -62,9 +62,9 @@ Checked 418 lemmas; assumptions used: CT
 Example examples/box: CT_ok holds, and 7 results use no assumptions
 rocqchk re-checked 22 files; only axiom: CT
 
-verify: VarJ's soundness proof checks out: progress_holds and
-        subject_reduction_holds are proved for every well-formed class
-        table; the class table CT is the only axiom.
+verify: VarJ's soundness proof checks out: progress_holds,
+        subject_reduction_holds and type_soundness are proved for every
+        well-formed class table; the class table CT is the only axiom.
 ```
 
 ## Documentation

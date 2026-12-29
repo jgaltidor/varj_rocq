@@ -8,7 +8,7 @@ This page gives an overview of what turned up while proving VarJ sound in Rocq. 
 
 ## In short
 
-- **Progress and subject reduction hold** for VarJ as encoded here. Nothing is admitted, and the only assumption is the class table.
+- **Progress and subject reduction hold** for VarJ as encoded here, and so does type soundness, which follows from them. Nothing is admitted, and the only assumption is the class table.
 - **Subject reduction is false for VarJ as published.** There are two independent counterexamples (gaps 7 and 8). Each is fixed by a small change to the rules: deviations 9 and 10.
 - **Two lemmas in the hand proofs are false as stated**: TameFJ's Lemma 21 (substitution preserves typing; gap 5) and the dissertation's Lemma 26 (gap 7). A third, TameFJ's Lemma 3, fails because of one entry in the variance transform table (gap 6, deviation 8).
 - The rest are small: assumptions the papers leave implicit, a typo, and a cited lemma that was never proved.

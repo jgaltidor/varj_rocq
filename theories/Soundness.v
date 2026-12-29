@@ -2,8 +2,8 @@
 
     Progress and subject reduction, stated as [progress] and
     [subject_reduction] and proved as [progress_holds] and
-    [subject_reduction_holds].  Both assume only the class table [CT],
-    which [CT_ok] says is well formed. *)
+    [subject_reduction_holds], then [type_soundness], which combines them.
+    All assume only the class table [CT], which [CT_ok] says is well formed. *)
 
 From Stdlib Require Import List Arith Lia.
 Import ListNotations.
