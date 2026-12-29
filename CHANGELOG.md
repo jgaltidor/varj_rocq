@@ -11,9 +11,11 @@ VarJ's rules, progress and subject reduction are the same as in 1.1.1.
 - `type_soundness`: a well-typed closed expression never gets stuck, however many steps it takes. It follows from progress and subject reduction, with `steps`, the reflexive, transitive closure of `step`. `/walkthrough soundness` starts with it.
 - `examples/box/BoxRun.v` types and runs a call that VarJ accepts and Java rejects: it passes a `Box<Cell<Dog>>` where a `Box<Cell<? extends Animal>>` is expected, which takes definition-site variance (`Box` is covariant) and a wildcard (`Cell` is invariant) together, and the method called captures the wildcard. The example's class table now has the five classes this needs. `make example` checks it.
 - `make example-edit` builds the `Box` example in a folder where an editor can open it, since its files show errors where they are. `/walkthrough the Box program` uses it, and the devcontainer refreshes that folder, if it exists, when VS Code attaches.
+- `docs/encoding.md`, a one-page guide to how Java types and the paper's notation look in the proof states. `/walkthrough` now starts with a table of the encodings in the lemma's premises and conclusion, and links the papers it mentions.
 
 ### Fixed
 
+- On GitHub, type arguments such as the `<Object>` of `Box<Object>` were missing from parts of the docs, among them the counterexamples in `docs/references.md`.
 - `_CoqProject` and the README listed `TypingSubst.v` after `LookupFacts.v` and `MatchFacts.v`, which import it, although they're described as being in dependency order.
 
 ### Removed

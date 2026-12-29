@@ -140,6 +140,43 @@ file.
    paper to Rocq" table in `docs/references.md`, which maps both papers'
    names to the Rocq ones, and say where the Rocq statement differs (a
    restated lemma, a deviation), citing `docs/rules.md` or the gap.
+   Then teach the learner to read the whole first state: the conclusion,
+   its premises, and the hypotheses already above the line. Don't assume
+   that they know how the calculus is encoded. Quote the state, put the paper's
+   notation next to it (and Java's, where there is a Java form), and
+   explain each encoding **that appears in it**, and no others, taking the
+   explanations from `docs/encoding.md`; then read the statement aloud in words,
+   as "if (premises), then (conclusion)".
+   For example:
+   - `value_new_cons`: `ENew C Ts vs` is `new C<Ts>(vs)`, and `v :: vs` is
+     a list; nothing else;
+   - `vsub_trans`: `vsub G v T U` is Δ ⊢ v(T, U), with `Co`, `Contra`,
+     `Inv` and `Bi` for +, −, o and *; `Some` waits for the step where it
+     first appears;
+   - `inv_field`: `TEx D C Ts`, the list of opened groups at the end of
+     `typing`, and `subsumes` (the page works through this goal);
+   - `sd_ftype`: a class type as a pair `(C, Ts)`, `sd` for ≺:, a lookup as
+     a relation, and `Some` around the types in `st`.
+   Always use a table, so that every walkthrough starts the same way, with
+   one row for each encoding in the statement, usually two to six, premises
+   first. An encoding that appears in both gets one row. For `vsub_trans`:
+
+   | In the statement | Paper (or Java) | Meaning |
+   |---|---|---|
+   | `vsub G v T U` (premises and conclusion) | Δ ⊢ v(T, U) | T and U are related as variance `v` requires |
+   | `Co`, `Contra`, `Inv`, `Bi` | +, −, o, * | the four variances `v` can be |
+
+   Give an assumption about the class table one row, in words, without
+   unfolding it: `Hct : CT_ok` is "the class table is well formed", and
+   `Hsc : super_closed` is one fact that follows from it. Leave out plain
+   declarations such as `G : ctx` or `T : typ` unless the type itself needs
+   explaining.
+
+   Explain any other encoding at the step
+   where it first appears ("Things to keep straight" lists the common
+   ones), and give the paper or Java form next to a state whenever its
+   types are hard to read. Point to `docs/encoding.md` once, as the page to
+   look things up in. If they know the encoding, skip all this.
 3. Before the first tactic (once per session, and shorter if they already
    know it), explain the strategy that every step builds on: a tactic proof
    works **backward**, from the goal toward what may be assumed
@@ -300,26 +337,17 @@ are, they show errors such as "Unable to locate library". So:
    `Cell<Dog>` isn't a subtype of `Cell<Animal>`, and `Box`'s covariance
    has nothing to carry over. The file explains this in a comment and
    doesn't prove it.)
-4. Before the first tactic, teach the learner to read the first state; don't
-   assume that they know the encoding. Show, side by side, the Java type,
-   the paper's and Rocq's, from "How to read the types" at the top of
-   `BoxRun.v`:
+4. For the first state (section 2, item 2), show the two types side by side
+   (`docs/encoding.md` and the top of `BoxRun.v` have them):
 
    | Java | Paper | Rocq | Name |
    |---|---|---|---|
    | `Cell<Dog>` | `∃∅.Cell<Dog>` | `TEx [] Cell [dogT]` | `cell_dogT` |
    | `Cell<? extends Animal>` | `∃X→[⊥-Animal].Cell<X>` | `TEx extends_animal Cell [TVar 0]` | `cell_wildT` |
 
-   Explain `TEx D C Ts` (`∃D.C<Ts>`, with `[]` for no wildcards), `TVar 0`
-   (the nearest `D`'s first variable, X), and bounds: ⊥ isn't a type, so a
-   bound is an `option`, with `None` for ⊥ and `Some T` for a type T, and
-   `extends_animal`, which is `[(None, Some animalT)]`, says `X→[⊥-Animal]`.
-   Then read `cell_sub`'s goal, `st G (Some cell_dogT) (Some cell_wildT)`,
-   in words: `Cell<Dog>` <: `Cell<? extends Animal>`, with a `Some` on each
-   side because `st` relates bounds. Keep it short, shorter still if they
-   know the encoding. In later steps, give the Java or paper form next to
-   any state with a type in it, and explain `sd` (≺:), `se` (⊏:), `pack` and
-   `bsubst` when they first appear.
+   Explain `TEx`, `TVar 0`, and bounds as options, then read `cell_sub`'s
+   goal, `st G (Some cell_dogT) (Some cell_wildT)`, in words. Explain `sd`
+   (≺:), `se` (⊏:), `pack` and `bsubst` when they first appear.
 5. Go through four parts, in this order. Begin each with its question, and
    end it with the answer in a sentence:
 
@@ -567,7 +595,8 @@ isn't saved, but the file determines it, so nothing needs restoring:
   notation table in `docs/references.md` has them all; use it when a
   learner reads a proof in either paper.
 * When one of these first appears in a proof state, explain how it encodes
-  the paper's notation (the notes under the notation table cover them):
+  the paper's notation (`docs/encoding.md` has the wording for beginners,
+  and the notes under the notation table the details):
   - the variances +, −, *, o are `Co`, `Contra`, `Bi`, `Inv`;
   - a bound is an `option typ`: `None` is ⊥, and a type T used as a bound
     is `Some T`, which is why `st` and `se` relate `Some _`;
@@ -586,6 +615,26 @@ isn't saved, but the file determines it, so nothing needs restoring:
     body;
   - lookups (`fields`, `ftype`, `mtype`, `mbody`) are relations, so
     "undefined" means there is no derivation.
+* **Name and link each source.** The first time a message in the session
+  mentions the dissertation or a paper, give its author and title, with the
+  title as the link; don't write only "the dissertation" or "the paper".
+  After that, the short name is enough. Mention only the sources the proof
+  needs.
+
+  | Short name | First mention |
+  |---|---|
+  | the dissertation | John Altidor's dissertation, [*Subtyping with Generics: A Unified Approach*](https://jgaltidor.github.io/dissertation.pdf), which proves VarJ sound by hand |
+  | the VarJ paper | Altidor, Reichenbach and Smaragdakis, [*Java Wildcards Meet Definition-Site Variance*](https://doi.org/10.1007/978-3-642-31057-7_23), ECOOP 2012 |
+  | TameFJ | Cameron, Drossopoulou and Ernst, [*A Model for Java with Wildcards*](https://ncameron.org/papers/cameron_ecoop08_full.pdf), ECOOP 2008 (the full version, with proofs) |
+  | FJ | Igarashi, Pierce and Wadler, [*Featherweight Java*](https://www.cis.upenn.edu/~bcpierce/papers/fj-toplas.pdf), TOPLAS 2001 |
+
+  When you cite a lemma whose page `docs/references.md` gives, link that
+  page by adding `#page=N` to the PDF's address, where N is the PDF's page:
+  the printed page for TameFJ and FJ, and the printed page plus 15 for the
+  dissertation (Lemma 32 of TameFJ, p. 61, is
+  `https://ncameron.org/papers/cameron_ecoop08_full.pdf#page=61`). Give the
+  printed page in the text. In a terminal, write the plain address after
+  the title.
 * The papers aren't in this repository: VarJ (Altidor, Reichenbach and
   Smaragdakis, ECOOP 2012), whose rules and proofs are in the author's
   dissertation, TameFJ (Cameron, Drossopoulou and Ernst, ECOOP 2008) and

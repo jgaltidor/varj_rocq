@@ -73,6 +73,7 @@ verify: VarJ's soundness proof checks out: progress_holds and
 - [What VarJ covers](docs/example.md): a short Java program that uses each feature the soundness proof covers.
 - [What mechanizing VarJ found](docs/findings.md): what was wrong in the paper proofs, how the encoding differs from the papers, and lessons learned. Start here if you know the papers.
 - [Stepping through the proofs](docs/stepping-through-proofs.md): how to read a tactic proof in an editor.
+- [Reading the encoding](docs/encoding.md): how Java types and the paper's notation look in the proof states.
 - Reference pages:
   - [VarJ's rules in Rocq](docs/rules.md): each paper rule next to its Rocq definition, and every deviation.
   - [References for the soundness proof](docs/references.md): the papers, each paper lemma's Rocq counterpart, and the gaps in detail.

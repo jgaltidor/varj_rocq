@@ -83,9 +83,11 @@ Claude gets the proof states from Rocq with [`scripts/proof-states.sh`](scripts/
 
 ## 5. Find your way around
 
+If the types in the proof states are hard to read, start with [Reading the encoding](docs/encoding.md), one page that shows how Java types and the paper's notation look in Rocq.
+
 The files are in `theories/`. Read them in dependency order (the order of `_CoqProject`); each builds on the ones before it:
 
-1. `Syntax.v`: types and expressions. A type variable is a de Bruijn index, and an existential type `TEx D C Ts` (∃D.C<Ts>) binds the whole group `D` at once: inside it, index `i < length D` is the `i`-th variable of `D`. `ren` and `subst` rename and substitute in parallel; `up n σ` lifts a substitution under a group of `n` variables.
+1. `Syntax.v`: types and expressions. A type variable is a de Bruijn index, and an existential type `TEx D C Ts` (∃D.C\<Ts>) binds the whole group `D` at once: inside it, index `i < length D` is the `i`-th variable of `D`. `ren` and `subst` rename and substitute in parallel; `up n σ` lifts a substitution under a group of `n` variables.
 2. `ClassTable.v`, `Variance.v`, `Subtyping.v`, `Lookup.v`, `Wellform.v`: the class table and the auxiliary judgments. A context is a list of groups (`ctx = list rng`), innermost first.
 3. `Typing.v`, `Reduction.v`: the type system and operational semantics. `typing G Γ e T Ds` also outputs the groups `Ds` that typing `e` opened (wildcard capture).
 4. `SubtypingFacts.v` to `MethodBody.v`: the metatheory, roughly in the order of TameFJ's soundness appendix ([docs/references.md](docs/references.md) maps each paper lemma to its Rocq name).
