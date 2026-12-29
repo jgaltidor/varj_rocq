@@ -256,11 +256,15 @@ file.
      settings, in the container and outside the repository. Tell them that
      it stays set in this container after the walkthrough, that it
      overrides their own User setting here, and that they can ask you to
-     switch back (or use the Remote tab in Settings). Then move their
-     cursor again, and tell them that switching can empty the **Rocq
-     Goals** tab until they click in the `.v` file: if the goals are gone,
-     or it says "Not in proof mode", they should click just after the
-     step's period. Ask whether the state is back. Suggest **Developer:
+     switch back (or use the Remote tab in Settings). Then bring the
+     goals back: switching can empty the **Rocq Goals** tab, and VsRocq
+     fills it again only when the cursor's position changes, so going to
+     where the cursor already is does nothing. Wait for VS Code to notice
+     the setting, then move the cursor away and back:
+     `sleep 3; .claude/skills/walkthrough/goto.sh FILE:LINE:1; sleep 1; .claude/skills/walkthrough/goto.sh FILE:LINE`.
+     Ask whether the panel shows the state. If it's empty, or says "Not in
+     proof mode", they should click just after the step's period. Suggest
+     **Developer:
      Reload Window**, then clicking there again, only if the click didn't
      help. Never ask them to press → in Continuous
      mode: VsRocq disables it (a greyed-out → means the mode is on). If the script fails (outside a container

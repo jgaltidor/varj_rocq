@@ -2,6 +2,15 @@
 
 Notable changes in each [release](https://github.com/jgaltidor/varj_rocq/releases). A new major version means that the calculus or what the theorems say changed; a minor version, that names or proofs in `theories/` changed, or that there is new material; a patch version, only small fixes.
 
+## [1.2.1] - 2026-12-29
+
+A fix to the `/walkthrough` skill. The calculus, the theorems and the proofs are the same as in 1.2.0.
+
+### Fixed
+
+- When `/walkthrough` switched VsRocq to Continuous mode, the goals could disappear from the **Rocq Goals** tab until you clicked in the `.v` file. It now moves the cursor away and back after switching, which brings them back.
+- The troubleshooting list in `docs/stepping-through-proofs.md` says to click in the `.v` file when the goals disappear, and to reload the window only if that doesn't help.
+
 ## [1.2.0] - 2026-12-29
 
 Type soundness as a single theorem, an example that shows what VarJ adds, and walkthroughs that explain the encoding.
@@ -65,6 +74,7 @@ VarJ's rules and the soundness theorems are the same as in 1.0.0. This release m
 
 The first release: progress and subject reduction for VarJ, proved in Rocq 9.2 for every well-formed class table. The class table `CT` is the only axiom.
 
+[1.2.1]: https://github.com/jgaltidor/varj_rocq/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/jgaltidor/varj_rocq/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/jgaltidor/varj_rocq/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/jgaltidor/varj_rocq/compare/v1.0.0...v1.1.0
