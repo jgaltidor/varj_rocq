@@ -5,7 +5,8 @@
 #
 #   scripts/proof-states.sh FILE [NAME]
 #
-# FILE is a .v file listed in _CoqProject; NAME, if given, limits the output
+# FILE is a .v file listed in _CoqProject, or an example's file in the copy
+# that `make example-edit` builds (examples/box/build/theories/BoxRun.v); NAME, if given, limits the output
 # to the proof of that Lemma, Theorem, Example, ... Run it from anywhere in
 # the repository. Without `rocq` on the PATH, it runs itself in the
 # official rocq/rocq-prover:9.2 Docker image, on a copy of the repository
@@ -35,6 +36,22 @@ case "$file" in /*) ;; *) file="$PWD/$file" ;; esac
 [ -f "$file" ] || { echo "proof-states: no such file: $1" >&2; exit 2; }
 rel="${file#"$root"/}"
 
+# The project FILE belongs to: the nearest folder above it with a
+# _CoqProject. It's the repository, or an example's copy of theories/
+# (examples/box/build, from `make example-edit`).
+project="$(cd "$(dirname "$file")" && pwd)"
+while [ "$project" != / ] && [ ! -f "$project/_CoqProject" ]; do
+  project="$(dirname "$project")"
+done
+[ "$project" != / ] || project="$root"
+case "$rel" in
+  examples/*/build/*) ;;
+  examples/*/*.v)
+    echo "proof-states: $rel compiles only in a copy: run \`make example-edit\`," >&2
+    echo "then use $(dirname "$rel")/build/theories/$(basename "$rel")" >&2
+    exit 2 ;;
+esac
+
 if ! command -v rocq >/dev/null 2>&1; then
   command -v docker >/dev/null 2>&1 \
     || { echo "proof-states: need rocq or docker on the PATH" >&2; exit 2; }
@@ -46,16 +63,16 @@ fi
 
 # Compile the files FILE imports; -k so a broken FILE still leaves the
 # others compiled.
-make -s -k -C "$root" >/dev/null 2>&1 || true
+make -s -k -C "$project" >/dev/null 2>&1 || true
 
 # The options from _CoqProject, as `make` passes them: the load path (-Q and
 # -R, with absolute directories) and each `-arg` option (such as warnings).
 flags=()
-read -r -a words <<< "$(sed 's/#.*//' "$root/_CoqProject" | tr '\n' ' ')"
+read -r -a words <<< "$(sed 's/#.*//' "$project/_CoqProject" | tr '\n' ' ')"
 i=0
 while [ "$i" -lt "${#words[@]}" ]; do
   case "${words[$i]}" in
-    -Q|-R) flags+=("${words[$i]}" "$root/${words[$((i+1))]}" "${words[$((i+2))]}"); i=$((i+3)) ;;
+    -Q|-R) flags+=("${words[$i]}" "$project/${words[$((i+1))]}" "${words[$((i+2))]}"); i=$((i+3)) ;;
     -arg) flags+=("${words[$((i+1))]}"); i=$((i+2)) ;;
     *) i=$((i+1)) ;;
   esac

@@ -2,7 +2,7 @@
 name: walkthrough
 description: Guide a learner step by step through a proof in this repository (value_new_cons, inv_field, vsub_trans, all_or_step, progress_holds, ...), showing the real Rocq proof state after each tactic and explaining what the tactic did and why. Use when the user asks to be walked or guided through a proof, to have a proof, tactic or proof state explained, or to learn Rocq or VarJ with this repository.
 argument-hint: "[lemma or file, e.g. inv_field; optionally: from FILE:LINE]"
-allowed-tools: Bash(scripts/proof-states.sh:*), Bash(./scripts/proof-states.sh:*), Bash(.claude/skills/walkthrough/goto.sh:*), Bash(printenv CLAUDE_CODE_ENTRYPOINT), Bash(.claude/skills/walkthrough/proof-mode.sh:*), Read, Grep, Glob
+allowed-tools: Bash(scripts/proof-states.sh:*), Bash(make example-edit), Bash(./scripts/proof-states.sh:*), Bash(.claude/skills/walkthrough/goto.sh:*), Bash(printenv CLAUDE_CODE_ENTRYPOINT), Bash(.claude/skills/walkthrough/proof-mode.sh:*), Read, Grep, Glob
 ---
 
 # Walk a learner through a VarJ proof
@@ -90,6 +90,8 @@ file.
      (subtype lifting), and subtyping gives subsumption (anything done with
      the supertype can be done with the subtype: read a field, call a
      method, pass it as an argument).
+   - "the Box program", "the example", "run a program": `call_runs` in
+     `examples/box/BoxRun.v`, following "The Box example" below.
    For anything else, including a paper lemma by name or number ("TameFJ
    Lemma 21", "uBound refines subtyping"), look it up in the lemma tables
    of `docs/references.md`, whose last column gives the Rocq name, or grep
@@ -104,6 +106,8 @@ file.
    - short ones: `vsub_trans` in `theories/MatchFacts.v` (case analysis
      with `inversion`), `all_or_step` in `theories/Soundness.v` (induction
      on a list);
+   - a program running: the Box example (`call_runs`; see "The Box
+     example" below), for seeing the calculus at work before its proofs;
    - metatheory: `inv_field` in `theories/Inversion.v` (TameFJ's Lemma
      32), induction on a typing derivation, with `subsumes_subs` beside it;
    - variance (optional): `sd_ftype` in `theories/LookupFacts.v`, why
@@ -273,6 +277,24 @@ file.
    tab appeared and shows that state. If it didn't, help them first (focus
    in the `.v` file, then → in Manual mode; the troubleshooting list in the guide) rather
    than going on.
+
+### The Box example
+
+`examples/box/BoxOk.v` and `BoxRun.v` compile only in a copy of `theories/`
+whose class table is the one in `examples/box/table.v.in`; opened where they
+are, they show errors such as "Unable to locate library". So:
+
+1. Run `make example-edit` first (under a minute). It builds that copy in
+   `examples/box/build`, where the two files are links to the originals.
+2. Use the path in the copy for everything: `scripts/proof-states.sh`,
+   `goto.sh`, locations and resume lines, for example
+   `examples/box/build/theories/BoxRun.v`. If the learner has the original
+   open, tell them to close it, and why.
+3. Show the class in Java from `table.v.in`, and say which numbers stand for
+   which names (Box is class 1, `f` field 0, `get` method 0).
+4. For the program, go through `call_step` (R-Invk), `field_step` (R-Field)
+   and `call_runs`, which joins them; then offer `call_typing`, `call_sound`
+   (type soundness for this program) and `box_covariant` (variance).
 
 ## 3. Each step
 

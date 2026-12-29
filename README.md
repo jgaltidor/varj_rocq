@@ -100,6 +100,7 @@ make                     # build everything
 make theories/Typing.vo  # build one file and its dependencies
 make check               # build, then fail if any lemma depends on an assumption other than CT
 make example             # check that the theorems hold for an example class table
+make example-edit        # build that example where an editor can open it (examples/README.md)
 make verify              # check, example, then re-check the compiled proofs with rocqchk
 make clean
 ```

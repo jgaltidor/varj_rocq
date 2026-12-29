@@ -62,3 +62,12 @@ jobs:
             scripts/proof-states.sh theories/Syntax.v value_new_cons | tee states.txt
           grep -q 'value (ENew C Ts (v :: vs))' states.txt
           grep -q 'No more goals.' states.txt
+
+      # The example's files can be stepped through only in this copy.
+      - name: Build the example for an editor and print a proof's states
+        if: matrix.rocq == '9.2'
+        run: |
+          docker run --rm -v "$PWD":/w -w /w rocq/rocq-prover:9.2 sh -c \
+            'make example-edit && scripts/proof-states.sh examples/box/build/theories/BoxRun.v call_runs' | tee states.txt
+          grep -q 'steps call obj' states.txt
+          grep -q 'No more goals.' states.txt

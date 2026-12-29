@@ -24,6 +24,7 @@ The code targets **Rocq 9.2** with only the standard library. Build with any of:
 - Check a single file and its dependencies: `make theories/Typing.vo`
 - Build, then check which assumptions lemmas rely on: `make check`
 - Check that the theorems hold for the example class table in `examples/box/`: `make example`
+- Build that example where an editor can open it: `make example-edit` (in `examples/box/build/`, gitignored; `BoxOk.v` and `BoxRun.v` there link to the originals, which show errors where they are because `CT` is abstract in `theories/`). `scripts/proof-states.sh` uses the `_CoqProject` nearest the file, so it works on the files in that folder, as does `/walkthrough` ("The Box example" in its `SKILL.md`)
 - `check`, `example`, then re-check the compiled files with `rocqchk` (`scripts/check_kernel.sh`, which fails unless its summary lists only the axiom `CT`): `make verify`
 - Check the proof from scratch, as a reader would: `./verify.sh` (in a temporary copy; uses `rocq` if it's on the `PATH`, else the `rocq/rocq-prover:9.2` image). The README's "Check the proof yourself" quotes its last lines; update them when its output or the lemma count changes much.
 - Clean: `make clean`

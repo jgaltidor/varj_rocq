@@ -4,7 +4,12 @@
     class table is the one in [table.v.in]: a covariant class with a field
     and a getter.  It proves [CT_ok] for that table, so the soundness
     theorems hold for it with no assumptions left: [CT_ok] is not a
-    hypothesis that only an empty class table meets. *)
+    hypothesis that only an empty class table meets.
+
+    This file compiles only in a copy of [theories/] that has this class
+    table, so an editor shows errors where it is ("Unable to locate library
+    ...").  To step through it, run [make example-edit] and open
+    [examples/box/build/theories/BoxOk.v] instead. *)
 
 From Stdlib Require Import List Arith Lia.
 Import ListNotations.

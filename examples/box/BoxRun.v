@@ -8,7 +8,12 @@
     has type Object and reduces to [new Object()] in two steps: R-Invk
     replaces the call by get's body, [this.f], and R-Field reads the field.
     [box_covariant] shows Box's variance at work: Box<Box<Object>> is a
-    subtype of Box<Object>. *)
+    subtype of Box<Object>.
+
+    This file compiles only in a copy of [theories/] that has this class
+    table, so an editor shows errors where it is ("Unable to locate library
+    ...").  To step through it, run [make example-edit] and open
+    [examples/box/build/theories/BoxRun.v] instead. *)
 
 From Stdlib Require Import List.
 Import ListNotations.
@@ -108,7 +113,16 @@ Proof.
 Qed.
 
 Theorem call_runs : steps call obj.
-Proof. exact (Steps_Step _ _ _ call_step (Steps_Step _ _ _ field_step (Steps_Refl _))). Qed.
+Proof.
+  (* Goal: steps call obj *)
+  apply Steps_Step with (EField boxed 0).
+  - exact call_step.
+  - (* Goal: steps (EField boxed 0) obj *)
+    apply Steps_Step with obj.
+    + exact field_step.
+    + (* Goal: steps obj obj, no steps left *)
+      apply Steps_Refl.
+Qed.
 
 (** Type soundness, for this program: it never gets stuck. *)
 Theorem call_sound e : steps call e -> value e \/ exists e', step e e'.

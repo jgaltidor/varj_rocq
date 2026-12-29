@@ -3,6 +3,7 @@
 #        make Foo.vo     build one file (and its dependencies)
 #        make check      build, then check which assumptions lemmas rely on
 #        make example    check that the theorems hold for an example class table
+#        make example-edit  build that example in a folder where an editor can open it
 #        make verify     check, example, then re-check the compiled proofs with rocqchk
 #        make clean
 
@@ -15,6 +16,9 @@ check: all
 example:
 	sh scripts/check_example.sh
 
+example-edit:
+	sh scripts/check_example.sh --edit
+
 verify: check
 	sh scripts/check_example.sh
 	sh scripts/check_kernel.sh
@@ -22,6 +26,7 @@ verify: check
 clean: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq cleanall
 	rm -f Makefile.rocq Makefile.rocq.conf .rocq-build
+	rm -rf examples/*/build
 
 # Compiled files can be loaded only by the Rocq build that made them: a local
 # install, the rocq/rocq-prover image and the devcontainer (whose VsRocq
@@ -51,4 +56,4 @@ FORCE:
 %: Makefile.rocq
 	+$(MAKE) -f Makefile.rocq $@
 
-.PHONY: all check example verify clean FORCE
+.PHONY: all check example example-edit verify clean FORCE

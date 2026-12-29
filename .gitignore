@@ -21,3 +21,6 @@ references/
 
 # Which Rocq build compiled the files (see Makefile)
 .rocq-build
+
+# Built by `make example-edit` (see examples/README.md)
+examples/*/build/
