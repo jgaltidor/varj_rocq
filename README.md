@@ -72,6 +72,7 @@ verify: VarJ's soundness proof checks out: progress_holds,
 - [Quick start](QUICKSTART.md): set up, build, and take a tour of the files.
 - [What VarJ covers](docs/example.md): a short Java program that uses each feature the soundness proof covers.
 - [What mechanizing VarJ found](docs/findings.md): what was wrong in the paper proofs, how the encoding differs from the papers, and lessons learned. Start here if you know the papers.
+- [Related formalizations](docs/related.md): other mechanizations of Featherweight Java, and other work on wildcards and variance.
 - [Stepping through the proofs](docs/stepping-through-proofs.md): how to read a tactic proof in an editor.
 - [Reading the encoding](docs/encoding.md): how Java types and the paper's notation look in the proof states.
 - Reference pages:

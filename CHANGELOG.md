@@ -2,6 +2,12 @@
 
 Notable changes in each [release](https://github.com/jgaltidor/varj_rocq/releases). A new major version means that the calculus or what the theorems say changed; a minor version, that names or proofs in `theories/` changed, or that there is new material; a patch version, only small fixes.
 
+## Unreleased
+
+### Added
+
+- `docs/related.md` compares this development with other formalizations of Featherweight Java, wildcards and definition-site variance, and explains why the unsoundness Amin and Tate found in Java's wildcards doesn't arise in VarJ.
+
 ## [1.2.1] - 2026-12-29
 
 A fix to the `/walkthrough` skill. The calculus, the theorems and the proofs are the same as in 1.2.0.
